@@ -1,7 +1,12 @@
+import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
 import '../models/models.dart';
+import '../theme.dart';
+import '../utils/dates.dart';
+import '../widgets/common.dart';
 import 'goals_view.dart';
 import 'task_form.dart';
 import 'task_tile.dart';
@@ -15,6 +20,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _index = 0;
+  bool _fabExtended = true;
 
   static const _titles = ['Today', 'Upcoming', 'Missed', 'Completed', 'Goals'];
 
@@ -32,97 +38,343 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Re-sync (and re-derive "missed") whenever the app comes back to the foreground.
-    if (state == AppLifecycleState.resumed) appState.refresh();
+    // Back in the foreground: pick up changes quietly (also re-derives "missed").
+    if (state == AppLifecycleState.resumed) appState.refresh(silent: true);
   }
 
-  Widget _list(List<Task> tasks, String empty) {
-    if (tasks.isEmpty) return ListView(children: [SizedBox(height: 240, child: Center(child: Text(empty)))]);
-    return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 96),
-      itemCount: tasks.length,
-      itemBuilder: (_, i) => TaskTile(task: tasks[i]),
-    );
-  }
+  // ---------------------------------------------------------------- helpers
+  Widget _card(Task t, int i) => TaskCard(key: ValueKey(t.id), task: t, busy: appState.busyIds.contains(t.id), index: i);
 
-  Widget _section(String title) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+  Future<void> _refresh() => appState.refresh();
+
+  Widget _scroll(List<Widget> children) => RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          primary: false, // two tabs briefly coexist during the fade; don't share the primary controller
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 120),
+          children: children,
+        ),
       );
 
+  Widget _inlineEmpty(String text) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 6, 24, 6),
+        child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      );
+
+  // ---------------------------------------------------------------- Today
   Widget _todayTab() {
-    final today = appState.today, tomorrow = appState.tomorrow;
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 96),
-      children: [
-        _section('Today'),
-        if (today.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('Nothing planned for today.')),
-        for (final t in today) TaskTile(task: t),
-        _section('Tomorrow'),
-        if (tomorrow.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('Nothing planned for tomorrow yet.')),
-        for (final t in tomorrow) TaskTile(task: t),
+    final now = DateTime.now();
+    final today = appState.today;
+    final todayOpen = today.where((t) => !t.isMissed).toList();
+    final tomorrow = appState.tomorrow;
+    final overdue = appState.missed;
+    final done = today.where((t) => t.completed).length;
+    var n = 1;
+
+    return _scroll([
+      FadeSlideIn(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${greeting(now)} 👋',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Text(DateFormat('EEEE, MMMM d').format(now),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ],
+          ),
+        ),
+      ),
+      FadeSlideIn(index: 1, child: _ProgressCard(done: done, total: today.length, overdue: overdue.length)),
+      if (overdue.isNotEmpty) ...[
+        SectionHeader(
+          title: 'Overdue',
+          color: AppColors.rose,
+          icon: Icons.warning_amber_rounded,
+          count: overdue.length,
+          onTap: () => setState(() => _index = 2),
+        ),
+        for (final t in overdue.take(3)) _card(t, n++),
+        if (overdue.length > 3)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.rose),
+              onPressed: () => setState(() => _index = 2),
+              child: Text('See all ${overdue.length} overdue'),
+            ),
+          ),
       ],
-    );
+      SectionHeader(title: 'Today', color: AppColors.indigo, icon: Icons.today_rounded, count: todayOpen.length),
+      if (todayOpen.isEmpty) _inlineEmpty(today.isEmpty ? 'Nothing planned for today.' : 'All clear — nice work!'),
+      for (final t in todayOpen) _card(t, n++),
+      SectionHeader(
+        title: 'Tomorrow',
+        color: AppColors.teal,
+        icon: Icons.wb_twilight_rounded,
+        count: tomorrow.length,
+        chip: DateFormat('EEE, MMM d').format(now.add(const Duration(days: 1))),
+      ),
+      if (tomorrow.isEmpty) _inlineEmpty('Nothing planned for tomorrow yet.'),
+      for (final t in tomorrow) _card(t, n++),
+    ]);
   }
 
+  // ---------------------------------------------------------------- Upcoming (grouped by day)
+  Widget _upcomingTab() {
+    final tasks = appState.upcoming;
+    if (tasks.isEmpty) {
+      return _scroll(const [
+        EmptyState(icon: Icons.event_available_rounded, title: 'Nothing coming up', message: 'Plan something — tap “New task”.'),
+      ]);
+    }
+    final now = DateTime.now();
+    final children = <Widget>[];
+    var n = 0;
+    int? lastDiff;
+    for (final t in tasks) {
+      final diff = dayDiff(t.dueAt, now);
+      if (diff != lastDiff) {
+        lastDiff = diff;
+        final section = sectionFor(t.dueAt, missed: false, now: now);
+        final count = tasks.where((x) => dayDiff(x.dueAt, now) == diff).length;
+        children.add(SectionHeader(
+          title: relativeDay(t.dueAt, now),
+          color: sectionColor(section),
+          icon: section == DaySection.tomorrow ? Icons.wb_twilight_rounded : (section == DaySection.today ? Icons.today_rounded : Icons.calendar_month_rounded),
+          count: count,
+        ));
+      }
+      children.add(_card(t, n++));
+    }
+    return _scroll(children);
+  }
+
+  Widget _missedTab() {
+    final tasks = appState.missed;
+    if (tasks.isEmpty) {
+      return _scroll(const [
+        EmptyState(icon: Icons.celebration_rounded, title: 'Nothing missed', message: 'You are right on track. Great job!'),
+      ]);
+    }
+    return _scroll([
+      FadeSlideIn(
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: AppColors.rose.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
+          child: Row(children: [
+            const Icon(Icons.info_outline_rounded, color: AppColors.rose),
+            const SizedBox(width: 10),
+            Expanded(child: Text('${tasks.length} task${tasks.length == 1 ? '' : 's'} slipped by. Finish them any time and they move to Completed.')),
+          ]),
+        ),
+      ),
+      for (var i = 0; i < tasks.length; i++) _card(tasks[i], i + 1),
+    ]);
+  }
+
+  Widget _completedTab() {
+    final tasks = appState.completed;
+    if (tasks.isEmpty) {
+      return _scroll(const [
+        EmptyState(icon: Icons.task_alt_rounded, title: 'No completed tasks yet', message: 'Tick something off and it will show up here.'),
+      ]);
+    }
+    return _scroll([
+      SectionHeader(title: 'Completed', color: AppColors.green, icon: Icons.done_all_rounded, count: tasks.length),
+      for (var i = 0; i < tasks.length; i++) _card(tasks[i], i),
+    ]);
+  }
+
+  Widget _body() {
+    if (_index != 4) {
+      if (!appState.firstLoadDone) {
+        if (appState.error != null) {
+          return _scroll([
+            EmptyState(
+              icon: Icons.cloud_off_rounded,
+              title: "Couldn't load your tasks",
+              message: appState.error!,
+              action: FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded), label: const Text('Try again')),
+            ),
+          ]);
+        }
+        return const SkeletonList();
+      }
+    }
+    return switch (_index) {
+      0 => _todayTab(),
+      1 => _upcomingTab(),
+      2 => _missedTab(),
+      3 => _completedTab(),
+      _ => const GoalsView(),
+    };
+  }
+
+  // ---------------------------------------------------------------- build
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {
         final missedCount = appState.missed.length;
-        final body = switch (_index) {
-          0 => _todayTab(),
-          1 => _list(appState.upcoming, 'No upcoming tasks. Plan something!'),
-          2 => _list(appState.missed, 'Nothing missed. Great job! 🎉'),
-          3 => _list(appState.completed, 'No completed tasks yet.'),
-          _ => const GoalsView(),
-        };
         return Scaffold(
           appBar: AppBar(
-            title: Text(_titles[_index]),
+            title: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              child: Text(_titles[_index], key: ValueKey(_index)),
+            ),
             actions: [
-              if (appState.loading)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                ),
-              IconButton(icon: const Icon(Icons.logout), tooltip: 'Log out', onPressed: appState.logout),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: appState.loading
+                    ? const Padding(
+                        key: ValueKey('spin'),
+                        padding: EdgeInsets.all(16),
+                        child: SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2.2)),
+                      )
+                    : const SizedBox(key: ValueKey('idle'), width: 16),
+              ),
             ],
           ),
           body: Column(
             children: [
-              if (appState.error != null)
-                MaterialBanner(
-                  content: Text(appState.error!),
-                  actions: [TextButton(onPressed: appState.refresh, child: const Text('Retry'))],
+              AnimatedSize(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutCubic,
+                child: (appState.error != null && appState.firstLoadDone)
+                    ? MaterialBanner(
+                        content: Text(appState.error!),
+                        leading: const Icon(Icons.wifi_off_rounded),
+                        actions: [TextButton(onPressed: _refresh, child: const Text('Retry'))],
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
+              Expanded(
+                child: NotificationListener<UserScrollNotification>(
+                  onNotification: (n) {
+                    if (n.depth != 0) return false;
+                    final extend = n.direction != ScrollDirection.reverse;
+                    if (extend != _fabExtended) setState(() => _fabExtended = extend);
+                    return false;
+                  },
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    switchInCurve: Curves.easeOutCubic,
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: anim,
+                      child: SlideTransition(
+                        position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(anim),
+                        child: child,
+                      ),
+                    ),
+                    child: KeyedSubtree(key: ValueKey(_index), child: _body()),
+                  ),
                 ),
-              Expanded(child: RefreshIndicator(onRefresh: appState.refresh, child: body)),
+              ),
             ],
           ),
           floatingActionButton: _index == 4
               ? null
-              : FloatingActionButton.extended(
-                  onPressed: () => showTaskForm(context),
-                  icon: const Icon(Icons.add),
-                  label: const Text('New task'),
+              : TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 500),
+                  curve: Curves.easeOutBack,
+                  builder: (context, t, child) => Transform.scale(scale: t, child: child),
+                  child: FloatingActionButton.extended(
+                    heroTag: 'task',
+                    isExtended: _fabExtended,
+                    onPressed: () => showTaskForm(context),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('New task'),
+                  ),
                 ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: _index,
-            onDestinationSelected: (i) => setState(() => _index = i),
+            onDestinationSelected: (i) => setState(() {
+              _index = i;
+              _fabExtended = true;
+            }),
             destinations: [
-              const NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
-              const NavigationDestination(icon: Icon(Icons.upcoming_outlined), label: 'Upcoming'),
+              const NavigationDestination(
+                  icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today_rounded), label: 'Today'),
+              const NavigationDestination(
+                  icon: Icon(Icons.event_outlined), selectedIcon: Icon(Icons.event_rounded), label: 'Upcoming'),
               NavigationDestination(
-                icon: Badge(isLabelVisible: missedCount > 0, label: Text('$missedCount'), child: const Icon(Icons.alarm_off)),
+                icon: Badge(isLabelVisible: missedCount > 0, label: Text('$missedCount'), child: const Icon(Icons.alarm_off_outlined)),
+                selectedIcon: Badge(isLabelVisible: missedCount > 0, label: Text('$missedCount'), child: const Icon(Icons.alarm_off_rounded)),
                 label: 'Missed',
               ),
-              const NavigationDestination(icon: Icon(Icons.done_all), label: 'Done'),
-              const NavigationDestination(icon: Icon(Icons.flag_outlined), label: 'Goals'),
+              const NavigationDestination(
+                  icon: Icon(Icons.done_all_rounded), selectedIcon: Icon(Icons.done_all_rounded), label: 'Done'),
+              const NavigationDestination(
+                  icon: Icon(Icons.flag_outlined), selectedIcon: Icon(Icons.flag_rounded), label: 'Goals'),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _ProgressCard extends StatelessWidget {
+  const _ProgressCard({required this.done, required this.total, required this.overdue});
+  final int done, total, overdue;
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = total == 0 ? 0.0 : done / total;
+    final String headline = total == 0 ? 'A clear day' : '$done of $total done';
+    final String sub = total == 0
+        ? 'Nothing planned today — add a task.'
+        : done == total
+            ? 'All done for today 🎉'
+            : '${total - done} left for today';
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.indigo, AppColors.violet],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [BoxShadow(color: AppColors.indigo.withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 10))],
+      ),
+      child: Row(
+        children: [
+          ProgressRing(value: pct, label: '${(pct * 100).round()}%'),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: Text(headline,
+                      key: ValueKey(headline),
+                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(height: 4),
+                Text(sub, style: TextStyle(color: Colors.white.withValues(alpha: 0.9))),
+                if (overdue > 0) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
+                    child: Text('$overdue overdue',
+                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

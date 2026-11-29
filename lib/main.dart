@@ -1,18 +1,44 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'config.dart';
 import 'screens/home_screen.dart';
-import 'screens/login_screen.dart';
 import 'services/notification_service.dart';
 import 'state/app_state.dart';
+import 'theme.dart';
 
 final appState = AppState();
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+void showToast(String message, {bool error = false}) {
+  final m = messengerKey.currentState;
+  if (m == null) return;
+  m
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(message, style: TextStyle(color: error ? Colors.white : null)),
+      backgroundColor: error ? AppColors.rose : null,
+      duration: const Duration(seconds: 3),
+    ));
+}
+
+void showUndo(String message, VoidCallback onUndo) {
+  final m = messengerKey.currentState;
+  if (m == null) return;
+  m
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(message, maxLines: 1, overflow: TextOverflow.ellipsis),
+      duration: AppState.undoWindow,
+      action: SnackBarAction(label: 'Undo', onPressed: onUndo),
+    ));
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb) await NotificationService.instance.init();
   runApp(const TodoApp());
-  appState.boot();
+  appState.start();
 }
 
 class TodoApp extends StatelessWidget {
@@ -23,17 +49,127 @@ class TodoApp extends StatelessWidget {
     return MaterialApp(
       title: 'To-Do & Reminders',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo), useMaterial3: true),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo, brightness: Brightness.dark),
-        useMaterial3: true,
-      ),
-      home: ListenableBuilder(
-        listenable: appState,
-        builder: (context, _) {
-          if (appState.booting) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-          return appState.isLoggedIn ? const HomeScreen() : const LoginScreen();
+      scaffoldMessengerKey: messengerKey,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      home: const _Gate(),
+    );
+  }
+}
+
+/// Splash → home, or a friendly retry screen if the server can't be reached on first launch.
+class _Gate extends StatelessWidget {
+  const _Gate();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) => AnimatedSwitcher(
+        duration: const Duration(milliseconds: 400),
+        child: switch (appState.status) {
+          StartStatus.starting => const _Splash(key: ValueKey('splash')),
+          StartStatus.failed => const _RetryScreen(key: ValueKey('retry')),
+          StartStatus.ready => const HomeScreen(key: ValueKey('home')),
         },
+      ),
+    );
+  }
+}
+
+class _Splash extends StatefulWidget {
+  const _Splash({super.key});
+
+  @override
+  State<_Splash> createState() => _SplashState();
+}
+
+class _SplashState extends State<_Splash> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))
+    ..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ScaleTransition(
+              scale: Tween(begin: 0.92, end: 1.06).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+              child: Container(
+                width: 92,
+                height: 92,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.indigo, AppColors.violet],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [BoxShadow(color: AppColors.indigo.withValues(alpha: 0.4), blurRadius: 26, offset: const Offset(0, 12))],
+                ),
+                child: const Icon(Icons.alarm_on_rounded, size: 48, color: Colors.white),
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text('To-Do & Reminders',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text('Getting things ready…', style: TextStyle(color: scheme.onSurfaceVariant)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RetryScreen extends StatelessWidget {
+  const _RetryScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(color: scheme.errorContainer, shape: BoxShape.circle),
+                child: Icon(Icons.cloud_off_rounded, size: 42, color: scheme.onErrorContainer),
+              ),
+              const SizedBox(height: 20),
+              Text("Can't reach the server",
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              Text(
+                '${appState.startError ?? 'Something went wrong'}.\nCheck your connection and that the backend is running.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 6),
+              Text(apiUrl, style: TextStyle(fontSize: 11, color: scheme.outline)),
+              const SizedBox(height: 22),
+              FilledButton.icon(
+                onPressed: appState.start,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Try again'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

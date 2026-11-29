@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
 import '../models/models.dart';
+import '../theme.dart';
+import '../utils/dates.dart';
 
 const _repeatOptions = <String, String>{
   'none': 'Does not repeat',
@@ -20,11 +22,25 @@ const _remindOptions = <int, String>{
   1440: '1 day before',
 };
 
+const _timePresets = <(String, int, int)>[
+  ('Morning', 9, 0),
+  ('Noon', 12, 0),
+  ('Afternoon', 15, 0),
+  ('Evening', 18, 0),
+  ('Night', 21, 0),
+];
+
 Future<void> showTaskForm(BuildContext context, {Task? task}) {
-  return showModalBottomSheet(
+  return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
+    useSafeArea: true,
+    sheetAnimationStyle: const AnimationStyle(
+      duration: Duration(milliseconds: 380),
+      reverseDuration: Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+    ),
     builder: (_) => _TaskForm(task: task),
   );
 }
@@ -47,7 +63,8 @@ class _TaskFormState extends State<_TaskForm> {
   late String _repeat = _task?.repeat ?? 'none';
   late String? _goalId = appState.goals.any((g) => g.id == _task?.goalId) ? _task!.goalId : null;
   bool _busy = false;
-  String? _error;
+  String? _titleError, _timeError, _error;
+  bool _customDay = false, _customTime = false;
 
   static DateTime _defaultDue() {
     final n = DateTime.now().add(const Duration(hours: 1));
@@ -61,29 +78,44 @@ class _TaskFormState extends State<_TaskForm> {
     super.dispose();
   }
 
-  Future<void> _pick() async {
+  void _setDay(DateTime day, {bool custom = false}) => setState(() {
+        _due = DateTime(day.year, day.month, day.day, _due.hour, _due.minute);
+        _customDay = custom;
+        _timeError = null;
+      });
+
+  void _setTime(int h, int m, {bool custom = false}) => setState(() {
+        _due = DateTime(_due.year, _due.month, _due.day, h, m);
+        _customTime = custom;
+        _timeError = null;
+      });
+
+  Future<void> _pickDate() async {
     final date = await showDatePicker(
       context: context,
       initialDate: _due,
       firstDate: DateTime.now().subtract(const Duration(days: 1)),
       lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
     );
-    if (date == null || !mounted) return;
+    if (date != null) _setDay(date, custom: true);
+  }
+
+  Future<void> _pickTime() async {
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_due));
-    if (time == null) return;
-    setState(() => _due = DateTime(date.year, date.month, date.day, time.hour, time.minute));
+    if (time != null) _setTime(time.hour, time.minute, custom: true);
   }
 
   Future<void> _save() async {
-    if (_title.text.trim().isEmpty) {
-      setState(() => _error = 'Please enter a title');
-      return;
-    }
+    final title = _title.text.trim();
     setState(() {
-      _busy = true;
+      _titleError = title.isEmpty ? 'Give your task a name' : null;
+      _timeError = (_task == null && !_due.isAfter(DateTime.now())) ? 'That time has already passed — pick a later time' : null;
       _error = null;
     });
-    final title = _title.text.trim(), notes = _notes.text.trim();
+    if (_titleError != null || _timeError != null) return;
+
+    setState(() => _busy = true);
+    final notes = _notes.text.trim();
     final err = _task == null
         ? await appState.addTask(
             title: title,
@@ -115,9 +147,27 @@ class _TaskFormState extends State<_TaskForm> {
     }
   }
 
+  Widget _label(String text) => Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 8),
+        child: Text(text, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+      );
+
+  Widget _chip(String label, bool selected, VoidCallback onTap, {IconData? icon}) => ChoiceChip(
+        label: Text(label),
+        avatar: icon == null ? null : Icon(icon, size: 16),
+        selected: selected,
+        showCheckmark: false,
+        onSelected: (_) => onTap(),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final now = DateTime.now();
+    final diff = dayDiff(_due, now);
     final goals = appState.goals;
+
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(context).viewInsets.bottom + 20),
       child: SingleChildScrollView(
@@ -125,59 +175,127 @@ class _TaskFormState extends State<_TaskForm> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(_task == null ? 'New task' : 'Edit task', style: Theme.of(context).textTheme.titleLarge),
+            Text(_task == null ? 'New task' : 'Edit task',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 16),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              child: _error == null
+                  ? const SizedBox(width: double.infinity)
+                  : Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: scheme.errorContainer,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(_error!, style: TextStyle(color: scheme.onErrorContainer)),
+                    ),
+            ),
             TextField(
               controller: _title,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: 'What do you need to do?', border: OutlineInputBorder()),
+              autofocus: _task == null,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) => _titleError == null ? null : setState(() => _titleError = null),
+              decoration: fieldDecoration(context, 'What do you need to do?', error: _titleError, icon: Icons.edit_outlined),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _notes,
-              decoration: const InputDecoration(labelText: 'Notes (optional)', border: OutlineInputBorder()),
+              textCapitalization: TextCapitalization.sentences,
+              decoration: fieldDecoration(context, 'Notes (optional)', icon: Icons.notes_rounded),
             ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: _pick,
-              icon: const Icon(Icons.event),
-              label: Text(DateFormat('EEE, MMM d, y · h:mm a').format(_due)),
+            _label('Day'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _chip('Today', diff == 0 && !_customDay, () => _setDay(now)),
+                _chip('Tomorrow', diff == 1 && !_customDay, () => _setDay(now.add(const Duration(days: 1)))),
+                _chip('Next week', diff == 7 && !_customDay, () => _setDay(now.add(const Duration(days: 7)))),
+                _chip(
+                  _customDay || (diff != 0 && diff != 1 && diff != 7) ? DateFormat('EEE, MMM d').format(_due) : 'Pick…',
+                  _customDay || (diff != 0 && diff != 1 && diff != 7),
+                  _pickDate,
+                  icon: Icons.event_rounded,
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
+            _label('Time'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final p in _timePresets)
+                  _chip('${p.$1} ${timeLabel(DateTime(2000, 1, 1, p.$2, p.$3))}',
+                      !_customTime && _due.hour == p.$2 && _due.minute == p.$3, () => _setTime(p.$2, p.$3)),
+                _chip(
+                  _customTime || !_timePresets.any((p) => p.$2 == _due.hour && p.$3 == _due.minute)
+                      ? timeLabel(_due)
+                      : 'Custom…',
+                  _customTime || !_timePresets.any((p) => p.$2 == _due.hour && p.$3 == _due.minute),
+                  _pickTime,
+                  icon: Icons.schedule_rounded,
+                ),
+              ],
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              child: _timeError == null
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(_timeError!, style: TextStyle(color: scheme.error, fontSize: 12.5)),
+                    ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(color: scheme.primaryContainer.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(16)),
+              child: Row(
+                children: [
+                  Icon(Icons.alarm_rounded, color: scheme.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(DateFormat('EEEE, MMM d · h:mm a').format(_due),
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
             DropdownButtonFormField<int>(
               initialValue: _remind,
-              decoration: const InputDecoration(labelText: 'Remind me', border: OutlineInputBorder()),
+              decoration: fieldDecoration(context, 'Remind me', icon: Icons.notifications_active_outlined),
               items: [for (final e in _remindOptions.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
               onChanged: (v) => setState(() => _remind = v ?? 0),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              initialValue: _priority,
-              decoration: const InputDecoration(labelText: 'Priority', border: OutlineInputBorder()),
-              items: const [
-                DropdownMenuItem(value: 'low', child: Text('Low')),
-                DropdownMenuItem(value: 'medium', child: Text('Medium')),
-                DropdownMenuItem(value: 'high', child: Text('High')),
-              ],
-              onChanged: (v) => setState(() => _priority = v ?? 'medium'),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
               initialValue: _repeat,
-              decoration: const InputDecoration(labelText: 'Repeat', border: OutlineInputBorder()),
+              decoration: fieldDecoration(context, 'Repeat', icon: Icons.repeat_rounded),
               items: [for (final e in _repeatOptions.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
               onChanged: (v) => setState(() => _repeat = v ?? 'none'),
             ),
+            _label('Priority'),
+            SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: [
+                for (final p in const ['low', 'medium', 'high'])
+                  ButtonSegment(
+                    value: p,
+                    label: Text('${p[0].toUpperCase()}${p.substring(1)}'),
+                    icon: Icon(Icons.circle, size: 11, color: priorityColor(p)),
+                  ),
+              ],
+              selected: {_priority},
+              onSelectionChanged: (s) => setState(() => _priority = s.first),
+            ),
             if (goals.isNotEmpty) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               DropdownButtonFormField<String?>(
                 initialValue: _goalId,
-                decoration: const InputDecoration(labelText: 'Goal (optional)', border: OutlineInputBorder()),
+                decoration: fieldDecoration(context, 'Goal (optional)', icon: Icons.flag_outlined),
                 items: [
                   const DropdownMenuItem<String?>(value: null, child: Text('No goal')),
                   for (final g in goals) DropdownMenuItem<String?>(value: g.id, child: Text(g.title)),
@@ -185,12 +303,19 @@ class _TaskFormState extends State<_TaskForm> {
                 onChanged: (v) => setState(() => _goalId = v),
               ),
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
             FilledButton(
               onPressed: _busy ? null : _save,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(_busy ? 'Saving…' : (_task == null ? 'Save task' : 'Save changes')),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: _busy
+                    ? const SizedBox(key: ValueKey('b'), height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2.4))
+                    : Text(_task == null ? 'Save task' : 'Save changes', key: const ValueKey('t'),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
             ),
           ],

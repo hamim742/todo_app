@@ -21,6 +21,18 @@ class Task {
   final bool completed;
   final String? goalId;
 
+  Task copyWith({bool? completed}) => Task(
+        id: id,
+        title: title,
+        description: description,
+        dueAt: dueAt,
+        remindBefore: remindBefore,
+        priority: priority,
+        completed: completed ?? this.completed,
+        repeat: repeat,
+        goalId: goalId,
+      );
+
   /// "Missed" is derived: not completed and the time has already passed.
   bool get isMissed => !completed && dueAt.isBefore(DateTime.now());
   DateTime get ringAt => dueAt.subtract(Duration(minutes: remindBefore));
@@ -70,12 +82,4 @@ class Goal {
       progress: s['progress'] as int,
     );
   }
-}
-
-class User {
-  User({required this.id, required this.name, required this.email});
-  final String id, name, email;
-  factory User.fromJson(Map<String, dynamic> j) =>
-      User(id: j['id'] as String, name: j['name'] as String, email: j['email'] as String);
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'email': email};
 }
