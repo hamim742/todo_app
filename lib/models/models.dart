@@ -83,3 +83,26 @@ class Goal {
     );
   }
 }
+
+/// The signed-in identity. A guest is a device-only account created silently by the server.
+class SessionUser {
+  const SessionUser({required this.id, required this.name, required this.email, this.picture});
+  final String id, name, email;
+  final String? picture;
+
+  static const guestSuffix = '@guest.local';
+  bool get isGuest => isGuestEmail(email);
+
+  SessionUser copyWith({String? name}) => SessionUser(id: id, name: name ?? this.name, email: email, picture: picture);
+
+  factory SessionUser.fromJson(Map<String, dynamic> j) => SessionUser(
+        id: j['id'] as String? ?? '',
+        name: j['name'] as String? ?? '',
+        email: j['email'] as String? ?? '',
+        picture: j['picture'] as String?,
+      );
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'email': email, 'picture': picture};
+}
+
+bool isGuestEmail(String email) => email.toLowerCase().endsWith(SessionUser.guestSuffix);

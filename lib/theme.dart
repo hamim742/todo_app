@@ -48,7 +48,7 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: scheme.surfaceContainer,
       indicatorColor: scheme.primaryContainer,
       labelTextStyle: WidgetStateProperty.resolveWith(
-        (s) => TextStyle(fontSize: 12, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500),
+        (s) => TextStyle(fontSize: 11, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(

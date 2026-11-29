@@ -1,0 +1,112 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+/// In-memory fake of the backend so real flows can run in tests.
+class FakeServer {
+  final tasks = <Map<String, dynamic>>[];
+  final requests = <String>[]; // "METHOD /path"
+  final bodies = <String, Map<String, dynamic>>{}; // last JSON body per "METHOD /path"
+  Map<String, dynamic> user = {'id': 'u1', 'name': 'Guest', 'email': 'g@guest.local'};
+  bool rejectAccountTokens = false; // simulate an expired account token
+
+  static const accountEmail = 'me@example.com';
+
+  http.Response _ok(Object? d) =>
+      http.Response(jsonEncode({'success': true, 'data': d}), 200, headers: {'content-type': 'application/json'});
+  http.Response _err(int code, String msg) =>
+      http.Response(jsonEncode({'success': false, 'message': msg, 'errorDetails': []}), code, headers: {'content-type': 'application/json'});
+
+  Map<String, dynamic> _account(String name, String email) => {'id': 'u1', 'name': name, 'email': email};
+
+  http.Client client() => MockClient((req) async {
+        final path = req.url.path.replaceFirst('/api/v1', '');
+        requests.add('${req.method} $path');
+        Map<String, dynamic> body = {};
+        if (req.body.isNotEmpty) {
+          body = jsonDecode(req.body) as Map<String, dynamic>;
+          bodies['${req.method} $path'] = body;
+        }
+        final auth = req.headers['Authorization'];
+
+        if (path == '/auth/guest') {
+          if (user['email'] != null && !(user['email'] as String).endsWith('@guest.local')) {
+            tasks.clear(); // the old guest was merged/upgraded away: a brand-new empty one is created
+          }
+          user = {'id': 'g${requests.length}', 'name': 'Guest', 'email': 'g@guest.local'};
+          return _ok({'accessToken': 'guest-token', 'user': user});
+        }
+        if (rejectAccountTokens && auth == 'Bearer account-token') return _err(401, 'Invalid or expired token');
+
+        if (path == '/auth/upgrade') {
+          if (body['email'] == 'taken@example.com') return _err(409, 'An account with this email already exists. Sign in instead.');
+          user = _account(body['name'] as String, body['email'] as String);
+          return _ok({'accessToken': 'account-token', 'user': user});
+        }
+        if (path == '/auth/login') {
+          if (body['email'] != accountEmail || body['password'] != 'secret12') return _err(401, 'Invalid credentials');
+          final merged = body['guestToken'] != null ? tasks.length : 0;
+          user = _account('Hamim', accountEmail);
+          return _ok({'accessToken': 'account-token', 'user': user, 'merged': merged});
+        }
+        if (path == '/auth/google') {
+          final merged = body['guestToken'] != null ? tasks.length : 0;
+          user = _account('Google Person', 'g.person@gmail.com');
+          return _ok({'accessToken': 'account-token', 'user': user, 'merged': merged});
+        }
+        if (path == '/auth/change-password') {
+          return body['oldPassword'] == 'wrong' ? _err(400, 'Old password does not match') : _ok({'message': 'ok'});
+        }
+        if (path == '/user/me') {
+          if (req.method == 'PATCH') user = {...user, 'name': body['name']};
+          return _ok(user);
+        }
+        if (path == '/goals') return _ok([]);
+        if (path == '/tasks' && req.method == 'GET') return _ok(tasks);
+        if (path == '/tasks' && req.method == 'POST') {
+          final t = {
+            'id': 'id${tasks.length}',
+            'title': body['title'],
+            'description': body['description'],
+            'priority': body['priority'],
+            'dueAt': body['dueAt'],
+            'remindBefore': body['remindBefore'],
+            'repeat': body['repeat'] ?? 'none',
+            'status': 'pending',
+            'goalId': null,
+          };
+          tasks.add(t);
+          return _ok(t);
+        }
+        final m = RegExp(r'^/tasks/([^/]+)(/complete|/reopen)?$').firstMatch(path);
+        if (m != null) {
+          final t = tasks.firstWhere((x) => x['id'] == m.group(1));
+          if (req.method == 'DELETE') {
+            tasks.remove(t);
+            return _ok(null);
+          }
+          if (m.group(2) == '/complete') t['status'] = 'completed';
+          if (m.group(2) == '/reopen') t['status'] = 'pending';
+          if (req.method == 'PATCH' && m.group(2) == null) t.addAll(body);
+          return _ok(t);
+        }
+        return http.Response('{}', 404);
+      });
+
+  Map<String, dynamic> addTask(String title, {DateTime? due}) {
+    final t = {
+      'id': 'seed${tasks.length}',
+      'title': title,
+      'description': null,
+      'priority': 'medium',
+      'dueAt': (due ?? DateTime.now().add(const Duration(hours: 2))).toUtc().toIso8601String(),
+      'remindBefore': 0,
+      'repeat': 'none',
+      'status': 'pending',
+      'goalId': null,
+    };
+    tasks.add(t);
+    return t;
+  }
+}

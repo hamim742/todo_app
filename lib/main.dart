@@ -37,6 +37,11 @@ void showUndo(String message, VoidCallback onUndo) {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb) await NotificationService.instance.init();
+  await appState.loadSettings();
+  appState.onSessionExpired = () {
+    showToast('Session expired — please sign in again', error: true);
+    appState.tabRequest.value = 5;
+  };
   runApp(const TodoApp());
   appState.start();
 }
@@ -46,13 +51,17 @@ class TodoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'To-Do & Reminders',
-      debugShowCheckedModeBanner: false,
-      scaffoldMessengerKey: messengerKey,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      home: const _Gate(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: appState.themeMode,
+      builder: (context, mode, _) => MaterialApp(
+        title: 'To-Do & Reminders',
+        debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: messengerKey,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: mode,
+        home: const _Gate(),
+      ),
     );
   }
 }

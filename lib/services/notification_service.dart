@@ -41,6 +41,35 @@ class NotificationService {
     _ready = true;
   }
 
+  bool get isReady => _ready;
+
+  /// Android only; values are null where the OS doesn't expose them (iOS, web, tests).
+  Future<({bool? notifications, bool? exactAlarms})> permissionStatus() async {
+    if (!_ready || kIsWeb || !Platform.isAndroid) return (notifications: null, exactAlarms: null);
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    return (notifications: await android?.areNotificationsEnabled(), exactAlarms: await android?.canScheduleExactNotifications());
+  }
+
+  /// Rings a one-off alarm shortly, so the user can check sound, permissions and lock-screen behaviour.
+  Future<bool> scheduleTest({int seconds = 5}) async {
+    if (!_ready) return false;
+    final at = tz.TZDateTime.now(tz.local).add(Duration(seconds: seconds));
+    Future<void> go(AndroidScheduleMode mode) => _plugin.zonedSchedule(
+          id: 2147483000,
+          title: '⏰ Test alarm',
+          body: 'Alarms are working on this device.',
+          scheduledDate: at,
+          notificationDetails: _details,
+          androidScheduleMode: mode,
+        );
+    try {
+      await go(AndroidScheduleMode.exactAllowWhileIdle);
+    } catch (_) {
+      await go(AndroidScheduleMode.inexactAllowWhileIdle);
+    }
+    return true;
+  }
+
   Future<void> requestPermissions() async {
     if (!_ready) return;
     if (Platform.isAndroid) {

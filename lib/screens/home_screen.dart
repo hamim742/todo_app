@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../utils/dates.dart';
 import '../widgets/common.dart';
 import 'goals_view.dart';
+import 'settings_view.dart';
 import 'task_form.dart';
 import 'task_tile.dart';
 
@@ -22,16 +23,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _index = 0;
   bool _fabExtended = true;
 
-  static const _titles = ['Today', 'Upcoming', 'Missed', 'Completed', 'Goals'];
+  static const _titles = ['Today', 'Upcoming', 'Missed', 'Completed', 'Goals', 'Settings'];
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    appState.tabRequest.addListener(_onTabRequest);
+  }
+
+  void _onTabRequest() {
+    final i = appState.tabRequest.value;
+    if (i >= 0 && i < _titles.length && mounted) setState(() => _index = i);
+    if (i >= 0) appState.tabRequest.value = -1; // consume, so the same tab can be requested again
   }
 
   @override
   void dispose() {
+    appState.tabRequest.removeListener(_onTabRequest);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -190,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _body() {
-    if (_index != 4) {
+    if (_index < 4) {
       if (!appState.firstLoadDone) {
         if (appState.error != null) {
           return _scroll([
@@ -210,7 +219,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       1 => _upcomingTab(),
       2 => _missedTab(),
       3 => _completedTab(),
-      _ => const GoalsView(),
+      4 => const GoalsView(),
+      _ => const SettingsView(),
     };
   }
 
@@ -277,7 +287,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ],
           ),
-          floatingActionButton: _index == 4
+          floatingActionButton: _index >= 4
               ? null
               : TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
@@ -302,7 +312,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const NavigationDestination(
                   icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today_rounded), label: 'Today'),
               const NavigationDestination(
-                  icon: Icon(Icons.event_outlined), selectedIcon: Icon(Icons.event_rounded), label: 'Upcoming'),
+                  icon: Icon(Icons.event_outlined), selectedIcon: Icon(Icons.event_rounded), label: 'Next'),
               NavigationDestination(
                 icon: Badge(isLabelVisible: missedCount > 0, label: Text('$missedCount'), child: const Icon(Icons.alarm_off_outlined)),
                 selectedIcon: Badge(isLabelVisible: missedCount > 0, label: Text('$missedCount'), child: const Icon(Icons.alarm_off_rounded)),
@@ -312,6 +322,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   icon: Icon(Icons.done_all_rounded), selectedIcon: Icon(Icons.done_all_rounded), label: 'Done'),
               const NavigationDestination(
                   icon: Icon(Icons.flag_outlined), selectedIcon: Icon(Icons.flag_rounded), label: 'Goals'),
+              const NavigationDestination(
+                  icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: 'Settings'),
             ],
           ),
         );

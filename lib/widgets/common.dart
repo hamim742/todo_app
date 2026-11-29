@@ -86,7 +86,12 @@ class SectionHeader extends StatelessWidget {
               child: Icon(icon, size: 16, color: color),
             ),
             const SizedBox(width: 10),
-            Text(title, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: color)),
+            Flexible(
+              child: Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: color)),
+            ),
             if (chip != null) ...[
               const SizedBox(width: 8),
               _Pill(label: chip!, color: color, filled: true),

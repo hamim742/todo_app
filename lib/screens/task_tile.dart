@@ -9,7 +9,12 @@ import '../widgets/common.dart';
 import 'task_form.dart';
 
 class TaskCard extends StatelessWidget {
-  const TaskCard({super.key, required this.task, required this.busy, this.index = 0});
+  const TaskCard({
+    super.key,
+    required this.task,
+    required this.busy,
+    this.index = 0,
+  });
   final Task task;
   final bool busy;
   final int index;
@@ -44,17 +49,19 @@ class TaskCard extends StatelessWidget {
 
     final tint = missed ? AppColors.rose : (tomorrow ? AppColors.teal : null);
     final base = scheme.surfaceContainerLow;
-    final bg = tint == null ? base : Color.alphaBlend(tint.withValues(alpha: dark ? 0.16 : 0.08), base);
+    final bg = tint == null
+        ? base
+        : Color.alphaBlend(tint.withValues(alpha: dark ? 0.16 : 0.08), base);
     final border = missed
         ? AppColors.rose.withValues(alpha: 0.45)
         : tomorrow
-            ? AppColors.teal.withValues(alpha: 0.35)
-            : scheme.outlineVariant.withValues(alpha: 0.6);
+        ? AppColors.teal.withValues(alpha: 0.35)
+        : scheme.outlineVariant.withValues(alpha: 0.6);
 
     final titleStyle = Theme.of(context).textTheme.titleMedium!.copyWith(
-          fontWeight: FontWeight.w700,
-          color: done ? scheme.onSurfaceVariant : scheme.onSurface,
-        );
+      fontWeight: FontWeight.w700,
+      color: done ? scheme.onSurfaceVariant : scheme.onSurface,
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -66,8 +73,14 @@ class TaskCard extends StatelessWidget {
           background: Container(
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(right: 24),
-            decoration: BoxDecoration(color: AppColors.rose, borderRadius: BorderRadius.circular(20)),
-            child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+            decoration: BoxDecoration(
+              color: AppColors.rose,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Icon(
+              Icons.delete_outline_rounded,
+              color: Colors.white,
+            ),
           ),
           onDismissed: (_) => _onDismissed(),
           child: AnimatedOpacity(
@@ -90,7 +103,10 @@ class TaskCard extends StatelessWidget {
                 builder: (context, color, child) => Material(
                   color: color,
                   clipBehavior: Clip.antiAlias,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: border)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(color: border),
+                  ),
                   child: child,
                 ),
                 child: Stack(
@@ -102,7 +118,8 @@ class TaskCard extends StatelessWidget {
                       width: 5,
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 300),
-                        color: priorityColor(task.priority).withValues(alpha: done ? 0.35 : 1),
+                        color: priorityColor(task.priority)
+                            .withValues(alpha: done ? 0.35 : 1),
                       ),
                     ),
                     InkWell(
@@ -112,7 +129,12 @@ class TaskCard extends StatelessWidget {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _CheckButton(done: done, busy: busy, locked: locked, onTap: _toggle),
+                            _CheckButton(
+                              done: done,
+                              busy: busy,
+                              locked: locked,
+                              onTap: _toggle,
+                            ),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Padding(
@@ -120,41 +142,75 @@ class TaskCard extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    _StrikeText(text: task.title, style: titleStyle, struck: done),
-                                    if (task.description != null && task.description!.isNotEmpty)
+                                    _StrikeText(
+                                      text: task.title,
+                                      style: titleStyle,
+                                      struck: done,
+                                    ),
+                                    if (task.description != null &&
+                                        task.description!.isNotEmpty)
                                       Padding(
                                         padding: const EdgeInsets.only(top: 2),
-                                        child: Text(task.description!,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodySmall
-                                                ?.copyWith(color: scheme.onSurfaceVariant)),
+                                        child: Text(
+                                          task.description!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: scheme.onSurfaceVariant,
+                                              ),
+                                        ),
                                       ),
                                     const SizedBox(height: 8),
                                     Wrap(
                                       spacing: 10,
                                       runSpacing: 4,
-                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
                                       children: [
-                                        Row(mainAxisSize: MainAxisSize.min, children: [
-                                          Icon(missed ? Icons.warning_amber_rounded : Icons.schedule_rounded,
-                                              size: 14, color: done ? scheme.onSurfaceVariant : accent),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            '${missed ? 'Missed · ' : ''}${dueLabel(task.dueAt, now)}',
-                                            style: TextStyle(
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: done ? scheme.onSurfaceVariant : accent,
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              missed
+                                                  ? Icons.warning_amber_rounded
+                                                  : Icons.schedule_rounded,
+                                              size: 14,
+                                              color: done
+                                                  ? scheme.onSurfaceVariant
+                                                  : accent,
                                             ),
-                                          ),
-                                        ]),
+                                            const SizedBox(width: 4),
+                                            Flexible(
+                                              child: Text(
+                                                '${missed ? 'Missed · ' : ''}${dueLabel(task.dueAt, now)}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: done
+                                                      ? scheme.onSurfaceVariant
+                                                      : accent,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                         if (task.repeat != 'none')
-                                          Icon(Icons.repeat_rounded, size: 15, color: scheme.onSurfaceVariant),
+                                          Icon(
+                                            Icons.repeat_rounded,
+                                            size: 15,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
                                         if (!done && task.remindBefore >= 0)
-                                          Icon(Icons.notifications_active_outlined, size: 15, color: scheme.onSurfaceVariant),
+                                          Icon(
+                                            Icons.notifications_active_outlined,
+                                            size: 15,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
                                       ],
                                     ),
                                   ],
@@ -163,12 +219,27 @@ class TaskCard extends StatelessWidget {
                             ),
                             if (tomorrow)
                               Padding(
-                                padding: const EdgeInsets.only(top: 10, left: 6),
+                                padding: const EdgeInsets.only(
+                                  top: 10,
+                                  left: 6,
+                                ),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(color: AppColors.teal, borderRadius: BorderRadius.circular(20)),
-                                  child: const Text('Tomorrow',
-                                      style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.teal,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Text(
+                                    'Tomorrow',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
                                 ),
                               ),
                           ],
@@ -189,7 +260,12 @@ class TaskCard extends StatelessWidget {
 /// Round check button. Pops when toggled; shows a small ring spinner while the server call is in flight;
 /// locked (padlock) for tasks that belong to a future day.
 class _CheckButton extends StatelessWidget {
-  const _CheckButton({required this.done, required this.busy, required this.locked, required this.onTap});
+  const _CheckButton({
+    required this.done,
+    required this.busy,
+    required this.locked,
+    required this.onTap,
+  });
   final bool done, busy, locked;
   final VoidCallback onTap;
 
@@ -197,13 +273,30 @@ class _CheckButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final Widget icon = done
-        ? const Icon(Icons.check_circle_rounded, key: ValueKey('done'), size: 30, color: AppColors.green)
+        ? const Icon(
+            Icons.check_circle_rounded,
+            key: ValueKey('done'),
+            size: 30,
+            color: AppColors.green,
+          )
         : locked
-            ? Icon(Icons.lock_outline_rounded, key: const ValueKey('lock'), size: 24, color: scheme.outline)
-            : Icon(Icons.radio_button_unchecked_rounded, key: const ValueKey('todo'), size: 30, color: scheme.outline);
+        ? Icon(
+            Icons.lock_outline_rounded,
+            key: const ValueKey('lock'),
+            size: 24,
+            color: scheme.outline,
+          )
+        : Icon(
+            Icons.radio_button_unchecked_rounded,
+            key: const ValueKey('todo'),
+            size: 30,
+            color: scheme.outline,
+          );
 
     return Tooltip(
-      message: locked ? 'Available on its day' : (done ? 'Mark as not done' : 'Mark as done'),
+      message: locked
+          ? 'Available on its day'
+          : (done ? 'Mark as not done' : 'Mark as done'),
       child: InkResponse(
         onTap: onTap,
         radius: 28,
@@ -216,15 +309,20 @@ class _CheckButton extends StatelessWidget {
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 280),
                 switchInCurve: Curves.easeOutBack,
-                transitionBuilder: (child, anim) =>
-                    ScaleTransition(scale: anim, child: FadeTransition(opacity: anim, child: child)),
+                transitionBuilder: (child, anim) => ScaleTransition(
+                  scale: anim,
+                  child: FadeTransition(opacity: anim, child: child),
+                ),
                 child: icon,
               ),
               if (busy)
                 SizedBox(
                   width: 36,
                   height: 36,
-                  child: CircularProgressIndicator(strokeWidth: 2.2, color: done ? AppColors.green : scheme.primary),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: done ? AppColors.green : scheme.primary,
+                  ),
                 ),
             ],
           ),
@@ -236,31 +334,46 @@ class _CheckButton extends StatelessWidget {
 
 /// Title whose strikethrough draws itself left-to-right when [struck] flips.
 class _StrikeText extends StatelessWidget {
-  const _StrikeText({required this.text, required this.style, required this.struck});
+  const _StrikeText({
+    required this.text,
+    required this.style,
+    required this.struck,
+  });
   final String text;
   final TextStyle style;
   final bool struck;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      final tp = TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: TextDirection.ltr,
-        maxLines: 2,
-        ellipsis: '…',
-      )..layout(maxWidth: c.maxWidth);
-      return TweenAnimationBuilder<double>(
-        tween: Tween(begin: struck ? 1 : 0, end: struck ? 1 : 0),
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-        builder: (context, t, child) => CustomPaint(
-          foregroundPainter: _StrikePainter(tp, t, style.color ?? Colors.grey),
-          child: child,
-        ),
-        child: Text(text, style: style, maxLines: 2, overflow: TextOverflow.ellipsis),
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, c) {
+        final tp = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: TextDirection.ltr,
+          maxLines: 2,
+          ellipsis: '…',
+        )..layout(maxWidth: c.maxWidth);
+        return TweenAnimationBuilder<double>(
+          tween: Tween(begin: struck ? 1 : 0, end: struck ? 1 : 0),
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+          builder: (context, t, child) => CustomPaint(
+            foregroundPainter: _StrikePainter(
+              tp,
+              t,
+              style.color ?? Colors.grey,
+            ),
+            child: child,
+          ),
+          child: Text(
+            text,
+            style: style,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -277,13 +390,20 @@ class _StrikePainter extends CustomPainter {
       ..color = color
       ..strokeWidth = 1.8
       ..strokeCap = StrokeCap.round;
-    final boxes = tp.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: tp.plainText.length));
+    final boxes = tp.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: tp.plainText.length),
+    );
     for (final b in boxes) {
       final y = (b.top + b.bottom) / 2;
-      canvas.drawLine(Offset(b.left, y), Offset(b.left + (b.right - b.left) * t, y), paint);
+      canvas.drawLine(
+        Offset(b.left, y),
+        Offset(b.left + (b.right - b.left) * t, y),
+        paint,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(_StrikePainter old) => old.t != t || old.tp.plainText != tp.plainText || old.color != color;
+  bool shouldRepaint(_StrikePainter old) =>
+      old.t != t || old.tp.plainText != tp.plainText || old.color != color;
 }

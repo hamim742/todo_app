@@ -1,15 +1,28 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import '../services/api_client.dart';
+import '../services/google_auth.dart';
 import '../services/notification_service.dart';
 import '../utils/dates.dart';
 
 enum StartStatus { starting, ready, failed }
+
+/// Result of a sign-in / sign-up attempt.
+class AuthOutcome {
+  const AuthOutcome({this.error, this.merged = 0, this.cancelled = false, this.needsSetup = false});
+  final String? error;
+  final int merged; // tasks moved from this device's guest into the account
+  final bool cancelled; // user closed the Google picker
+  final bool needsSetup; // Google sign-in isn't configured in this build
+  bool get ok => error == null && !cancelled && !needsSetup;
+}
 
 class AppState extends ChangeNotifier {
   final api = ApiClient();
@@ -25,6 +38,20 @@ class AppState extends ChangeNotifier {
 
   List<Task> tasks = [];
   List<Goal> goals = [];
+
+  // ------------------------------------------------------------------ session & settings
+  SessionUser? user;
+  bool get isGuest => user == null || user!.isGuest;
+
+  final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
+  int defaultRemind = 0;
+
+  /// Settings tab index request (e.g. after the session expired); HomeScreen listens.
+  final ValueNotifier<int> tabRequest = ValueNotifier(-1);
+  VoidCallback? onSessionExpired;
+
+  /// Overridable in tests.
+  Future<String> Function() googleToken = fetchGoogleIdToken;
 
   /// Tasks with a request in flight — only their check button shows a spinner.
   final Set<String> busyIds = {};
@@ -47,14 +74,43 @@ class AppState extends ChangeNotifier {
   List<Task> get completed => tasks.where((t) => t.completed).toList()..sort((a, b) => b.dueAt.compareTo(a.dueAt));
 
   // ------------------------------------------------------------------ start / auth
+  /// Reads persisted settings; call before runApp so the first frame already has the right theme.
+  Future<void> loadSettings() async {
+    _p ??= await SharedPreferences.getInstance();
+    themeMode.value = parseThemeMode(_p!.getString('themeMode'));
+    defaultRemind = _p!.getInt('defaultRemind') ?? 0;
+  }
+
+  static ThemeMode parseThemeMode(String? s) =>
+      ThemeMode.values.firstWhere((m) => m.name == s, orElse: () => ThemeMode.system);
+
+  Future<void> setThemeMode(ThemeMode m) async {
+    themeMode.value = m;
+    await (_p ??= await SharedPreferences.getInstance()).setString('themeMode', m.name);
+  }
+
+  Future<void> setDefaultRemind(int minutes) async {
+    defaultRemind = minutes;
+    notifyListeners();
+    await (_p ??= await SharedPreferences.getInstance()).setInt('defaultRemind', minutes);
+  }
+
   Future<void> start() async {
     status = StartStatus.starting;
     startError = null;
     notifyListeners();
 
     _p ??= await SharedPreferences.getInstance();
-    api.reauth = _guestLogin;
+    api.reauth = _reauth;
     api.token = _p!.getString('token');
+    final savedUser = _p!.getString('user');
+    if (savedUser != null) {
+      try {
+        user = SessionUser.fromJson(jsonDecode(savedUser) as Map<String, dynamic>);
+      } catch (_) {
+        user = null;
+      }
+    }
 
     if (api.token == null) {
       try {
@@ -70,8 +126,26 @@ class AppState extends ChangeNotifier {
     status = StartStatus.ready;
     _ticker ??= Timer.periodic(const Duration(seconds: 20), (_) => _tick());
     notifyListeners();
+    if (user == null) unawaited(_loadMe()); // installs from before accounts existed: learn who we are
     await refresh();
     _askNotificationPermissionOnce();
+  }
+
+  Future<void> _loadMe() async {
+    try {
+      final me = SessionUser.fromJson(await api.get('/user/me') as Map<String, dynamic>);
+      user = me;
+      await _p?.setString('user', jsonEncode(me.toJson()));
+      notifyListeners();
+    } on ApiException {
+      // stays "guest" until the next start
+    }
+  }
+
+  @visibleForTesting
+  void stopTicker() {
+    _ticker?.cancel();
+    _ticker = null;
   }
 
   Future<bool>? _guestInFlight;
@@ -96,7 +170,160 @@ class AppState extends ChangeNotifier {
         as Map<String, dynamic>;
     api.token = data['accessToken'] as String;
     await p.setString('token', api.token!);
+    final u = data['user'];
+    if (u is Map<String, dynamic>) {
+      user = SessionUser.fromJson(u);
+      await p.setString('user', jsonEncode(user!.toJson()));
+    }
     return true;
+  }
+
+  // ------------------------------------------------------------------ accounts
+  bool _expiring = false;
+
+  Future<bool> _reauth() async {
+    if (isGuest) return _guestLogin(); // guests renew silently
+    // A real account must never be swapped for an empty guest without telling the user.
+    if (!_expiring) {
+      _expiring = true;
+      unawaited(_expire());
+    }
+    return false;
+  }
+
+  Future<void> _expire() async {
+    try {
+      await _dropSession();
+      notifyListeners();
+      try {
+        await _guestLogin();
+      } on ApiException {
+        // offline: the next start() will create the guest
+      }
+      onSessionExpired?.call();
+      await refresh(silent: true);
+    } finally {
+      _expiring = false;
+    }
+  }
+
+  /// Forgets the current identity and everything cached for it.
+  Future<void> _dropSession() async {
+    for (final t in _pendingDeletes.values) {
+      t.cancel();
+    }
+    _pendingDeletes.clear();
+    busyIds.clear();
+    tasks = [];
+    goals = [];
+    firstLoadDone = false;
+    error = null;
+    api.token = null;
+    user = null;
+    await _p?.remove('token');
+    await _p?.remove('user');
+    await googleSignOut();
+    await NotificationService.instance.cancelAll();
+  }
+
+  Future<void> _adopt(Map<String, dynamic> data, {required bool resetData}) async {
+    if (resetData) {
+      for (final t in _pendingDeletes.values) {
+        t.cancel();
+      }
+      _pendingDeletes.clear();
+      busyIds.clear();
+      tasks = [];
+      goals = [];
+      firstLoadDone = false;
+    }
+    api.token = data['accessToken'] as String;
+    user = SessionUser.fromJson(data['user'] as Map<String, dynamic>);
+    await _p!.setString('token', api.token!);
+    await _p!.setString('user', jsonEncode(user!.toJson()));
+    notifyListeners();
+    await refresh(silent: !resetData);
+  }
+
+  /// Turns this device's guest into a real account in place — every task and goal stays.
+  Future<AuthOutcome> createAccount({required String name, required String email, required String password}) async {
+    try {
+      final data = await api.post('/auth/upgrade',
+          body: {'name': name, 'email': email, 'password': password}, retryOn401: false) as Map<String, dynamic>;
+      await _adopt(data, resetData: false);
+      return const AuthOutcome();
+    } on ApiException catch (e) {
+      return AuthOutcome(error: e.message);
+    }
+  }
+
+  Future<AuthOutcome> signIn({required String email, required String password, bool bringTasks = false}) async {
+    try {
+      final data = await api.post('/auth/login', retryOn401: false, body: {
+        'email': email,
+        'password': password,
+        if (bringTasks && isGuest && api.token != null) 'guestToken': api.token,
+      }) as Map<String, dynamic>;
+      await _adopt(data, resetData: true);
+      return AuthOutcome(merged: (data['merged'] as num?)?.toInt() ?? 0);
+    } on ApiException catch (e) {
+      return AuthOutcome(error: e.message);
+    }
+  }
+
+  /// Google sign-in. From a guest, this device's tasks always come along (the server keeps them).
+  Future<AuthOutcome> signInWithGoogle() async {
+    try {
+      final idToken = await googleToken();
+      final data = await api.post('/auth/google', retryOn401: false, body: {
+        'idToken': idToken,
+        if (isGuest && api.token != null) 'guestToken': api.token,
+      }) as Map<String, dynamic>;
+      await _adopt(data, resetData: true);
+      return AuthOutcome(merged: (data['merged'] as num?)?.toInt() ?? 0);
+    } on GoogleNotConfigured {
+      return const AuthOutcome(needsSetup: true);
+    } on GoogleCancelled {
+      return const AuthOutcome(cancelled: true);
+    } on ApiException catch (e) {
+      return AuthOutcome(error: e.message);
+    }
+  }
+
+  Future<void> signOut() async {
+    await _dropSession();
+    notifyListeners();
+    try {
+      await _guestLogin();
+    } on ApiException catch (e) {
+      startError = e.message;
+      status = StartStatus.failed;
+      notifyListeners();
+      return;
+    }
+    notifyListeners();
+    await refresh();
+  }
+
+  Future<String?> updateName(String name) async {
+    try {
+      await api.patch('/user/me', body: {'name': name});
+      user = user?.copyWith(name: name);
+      if (user != null) await _p?.setString('user', jsonEncode(user!.toJson()));
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<String?> changePassword(String oldPassword, String newPassword) async {
+    try {
+      await api.post('/auth/change-password', body: {'oldPassword': oldPassword, 'newPassword': newPassword});
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
   }
 
   Future<void> _askNotificationPermissionOnce() async {

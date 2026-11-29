@@ -13,7 +13,7 @@ const _repeatOptions = <String, String>{
   'monthly': 'Every month',
 };
 
-const _remindOptions = <int, String>{
+const remindOptions = <int, String>{
   0: 'At time of task',
   5: '5 minutes before',
   10: '10 minutes before',
@@ -58,7 +58,9 @@ class _TaskFormState extends State<_TaskForm> {
   late final _title = TextEditingController(text: _task?.title);
   late final _notes = TextEditingController(text: _task?.description);
   late DateTime _due = _task?.dueAt ?? _defaultDue();
-  late int _remind = _remindOptions.containsKey(_task?.remindBefore) ? _task!.remindBefore : 0;
+  late int _remind = _task == null
+      ? (remindOptions.containsKey(appState.defaultRemind) ? appState.defaultRemind : 0)
+      : (remindOptions.containsKey(_task!.remindBefore) ? _task!.remindBefore : 0);
   late String _priority = _task?.priority ?? 'medium';
   late String _repeat = _task?.repeat ?? 'none';
   late String? _goalId = appState.goals.any((g) => g.id == _task?.goalId) ? _task!.goalId : null;
@@ -265,13 +267,15 @@ class _TaskFormState extends State<_TaskForm> {
             ),
             const SizedBox(height: 14),
             DropdownButtonFormField<int>(
+              isExpanded: true,
               initialValue: _remind,
               decoration: fieldDecoration(context, 'Remind me', icon: Icons.notifications_active_outlined),
-              items: [for (final e in _remindOptions.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+              items: [for (final e in remindOptions.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
               onChanged: (v) => setState(() => _remind = v ?? 0),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _repeat,
               decoration: fieldDecoration(context, 'Repeat', icon: Icons.repeat_rounded),
               items: [for (final e in _repeatOptions.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
