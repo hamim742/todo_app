@@ -263,12 +263,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
         Container(
           padding: const EdgeInsets.all(2.5),
           decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-          child: CircleAvatar(
-            radius: 30,
-            backgroundColor: AppColors.aquaSoft,
-            foregroundImage: (u?.picture != null && u!.picture!.isNotEmpty) ? NetworkImage(u.picture!) : null,
-            child: Text(initial, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.navy)),
-          ),
+          child: _Avatar(initial: initial, picture: u?.picture),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -277,14 +272,21 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
             const SizedBox(height: 2),
             Text(u?.email ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withValues(alpha: 0.88))),
             const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
-              child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                StatusDot(color: Color(0xFF4ADE80)),
-                Text('Synced', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
-              ]),
-            ),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              const _HeroPill(
+                key: ValueKey('pill-synced'),
+                leading: StatusDot(color: Color(0xFF4ADE80)),
+                label: 'Synced',
+              ),
+              if (u?.isGoogle ?? false)
+                const _HeroPill(key: ValueKey('pill-google'), leading: _GoogleG(), label: 'Signed in with Google')
+              else
+                const _HeroPill(
+                  key: ValueKey('pill-email'),
+                  leading: Icon(Icons.mail_outline_rounded, size: 14, color: Colors.white),
+                  label: 'Signed in with email',
+                ),
+            ]),
           ]),
         ),
       ]);
@@ -310,24 +312,44 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
   }
 
   // ------------------------------------------------------------------ groups
-  Widget _accountGroup() => SettingsGroup(
-        caption: 'Account',
-        index: 1,
-        children: [
-          SettingsRow(
-            icon: Icons.edit_outlined,
-            title: 'Change name',
-            value: appState.user?.name,
-            onTap: () => showDialog<void>(context: context, builder: (_) => const _NameDialog()),
-          ),
+  Widget _accountGroup() {
+    final google = appState.user?.isGoogle ?? false;
+    return SettingsGroup(
+      caption: 'Account',
+      index: 1,
+      children: [
+        SettingsRow(
+          icon: Icons.edit_outlined,
+          title: 'Change name',
+          value: appState.user?.name,
+          onTap: () => showDialog<void>(context: context, builder: (_) => const _NameDialog()),
+        ),
+        // A Google account has no password of its own, so there is nothing to change.
+        if (google)
+          Padding(
+            key: const ValueKey('google-info'),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.info_outline_rounded, size: 18, color: Theme.of(context).colorScheme.outline),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  "You sign in with Google — there's no separate password to manage.",
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13, height: 1.35),
+                ),
+              ),
+            ]),
+          )
+        else
           SettingsRow(
             icon: Icons.key_rounded,
             title: 'Change password',
             onTap: () => showDialog<void>(context: context, builder: (_) => const _PasswordDialog()),
           ),
-          SettingsRow(icon: Icons.logout_rounded, title: 'Sign out', destructive: true, busy: _signOutBusy, showChevron: false, onTap: _signOut),
-        ],
-      );
+        SettingsRow(icon: Icons.logout_rounded, title: 'Sign out', destructive: true, busy: _signOutBusy, showChevron: false, onTap: _signOut),
+      ],
+    );
+  }
 
   Widget _notificationsRow() {
     final scheme = Theme.of(context).colorScheme;
@@ -664,6 +686,73 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
 }
 
 // ---------------------------------------------------------------------- dialogs (own their controllers)
+
+/// Profile picture from the server (Google accounts) with a graceful fallback to the initial.
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.initial, this.picture});
+  final String initial;
+  final String? picture;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      width: 60,
+      height: 60,
+      alignment: Alignment.center,
+      color: AppColors.aquaSoft,
+      child: Text(initial, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.navy)),
+    );
+    final url = picture;
+    return ClipOval(
+      child: SizedBox(
+        width: 60,
+        height: 60,
+        child: (url == null || url.isEmpty)
+            ? fallback
+            : Image.network(
+                url,
+                key: const ValueKey('avatar-image'),
+                width: 60,
+                height: 60,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => fallback,
+                loadingBuilder: (_, child, progress) => progress == null ? child : fallback,
+              ),
+      ),
+    );
+  }
+}
+
+class _HeroPill extends StatelessWidget {
+  const _HeroPill({super.key, required this.leading, required this.label});
+  final Widget leading;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          leading,
+          const SizedBox(width: 6),
+          Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+        ]),
+      );
+}
+
+/// A small white badge with a bold "G" (no asset or package needed).
+class _GoogleG extends StatelessWidget {
+  const _GoogleG();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 16,
+        height: 16,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+        child: const Text('G', style: TextStyle(color: Color(0xFF4285F4), fontSize: 11, fontWeight: FontWeight.w900, height: 1)),
+      );
+}
 
 class _GoogleSetupDialog extends StatelessWidget {
   const _GoogleSetupDialog();

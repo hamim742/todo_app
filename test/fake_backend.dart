@@ -24,7 +24,16 @@ class FakeServer {
   http.Response _err(int code, String msg) =>
       http.Response(jsonEncode({'success': false, 'message': msg, 'errorDetails': []}), code, headers: {'content-type': 'application/json'});
 
-  Map<String, dynamic> _account(String name, String email) => {'id': 'u1', 'name': name, 'email': email};
+  /// When true, the server leaves `provider` out (what an older backend did), so tests can cover the legacy fallback.
+  bool omitProvider = false;
+
+  Map<String, dynamic> _account(String name, String email, {String provider = 'password', String? picture}) => {
+        'id': 'u1',
+        'name': name,
+        'email': email,
+        if (!omitProvider) 'provider': provider,
+        'picture': ?picture,
+      };
 
   http.Client client() => MockClient((req) async {
         final path = req.url.path.replaceFirst('/api/v1', '');
@@ -40,7 +49,7 @@ class FakeServer {
           if (user['email'] != null && !(user['email'] as String).endsWith('@guest.local')) {
             tasks.clear(); // the old guest was merged/upgraded away: a brand-new empty one is created
           }
-          user = {'id': 'g${requests.length}', 'name': 'Guest', 'email': 'g@guest.local'};
+          user = {'id': 'g${requests.length}', 'name': 'Guest', 'email': 'g@guest.local', if (!omitProvider) 'provider': 'guest'};
           return _ok({'accessToken': 'guest-token', 'user': user});
         }
         if (rejectAccountTokens && auth == 'Bearer account-token') return _err(401, 'Invalid or expired token');
@@ -59,7 +68,7 @@ class FakeServer {
         if (path == '/auth/google') {
           if (googleUnavailable) return _err(503, 'Google sign-in is not configured on the server');
           final merged = body['guestToken'] != null ? tasks.length : 0;
-          user = _account('Google Person', 'g.person@gmail.com');
+          user = _account('Google Person', 'g.person@gmail.com', provider: 'google', picture: 'https://example.com/pic.png');
           return _ok({'accessToken': 'account-token', 'user': user, 'merged': merged});
         }
         if (path == '/auth/change-password') {

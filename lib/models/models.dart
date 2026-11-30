@@ -113,23 +113,40 @@ class Goal {
 
 /// The signed-in identity. A guest is a device-only account created silently by the server.
 class SessionUser {
-  const SessionUser({required this.id, required this.name, required this.email, this.picture});
+  const SessionUser({required this.id, required this.name, required this.email, this.picture, String? provider})
+      : rawProvider = provider;
   final String id, name, email;
   final String? picture;
+
+  /// What the server said: 'guest' | 'password' | 'google'. Null for sessions saved before the server sent it.
+  final String? rawProvider;
 
   static const guestSuffix = '@guest.local';
   bool get isGuest => isGuestEmail(email);
 
-  SessionUser copyWith({String? name}) => SessionUser(id: id, name: name ?? this.name, email: email, picture: picture);
+  /// How this account signs in. Without a server value: guest by e-mail, otherwise assume e-mail + password.
+  String get provider => rawProvider ?? (isGuest ? 'guest' : 'password');
+  bool get providerKnown => rawProvider != null;
+  bool get isGoogle => provider == 'google';
+
+  SessionUser copyWith({String? name}) =>
+      SessionUser(id: id, name: name ?? this.name, email: email, picture: picture, provider: rawProvider);
 
   factory SessionUser.fromJson(Map<String, dynamic> j) => SessionUser(
         id: j['id'] as String? ?? '',
         name: j['name'] as String? ?? '',
         email: j['email'] as String? ?? '',
         picture: j['picture'] as String?,
+        provider: (j['provider'] is String && (j['provider'] as String).isNotEmpty) ? j['provider'] as String : null,
       );
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'email': email, 'picture': picture};
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'email': email,
+        'picture': picture,
+        if (rawProvider != null) 'provider': rawProvider,
+      };
 }
 
 bool isGuestEmail(String email) => email.toLowerCase().endsWith(SessionUser.guestSuffix);

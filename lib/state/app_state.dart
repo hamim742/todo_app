@@ -141,19 +141,23 @@ class AppState extends ChangeNotifier {
     status = StartStatus.ready;
     _ticker ??= Timer.periodic(const Duration(seconds: 20), (_) => _tick());
     notifyListeners();
-    if (user == null) unawaited(_loadMe()); // installs from before accounts existed: learn who we are
+    // installs from before accounts / before the server sent `provider`: learn who we are and how we sign in
+    if (api.token != null && (user == null || !user!.providerKnown)) unawaited(_loadMe());
     await refresh();
     _askNotificationPermissionOnce();
   }
 
+  /// Re-reads the profile (name, picture, sign-in method). Silent on failure: the saved user stays.
   Future<void> _loadMe() async {
+    final tokenAtStart = api.token;
     try {
       final me = SessionUser.fromJson(await api.get('/user/me') as Map<String, dynamic>);
+      if (api.token != tokenAtStart) return; // signed out / switched account while waiting
       user = me;
       await _p?.setString('user', jsonEncode(me.toJson()));
       notifyListeners();
     } on ApiException {
-      // stays "guest" until the next start
+      // keep what we have
     }
   }
 
@@ -281,6 +285,7 @@ class AppState extends ChangeNotifier {
     await _p!.setString('token', api.token!);
     await _p!.setString('user', jsonEncode(user!.toJson()));
     notifyListeners();
+    unawaited(_loadMe()); // pick up the freshest profile (picture, provider) once after every sign-in
     await refresh(silent: !resetData);
   }
 
