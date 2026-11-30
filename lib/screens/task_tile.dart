@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../main.dart';
 import '../models/models.dart';
 import '../theme.dart';
+import '../utils/completed_stats.dart';
 import '../utils/dates.dart';
 import '../widgets/common.dart';
 import 'snooze_sheet.dart';
@@ -15,10 +16,14 @@ class TaskCard extends StatelessWidget {
     required this.task,
     required this.busy,
     this.index = 0,
+    this.completedStyle = false,
   });
   final Task task;
   final bool busy;
   final int index;
+
+  /// Completed page: shows "Done 9:12 PM" and an on-time / late chip instead of the due label.
+  final bool completedStyle;
 
   Future<void> _toggle() async {
     if (busy) return;
@@ -177,9 +182,11 @@ class TaskCard extends StatelessWidget {
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Icon(
-                                              missed
-                                                  ? Icons.warning_amber_rounded
-                                                  : Icons.schedule_rounded,
+                                              completedStyle
+                                                  ? Icons.task_alt_rounded
+                                                  : missed
+                                                      ? Icons.warning_amber_rounded
+                                                      : Icons.schedule_rounded,
                                               size: 14,
                                               color: done
                                                   ? scheme.onSurfaceVariant
@@ -188,7 +195,9 @@ class TaskCard extends StatelessWidget {
                                             const SizedBox(width: 4),
                                             Flexible(
                                               child: Text(
-                                                '${missed ? 'Missed · ' : ''}${dueLabel(task.dueAt, now)}',
+                                                completedStyle
+                                                    ? doneTimeLabel(task)
+                                                    : '${missed ? 'Missed · ' : ''}${dueLabel(task.dueAt, now)}',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
@@ -207,6 +216,11 @@ class TaskCard extends StatelessWidget {
                                             Icons.repeat_rounded,
                                             size: 15,
                                             color: scheme.onSurfaceVariant,
+                                          ),
+                                        if (completedStyle)
+                                          _DoneChip(
+                                            key: ValueKey('done-chip-${task.id}'),
+                                            late: lateBy(task),
                                           ),
                                         if (!done && task.remindBefore >= 0)
                                           Icon(
@@ -278,6 +292,32 @@ class TaskCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "On time" (green) or "Late by 2 h" (amber) pill on the Completed page.
+class _DoneChip extends StatelessWidget {
+  const _DoneChip({super.key, required this.late});
+  final Duration? late;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final isLate = late != null;
+    final color = isLate ? (dark ? AppColors.amber : const Color(0xFFB45309)) : AppColors.green;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(isLate ? Icons.hourglass_bottom_rounded : Icons.bolt_rounded, size: 12, color: color),
+          const SizedBox(width: 3),
+          Text(isLate ? lateLabel(late!) : 'On time',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color)),
+        ],
       ),
     );
   }

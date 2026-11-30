@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../theme.dart';
 import '../utils/dates.dart';
 import '../widgets/common.dart';
+import 'completed_view.dart';
 import 'goals_view.dart';
 import 'settings_view.dart';
 import 'task_form.dart';
@@ -185,18 +186,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ]);
   }
 
-  Widget _completedTab() {
-    final tasks = appState.completed;
-    if (tasks.isEmpty) {
-      return _scroll(const [
-        EmptyState(icon: Icons.task_alt_rounded, title: 'No completed tasks yet', message: 'Tick something off and it will show up here.'),
-      ]);
-    }
-    return _scroll([
-      SectionHeader(title: 'Completed', color: AppColors.green, icon: Icons.done_all_rounded, count: tasks.length),
-      for (var i = 0; i < tasks.length; i++) _card(tasks[i], i),
-    ]);
-  }
+  Widget _completedTab() => const CompletedView();
 
   Widget _body() {
     if (_index < 4) {

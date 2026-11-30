@@ -75,7 +75,8 @@ class AppState extends ChangeNotifier {
   List<Task> get upcoming =>
       tasks.where((t) => !t.completed && !t.isMissed).toList()..sort((a, b) => a.dueAt.compareTo(b.dueAt));
   List<Task> get missed => tasks.where((t) => t.isMissed).toList()..sort((a, b) => b.dueAt.compareTo(a.dueAt));
-  List<Task> get completed => tasks.where((t) => t.completed).toList()..sort((a, b) => b.dueAt.compareTo(a.dueAt));
+  List<Task> get completed => tasks.where((t) => t.completed).toList()
+    ..sort((a, b) => (b.completedAt ?? b.dueAt).compareTo(a.completedAt ?? a.dueAt));
 
   // ------------------------------------------------------------------ start / auth
   /// Reads persisted settings; call before runApp so the first frame already has the right theme.
@@ -460,7 +461,12 @@ class AppState extends ChangeNotifier {
 
     busyIds.add(t.id);
     unawaited(_forgetSnooze(t.id)); // completed/reopened: an old snooze no longer applies
-    tasks[i] = original.copyWith(completed: done, clearSnooze: true);
+    tasks[i] = original.copyWith(
+      completed: done,
+      clearSnooze: true,
+      completedAt: done ? DateTime.now() : null,
+      clearCompletedAt: !done,
+    );
     notifyListeners();
     _scheduleSync();
     try {

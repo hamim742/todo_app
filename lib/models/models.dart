@@ -10,6 +10,7 @@ class Task {
     this.description,
     this.goalId,
     this.snoozedUntil,
+    this.completedAt,
   });
 
   final String id;
@@ -25,7 +26,17 @@ class Task {
   /// Alarm snoozed: it rings again at this time. The deadline ([dueAt]) never moves.
   final DateTime? snoozedUntil; // local time
 
-  Task copyWith({bool? completed, DateTime? snoozedUntil, bool clearSnooze = false}) => Task(
+  /// When the task was ticked off (null while pending, or if the server did not say).
+  final DateTime? completedAt; // local time
+
+  Task copyWith({
+    bool? completed,
+    DateTime? snoozedUntil,
+    bool clearSnooze = false,
+    DateTime? completedAt,
+    bool clearCompletedAt = false,
+  }) =>
+      Task(
         id: id,
         title: title,
         description: description,
@@ -36,6 +47,7 @@ class Task {
         repeat: repeat,
         goalId: goalId,
         snoozedUntil: clearSnooze ? null : (snoozedUntil ?? this.snoozedUntil),
+        completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
       );
 
   /// "Missed" is derived: not completed and the time has already passed.
@@ -61,6 +73,7 @@ class Task {
         repeat: j['repeat'] as String? ?? 'none',
         goalId: j['goalId'] as String?,
         snoozedUntil: j['snoozedUntil'] == null ? null : DateTime.parse(j['snoozedUntil'] as String).toLocal(),
+        completedAt: j['completedAt'] == null ? null : DateTime.parse(j['completedAt'] as String).toLocal(),
       );
 }
 

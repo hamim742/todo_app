@@ -98,8 +98,14 @@ class FakeServer {
             tasks.remove(t);
             return _ok(null);
           }
-          if (m.group(2) == '/complete') t['status'] = 'completed';
-          if (m.group(2) == '/reopen') t['status'] = 'pending';
+          if (m.group(2) == '/complete') {
+            t['status'] = 'completed';
+            t['completedAt'] = DateTime.now().toUtc().toIso8601String();
+          }
+          if (m.group(2) == '/reopen') {
+            t['status'] = 'pending';
+            t['completedAt'] = null;
+          }
           if (m.group(2) != null) t['snoozedUntil'] = null; // the server clears a snooze on complete/reopen
           if (req.method == 'PATCH' && m.group(2) == null) t.addAll(body);
           return _ok(t);
