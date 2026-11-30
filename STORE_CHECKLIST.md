@@ -24,7 +24,7 @@ Pick e.g. `com.yourname.remindly` and change it in:
 - `android/app/build.gradle.kts` → `namespace` **and** `applicationId`
 - `android/app/src/main/kotlin/com/example/app/MainActivity.kt` → `package` line **and** move the file to the matching folder (`.../kotlin/com/yourname/remindly/`)
 - iOS: Xcode → Runner target → *Bundle Identifier* (`PRODUCT_BUNDLE_IDENTIFIER` in `ios/Runner.xcodeproj/project.pbxproj`; the `RunnerTests` ones too)
-- **Google sign-in:** the Android OAuth client in Google Cloud Console must use the *new* package name + your SHA-1 (debug *and* release/Play-signing SHA-1). The notification receivers in the manifest are plugin classes — they do **not** change with the app ID.
+- **Google sign-in (Firebase):** register the Android app in Firebase console with the *new* package name + your SHA-1/SHA-256 (debug *and* release/Play-signing), then use that app's new `appId` in `FIREBASE_ANDROID_APP_ID` (see 1.3b). The notification receivers in the manifest are plugin classes — they do **not** change with the app ID.
 
 ### 1.2 Android signing key
 ```bash
@@ -42,15 +42,30 @@ Without this file, release builds fall back to the debug key (fine locally, **no
 ### 1.3 Version
 `pubspec.yaml` → `version: 1.0.0+1` (name+build). Increase the `+N` for every upload.
 
+### 1.3b Google sign-in through Firebase (one-time setup, Firebase project `todo-6a0f8`)
+The app signs in with Google via **Firebase Authentication** (browser-based provider flow — no `serverClientId` / OAuth client IDs in the code). Until this is set up, the Google button just shows a "needs setup" dialog; email + password and guest mode keep working.
+1. **Firebase console → Authentication → Get started → Sign-in method → Google → Enable** (choose a support email).
+2. **Project settings → Your apps → Add app → Android**: package name = your final app ID, add your **SHA-1 and SHA-256** (debug key: `cd android && ./gradlew signingReport`; later also the release keystore and the Play App-Signing key from Play Console → App integrity). Add an **iOS** app too if you ship iOS.
+3. Open the generated `google-services.json` and pass three values to the build (no gradle plugin or json file is needed in the project):
+   - `FIREBASE_API_KEY` ← `client[0].api_key[0].current_key`
+   - `FIREBASE_ANDROID_APP_ID` ← `client[0].client_info.mobilesdk_app_id`
+   - `FIREBASE_MESSAGING_SENDER_ID` ← `project_info.project_number`
+   - iOS: `FIREBASE_IOS_APP_ID` (+ optional `FIREBASE_IOS_BUNDLE_ID`) from the iOS app's `GoogleService-Info.plist`. `FIREBASE_PROJECT_ID` defaults to `todo-6a0f8`.
+4. Backend: put the service-account JSON in `FIREBASE_SERVICE_ACCOUNT_JSON` (or keep it git-ignored at `backend/src/config/services-account.json` locally). **Rotate the key if it was ever committed or pushed.**
+5. Test on a real device: tap *Google* in Settings → pick an account → you are signed in and (from a guest) your tasks moved over.
+
 ### 1.4 Production backend and build-time settings
-- Deploy the backend behind **HTTPS** (release builds refuse plain http). Set production `DATABASE_URL`, a long random `JWT_SECRET`, and `GOOGLE_CLIENT_IDS`. Restrict the Atlas network access list.
+- Deploy the backend behind **HTTPS** (release builds refuse plain http). Set production `DATABASE_URL`, a long random `JWT_SECRET`, and the Firebase service account as `FIREBASE_SERVICE_ACCOUNT_JSON` (never ship or commit the JSON file). Restrict the Atlas network access list.
 - Build with real values (the in-code defaults are placeholders, **not real addresses**):
 ```bash
 flutter build appbundle --release \
   --dart-define=API_URL=https://api.yourdomain.com/api/v1 \
   --dart-define=LEGAL_BASE_URL=https://yourdomain.com \
   --dart-define=SUPPORT_EMAIL=support@yourdomain.com \
-  --dart-define=GOOGLE_SERVER_CLIENT_ID=xxxx.apps.googleusercontent.com \
+  --dart-define=FIREBASE_API_KEY=AIza... \
+  --dart-define=FIREBASE_ANDROID_APP_ID=1:1234567890:android:abcdef \
+  --dart-define=FIREBASE_MESSAGING_SENDER_ID=1234567890 \
+  --dart-define=FIREBASE_IOS_APP_ID=1:1234567890:ios:abcdef \
   --dart-define=PLAY_STORE_URL=https://play.google.com/store/apps/details?id=YOUR.ID \
   --dart-define=APP_STORE_URL=https://apps.apple.com/app/idXXXXXXXXXX
 
@@ -121,7 +136,7 @@ Collected by the developer's backend (MongoDB Atlas), nothing else. **No ads, no
 - [ ] Notification **Snooze** buttons work from the lock screen; "Send test alarm" works.
 - [ ] Android 13+: notification permission prompt; Android 12+/14: exact-alarm permission flow; reboot → alarms still fire.
 - [ ] Create account (terms checkbox required) → tasks stay → sign in on a second device → data matches.
-- [ ] Google sign-in with the **release** signing SHA-1 (Play-signing SHA-1 too).
+- [ ] Google sign-in (Firebase) works with the **release** signing SHA-1 (Play-signing SHA-1 too), from a guest (tasks come along) and from a signed-out device.
 - [ ] Settings → Export my data opens the share sheet; Delete account really removes the account (log in again fails, data gone).
 - [ ] Privacy Policy / Terms / Contact / Rate / Share open correctly with the production `--dart-define` values.
 - [ ] Release build talks to the **HTTPS** backend (no http); airplane-mode shows the friendly error, not a crash.

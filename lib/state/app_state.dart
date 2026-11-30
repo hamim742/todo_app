@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import '../services/api_client.dart';
-import '../services/google_auth.dart';
+import '../services/firebase_google.dart';
 import '../services/notification_service.dart';
 import '../services/snooze.dart';
 import '../utils/dates.dart';
@@ -54,8 +54,8 @@ class AppState extends ChangeNotifier {
   final ValueNotifier<int> tabRequest = ValueNotifier(-1);
   VoidCallback? onSessionExpired;
 
-  /// Overridable in tests.
-  Future<String> Function() googleToken = fetchGoogleIdToken;
+  /// Source of the Google/Firebase ID token. Overridable in tests.
+  GoogleIdTokenSource googleAuth = FirebaseGoogleAuth();
 
   /// Tasks with a request in flight — only their check button shows a spinner.
   final Set<String> busyIds = {};
@@ -261,7 +261,7 @@ class AppState extends ChangeNotifier {
     user = null;
     await _p?.remove('token');
     await _p?.remove('user');
-    await googleSignOut();
+    await googleAuth.signOut();
     await NotificationService.instance.cancelAll();
   }
 
@@ -313,7 +313,7 @@ class AppState extends ChangeNotifier {
   /// Google sign-in. From a guest, this device's tasks always come along (the server keeps them).
   Future<AuthOutcome> signInWithGoogle() async {
     try {
-      final idToken = await googleToken();
+      final idToken = await googleAuth.fetchIdToken();
       final data = await api.post('/auth/google', retryOn401: false, body: {
         'idToken': idToken,
         if (isGuest && api.token != null) 'guestToken': api.token,
@@ -325,7 +325,10 @@ class AppState extends ChangeNotifier {
     } on GoogleCancelled {
       return const AuthOutcome(cancelled: true);
     } on ApiException catch (e) {
-      return AuthOutcome(error: e.message);
+      // 503: the backend has no Firebase credentials yet
+      return AuthOutcome(error: e.statusCode == 503 ? "Google sign-in isn't available right now. Please use email and password, or try again later." : e.message);
+    } finally {
+      await googleAuth.signOut(); // never leave a Firebase client session behind
     }
   }
 

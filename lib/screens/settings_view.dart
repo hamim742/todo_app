@@ -674,10 +674,11 @@ class _GoogleSetupDialog extends StatelessWidget {
       title: const Text('Google sign-in needs setup'),
       content: const SingleChildScrollView(
         child: Text(
-          '1. In Google Cloud Console create a "Web application" OAuth client and an "Android" OAuth client '
-          '(use this app\'s package name and your SHA-1 fingerprint).\n\n'
-          '2. Put the Web client ID in the backend\'s GOOGLE_CLIENT_IDS.\n\n'
-          '3. Run the app with --dart-define=GOOGLE_SERVER_CLIENT_ID=<that Web client ID>.\n\n'
+          '1. Firebase console → Authentication → Get started → Sign-in method → enable Google.\n\n'
+          '2. Project settings → Your apps → add an Android app with this app\'s package name and your SHA-1 / SHA-256 '
+          '(debug key: cd android && ./gradlew signingReport). Add an iOS app too if you build for iOS.\n\n'
+          '3. Copy apiKey, appId and messagingSenderId from the generated google-services.json and run the app with '
+          '--dart-define=FIREBASE_API_KEY=… --dart-define=FIREBASE_ANDROID_APP_ID=… --dart-define=FIREBASE_MESSAGING_SENDER_ID=…\n\n'
           'Email and password sign-in works without any of this.',
         ),
       ),

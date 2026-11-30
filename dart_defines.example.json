@@ -1,0 +1,9 @@
+{
+  "FIREBASE_API_KEY": "",
+  "FIREBASE_ANDROID_APP_ID": "",
+  "FIREBASE_MESSAGING_SENDER_ID": "",
+  "FIREBASE_PROJECT_ID": "todo-6a0f8",
+  "API_URL": "http://10.0.2.2:5001/api/v1",
+  "LEGAL_BASE_URL": "https://your-site.example.com",
+  "SUPPORT_EMAIL": "support@your-site.example.com"
+}

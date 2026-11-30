@@ -1,6 +1,6 @@
 import 'package:app/models/models.dart';
 import 'package:app/services/api_client.dart';
-import 'package:app/services/google_auth.dart';
+import 'package:app/services/firebase_google.dart';
 import 'package:app/state/app_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -14,6 +14,22 @@ Future<AppState> started(FakeServer server) async {
   await s.start();
   s.stopTicker();
   return s;
+}
+
+/// Stands in for the Firebase Google sign-in screen.
+class FakeGoogle implements GoogleIdTokenSource {
+  String token = 'fake-id-token';
+  Object? fail;
+  int signOuts = 0;
+
+  @override
+  Future<String> fetchIdToken() async {
+    if (fail != null) throw fail!;
+    return token;
+  }
+
+  @override
+  Future<void> signOut() async => signOuts++;
 }
 
 void main() {
@@ -122,20 +138,61 @@ void main() {
       final server = FakeServer()..addTask('A');
       await http.runWithClient(() async {
         final s = await started(server);
-        s.googleToken = () async => throw GoogleNotConfigured();
-        expect((await s.signInWithGoogle()).needsSetup, isTrue);
-        s.googleToken = () async => throw GoogleCancelled();
-        expect((await s.signInWithGoogle()).cancelled, isTrue);
-        expect(s.isGuest, isTrue);
-        s.googleToken = () async => throw ApiException('boom');
-        expect((await s.signInWithGoogle()).error, 'boom');
+        final fake = FakeGoogle();
+        s.googleAuth = fake;
 
-        s.googleToken = () async => 'id-token-123';
+        fake.fail = GoogleNotConfigured();
+        expect((await s.signInWithGoogle()).needsSetup, isTrue);
+        expect(server.requests.contains('POST /auth/google'), isFalse);
+        fake.fail = GoogleCancelled();
+        final cancelled = await s.signInWithGoogle();
+        expect(cancelled.cancelled, isTrue);
+        expect(cancelled.error, isNull); // silent: the UI shows nothing
+        expect(s.isGuest, isTrue);
+        fake.fail = ApiException('boom');
+        expect((await s.signInWithGoogle()).error, 'boom');
+        expect(fake.signOuts, 3, reason: 'Firebase client session is dropped after every attempt');
+
+        fake.fail = null;
+        fake.token = 'id-token-123';
         final o = await s.signInWithGoogle();
         expect(o.ok, isTrue);
         expect(o.merged, 1);
         expect(s.user!.email, 'g.person@gmail.com');
         expect(server.bodies['POST /auth/google']!['idToken'], 'id-token-123');
+        expect(server.bodies['POST /auth/google']!['guestToken'], isNotNull, reason: 'guest -> tasks come along');
+        expect(fake.signOuts, 4);
+      }, server.client);
+    });
+
+    test('Google: signing in again while already signed in sends no guestToken', () async {
+      final server = FakeServer()..addTask('A');
+      await http.runWithClient(() async {
+        final s = await started(server);
+        final fake = FakeGoogle()..token = 't1';
+        s.googleAuth = fake;
+        expect((await s.signInWithGoogle()).ok, isTrue);
+        expect(s.isGuest, isFalse);
+        server.bodies.remove('POST /auth/google');
+        fake.token = 't2';
+        await s.signInWithGoogle();
+        expect(server.bodies['POST /auth/google']!.containsKey('guestToken'), isFalse);
+        expect(fake.signOuts, 2);
+      }, server.client);
+    });
+
+    test('Google: backend without Firebase credentials (503) gives a friendly message and still signs out', () async {
+      final server = FakeServer()..googleUnavailable = true;
+      await http.runWithClient(() async {
+        final s = await started(server);
+        final fake = FakeGoogle()..token = 'x';
+        s.googleAuth = fake;
+        final o = await s.signInWithGoogle();
+        expect(o.ok, isFalse);
+        expect(o.error, contains("isn't available right now"));
+        expect(o.error, isNot(contains('503')));
+        expect(s.isGuest, isTrue);
+        expect(fake.signOuts, 1);
       }, server.client);
     });
 

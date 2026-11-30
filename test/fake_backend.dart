@@ -12,6 +12,8 @@ class FakeServer {
   Map<String, dynamic> user = {'id': 'u1', 'name': 'Guest', 'email': 'g@guest.local'};
   bool rejectAccountTokens = false; // simulate an expired account token
   bool failDelete = false; // DELETE /user/me answers 500
+  /// Simulates a backend with no Firebase credentials: POST /auth/google answers 503.
+  bool googleUnavailable = false;
   bool failSnooze = false; // POST /tasks/:id/snooze answers 500
   Completer<void>? snoozeGate; // hold the snooze response until completed (to observe the in-flight state)
 
@@ -55,6 +57,7 @@ class FakeServer {
           return _ok({'accessToken': 'account-token', 'user': user, 'merged': merged});
         }
         if (path == '/auth/google') {
+          if (googleUnavailable) return _err(503, 'Google sign-in is not configured on the server');
           final merged = body['guestToken'] != null ? tasks.length : 0;
           user = _account('Google Person', 'g.person@gmail.com');
           return _ok({'accessToken': 'account-token', 'user': user, 'merged': merged});

@@ -1,5 +1,6 @@
 import 'package:app/main.dart';
 import 'package:app/services/app_links.dart' as links;
+import 'package:app/services/firebase_google.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -218,4 +219,67 @@ void main() {
       expect(tester.takeException(), isNull);
     }, server.client);
   });
+
+  testWidgets('Google button: not configured -> Firebase setup dialog (no crash), nothing sent to the server', (tester) async {
+    setup(tester);
+    final server = FakeServer();
+    await http.runWithClient(() async {
+      await openSettings(tester);
+      final fake = _FakeGoogle()..fail = GoogleNotConfigured();
+      appState.googleAuth = fake;
+      await tester.tap(find.text('Google').first);
+      await settle(tester, 800);
+      expect(find.text('Google sign-in needs setup'), findsOneWidget);
+      expect(find.textContaining('Authentication'), findsOneWidget);
+      expect(find.textContaining('FIREBASE_API_KEY'), findsOneWidget);
+      expect(find.textContaining('GOOGLE_SERVER_CLIENT_ID'), findsNothing);
+      expect(server.requests.contains('POST /auth/google'), isFalse);
+      await tester.tap(find.text('Got it'));
+      await settle(tester, 500);
+      expect(tester.takeException(), isNull);
+    }, server.client);
+  });
+
+  testWidgets('Google button: cancelled -> silent; server 503 -> friendly message; success -> signed in', (tester) async {
+    setup(tester);
+    final server = FakeServer();
+    await http.runWithClient(() async {
+      await openSettings(tester);
+      final fake = _FakeGoogle();
+      appState.googleAuth = fake;
+
+      fake.fail = GoogleCancelled();
+      await tester.tap(find.text('Google').first);
+      await settle(tester, 800);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text('Google sign-in needs setup'), findsNothing);
+
+      server.googleUnavailable = true;
+      fake.fail = null;
+      await tester.tap(find.text('Google').first);
+      await settle(tester, 800);
+      expect(find.textContaining("isn't available right now"), findsOneWidget);
+
+      server.googleUnavailable = false;
+      await tester.pump(const Duration(seconds: 4));
+      await tester.tap(find.text('Google').first);
+      await settle(tester, 1500);
+      expect(appState.isGuest, isFalse);
+      expect(fake.signOuts, 3);
+    }, server.client);
+  });
+}
+
+class _FakeGoogle implements GoogleIdTokenSource {
+  Object? fail;
+  int signOuts = 0;
+
+  @override
+  Future<String> fetchIdToken() async {
+    if (fail != null) throw fail!;
+    return 'firebase-id-token';
+  }
+
+  @override
+  Future<void> signOut() async => signOuts++;
 }
