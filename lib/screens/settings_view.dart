@@ -11,6 +11,7 @@ import '../services/notification_service.dart';
 import '../services/snooze.dart';
 import '../theme.dart';
 import '../utils/sign_in_method.dart';
+import '../widgets/app_dialog.dart';
 import '../widgets/common.dart';
 import '../widgets/legal_links.dart';
 import '../widgets/settings_widgets.dart';
@@ -61,7 +62,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     if (!mounted) return;
     setState(() => _googleBusy = false);
     if (o.needsSetup) {
-      await showDialog<void>(context: context, builder: (_) => const _GoogleSetupDialog());
+      await showGoogleSetupDialog(context);
     } else if (o.error != null) {
       showToast(o.error!, error: true);
     } else if (o.ok) {
@@ -70,16 +71,12 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
   }
 
   Future<void> _signOut() async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text('Your tasks stay safe in your account. This phone goes back to an empty guest session until you sign in again.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sign out')),
-        ],
-      ),
+    final yes = await showConfirmDialog(
+      context,
+      title: 'Sign out?',
+      message: 'Your tasks stay safe in your account. This phone goes back to an empty guest session until you sign in again.',
+      confirmLabel: 'Sign out',
+      icon: Icons.logout_rounded,
     );
     if (yes != true || !mounted) return;
     setState(() => _signOutBusy = true);
@@ -155,7 +152,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
   }
 
   Future<void> _delete() async {
-    final done = await showDialog<bool>(context: context, barrierDismissible: false, builder: (_) => DeleteAccountDialog(isGuest: appState.isGuest));
+    final done = await showAppDialog<bool>(context, barrierDismissible: false, builder: (_) => DeleteAccountDialog(isGuest: appState.isGuest));
     if (done == true) showToast('Account deleted');
   }
 
@@ -166,14 +163,12 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
   Future<void> _rate() async {
     final ok = await openStoreListing();
     if (ok || !mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.star_rounded, size: 32),
-        title: const Text("Remindly isn't on the store yet"),
-        content: const Text('Once it is published you will be able to rate it here. Thank you for the support!'),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-      ),
+    await showInfoDialog(
+      context,
+      icon: Icons.star_rounded,
+      title: "Remindly isn't on the store yet",
+      message: 'Once it is published you will be able to rate it here. Thank you for the support!',
+      buttonLabel: 'OK',
     );
   }
 
@@ -343,7 +338,10 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
           icon: Icons.edit_outlined,
           title: 'Change name',
           value: appState.user?.name,
-          onTap: () => showDialog<void>(context: context, builder: (_) => const _NameDialog()),
+          onTap: () async {
+            final ok = await showAppDialog<bool>(context, builder: (_) => const _NameDialog());
+            if (ok == true) showToast('Name updated');
+          },
         ),
         if (note != null)
           Padding(
@@ -365,7 +363,10 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
           SettingsRow(
             icon: Icons.key_rounded,
             title: 'Change password',
-            onTap: () => showDialog<void>(context: context, builder: (_) => const _PasswordDialog()),
+            onTap: () async {
+              final ok = await showAppDialog<bool>(context, builder: (_) => const _PasswordDialog());
+              if (ok == true) showToast('Password changed');
+            },
           ),
         SettingsRow(icon: Icons.logout_rounded, title: 'Sign out', destructive: true, busy: _signOutBusy, showChevron: false, onTap: _signOut),
       ],
@@ -627,81 +628,42 @@ class _NotificationsSheetState extends State<NotificationsSheet> with WidgetsBin
 }
 
 /// Permanent deletion. The red button stays disabled until the user types DELETE.
-class DeleteAccountDialog extends StatefulWidget {
+class DeleteAccountDialog extends StatelessWidget {
   const DeleteAccountDialog({super.key, required this.isGuest});
   final bool isGuest;
 
   @override
-  State<DeleteAccountDialog> createState() => _DeleteAccountDialogState();
-}
-
-class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
-  final _c = TextEditingController();
-  bool _busy = false;
-  String? _err;
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  Future<void> _delete() async {
-    setState(() {
-      _busy = true;
-      _err = null;
-    });
-    final e = await appState.deleteAccount();
-    if (!mounted) return;
-    if (e == null) {
-      Navigator.pop(context, true);
-    } else {
-      setState(() {
-        _busy = false;
-        _err = e;
-      });
-      showToast(e, error: true);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final enabled = deleteConfirmed(_c.text) && !_busy;
-    return AlertDialog(
-      icon: Icon(Icons.warning_amber_rounded, color: scheme.error, size: 32),
-      title: Text(widget.isGuest ? 'Delete all my data?' : 'Delete your account?'),
-      content: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(
-            widget.isGuest
-                ? 'This permanently deletes all your tasks and goals stored on our server for this phone. It cannot be undone.'
-                : 'This permanently deletes your account, all your tasks and goals. Because your account is synced, they will be removed from all your devices too. It cannot be undone.',
-            style: const TextStyle(height: 1.4),
-          ),
-          const SizedBox(height: 16),
-          Text('Type DELETE to confirm', style: TextStyle(fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant)),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _c,
-            enabled: !_busy,
-            autocorrect: false,
-            textCapitalization: TextCapitalization.characters,
-            onChanged: (_) => setState(() {}),
-            decoration: fieldDecoration(context, 'DELETE', error: _err),
-          ),
-        ]),
-      ),
-      actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text('Cancel')),
-        FilledButton(
-          onPressed: enabled ? _delete : null,
-          style: FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
-          child: _busy
-              ? SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: scheme.onError))
-              : Text(widget.isGuest ? 'Delete everything' : 'Delete account'),
+    return AppFormDialog<TextEditingController>(
+      icon: Icons.warning_amber_rounded,
+      tone: AppDialogTone.danger,
+      title: isGuest ? 'Delete all my data?' : 'Delete your account?',
+      message: isGuest
+          ? 'This permanently deletes all your tasks and goals stored on our server for this phone. It cannot be undone.'
+          : 'This permanently deletes your account, all your tasks and goals. Because your account is synced, they will be removed from all your devices too. It cannot be undone.',
+      confirmLabel: isGuest ? 'Delete everything' : 'Delete account',
+      create: TextEditingController.new,
+      dispose: (c) => c.dispose(),
+      canSubmit: (c) => deleteConfirmed(c.text),
+      builder: (context, c, scope) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Text('Type DELETE to confirm', style: TextStyle(fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant)),
+        const SizedBox(height: 8),
+        TextField(
+          controller: c,
+          enabled: !scope.busy,
+          autocorrect: false,
+          textCapitalization: TextCapitalization.characters,
+          onChanged: (_) => scope.rebuild(),
+          onSubmitted: (_) => scope.submit(),
+          decoration: fieldDecoration(context, 'DELETE'),
         ),
-      ],
+      ]),
+      onSubmit: (_) async {
+        final e = await appState.deleteAccount();
+        if (e != null) showToast(e, error: true);
+        return e;
+      },
     );
   }
 }
@@ -778,148 +740,95 @@ class _GoogleG extends StatelessWidget {
       );
 }
 
-class _GoogleSetupDialog extends StatelessWidget {
-  const _GoogleSetupDialog();
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Google sign-in needs setup'),
-      content: const SingleChildScrollView(
-        child: Text(
-          '1. Firebase console → Authentication → Get started → Sign-in method → enable Google.\n\n'
-          '2. Project settings → Your apps → add an Android app with this app\'s package name and your SHA-1 / SHA-256 '
-          '(debug key: cd android && ./gradlew signingReport). Add an iOS app too if you build for iOS.\n\n'
-          '3. Copy apiKey, appId and messagingSenderId from the generated google-services.json and run the app with '
-          '--dart-define=FIREBASE_API_KEY=… --dart-define=FIREBASE_ANDROID_APP_ID=… --dart-define=FIREBASE_MESSAGING_SENDER_ID=…\n\n'
-          'Email and password sign-in works without any of this.',
-        ),
+/// "Google sign-in needs setup": an info dialog with the Firebase steps as a numbered list.
+Future<void> showGoogleSetupDialog(BuildContext context) {
+  final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+  return showInfoDialog(
+    context,
+    icon: Icons.settings_suggest_rounded,
+    title: 'Google sign-in needs setup',
+    buttonLabel: 'Got it',
+    content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const AppDialogStep(number: 1, text: 'Firebase console → Authentication → Get started → Sign-in method → enable Google.'),
+      const AppDialogStep(
+        number: 2,
+        text: "Project settings → Your apps → add an Android app with this app's package name and your SHA-1 / SHA-256 "
+            '(debug key: cd android && ./gradlew signingReport). Add an iOS app too if you build for iOS.',
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Got it'))],
-    );
-  }
+      const AppDialogStep(
+        number: 3,
+        text: 'Copy apiKey, appId and messagingSenderId from the generated google-services.json and run the app with '
+            '--dart-define=FIREBASE_API_KEY=… --dart-define=FIREBASE_ANDROID_APP_ID=… --dart-define=FIREBASE_MESSAGING_SENDER_ID=…',
+      ),
+      Text('Email and password sign-in works without any of this.', style: TextStyle(color: muted, fontSize: 13)),
+    ]),
+  );
 }
 
-class _NameDialog extends StatefulWidget {
+class _NameDialog extends StatelessWidget {
   const _NameDialog();
 
   @override
-  State<_NameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<_NameDialog> {
-  late final _c = TextEditingController(text: appState.user?.name);
-  bool _busy = false;
-  String? _err;
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    final name = _c.text.trim();
-    if (name.isEmpty) {
-      setState(() => _err = 'Enter a name');
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _err = null;
-    });
-    final e = await appState.updateName(name);
-    if (!mounted) return;
-    if (e == null) {
-      Navigator.pop(context);
-      showToast('Name updated');
-    } else {
-      setState(() {
-        _busy = false;
-        _err = e;
-      });
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Change name'),
-      content: TextField(
-        controller: _c,
+    return AppFormDialog<TextEditingController>(
+      icon: Icons.edit_rounded,
+      title: 'Change name',
+      message: 'This is how your name appears in the app.',
+      confirmLabel: 'Save',
+      create: () => TextEditingController(text: appState.user?.name),
+      dispose: (c) => c.dispose(),
+      validate: (c) => c.text.trim().isEmpty ? 'Enter a name' : null,
+      builder: (context, c, scope) => TextField(
+        controller: c,
         autofocus: true,
+        enabled: !scope.busy,
         textCapitalization: TextCapitalization.words,
-        decoration: fieldDecoration(context, 'Name', error: _err),
+        textInputAction: TextInputAction.done,
+        onChanged: (_) => scope.rebuild(),
+        onSubmitted: (_) => scope.submit(),
+        decoration: fieldDecoration(context, 'Name', icon: Icons.person_outline_rounded),
       ),
-      actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(
-          onPressed: _busy ? null : _save,
-          child: _busy ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2.2)) : const Text('Save'),
-        ),
-      ],
+      onSubmit: (c) => appState.updateName(c.text.trim()),
     );
   }
 }
 
-class _PasswordDialog extends StatefulWidget {
+class _PasswordDialog extends StatelessWidget {
   const _PasswordDialog();
 
   @override
-  State<_PasswordDialog> createState() => _PasswordDialogState();
-}
-
-class _PasswordDialogState extends State<_PasswordDialog> {
-  final _old = TextEditingController();
-  final _new = TextEditingController();
-  bool _busy = false;
-  String? _err;
-
-  @override
-  void dispose() {
-    _old.dispose();
-    _new.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (_old.text.isEmpty || _new.text.length < 6) {
-      setState(() => _err = 'Enter your current password and a new one (6+ characters)');
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _err = null;
-    });
-    final e = await appState.changePassword(_old.text, _new.text);
-    if (!mounted) return;
-    if (e == null) {
-      Navigator.pop(context);
-      showToast('Password changed');
-    } else {
-      setState(() {
-        _busy = false;
-        _err = e;
-      });
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Change password'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: _old, obscureText: true, decoration: fieldDecoration(context, 'Current password')),
-        const SizedBox(height: 12),
-        TextField(controller: _new, obscureText: true, decoration: fieldDecoration(context, 'New password', error: _err)),
-      ]),
-      actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(
-          onPressed: _busy ? null : _save,
-          child: _busy ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2.2)) : const Text('Change'),
+    return AppFormDialog<({TextEditingController old, TextEditingController next})>(
+      icon: Icons.key_rounded,
+      title: 'Change password',
+      message: 'Use at least 6 characters.',
+      confirmLabel: 'Change',
+      create: () => (old: TextEditingController(), next: TextEditingController()),
+      dispose: (f) {
+        f.old.dispose();
+        f.next.dispose();
+      },
+      validate: (f) => (f.old.text.isEmpty || f.next.text.length < 6) ? 'Enter your current password and a new one (6+ characters)' : null,
+      builder: (context, f, scope) => Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(
+          controller: f.old,
+          obscureText: true,
+          enabled: !scope.busy,
+          onChanged: (_) => scope.rebuild(),
+          decoration: fieldDecoration(context, 'Current password', icon: Icons.lock_outline_rounded),
         ),
-      ],
+        const SizedBox(height: 12),
+        TextField(
+          controller: f.next,
+          obscureText: true,
+          enabled: !scope.busy,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => scope.rebuild(),
+          onSubmitted: (_) => scope.submit(),
+          decoration: fieldDecoration(context, 'New password', icon: Icons.lock_rounded),
+        ),
+      ]),
+      onSubmit: (f) => appState.changePassword(f.old.text, f.next.text),
     );
   }
 }
