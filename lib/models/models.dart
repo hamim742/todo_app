@@ -113,10 +113,13 @@ class Goal {
 
 /// The signed-in identity. A guest is a device-only account created silently by the server.
 class SessionUser {
-  const SessionUser({required this.id, required this.name, required this.email, this.picture, String? provider})
+  const SessionUser({required this.id, required this.name, required this.email, this.picture, String? provider, this.hasGoogle = false})
       : rawProvider = provider;
   final String id, name, email;
   final String? picture;
+
+  /// The account has used Google sign-in at some point (it may ALSO have a password).
+  final bool hasGoogle;
 
   /// What the server said: 'guest' | 'password' | 'google'. Null for sessions saved before the server sent it.
   final String? rawProvider;
@@ -130,7 +133,7 @@ class SessionUser {
   bool get isGoogle => provider == 'google';
 
   SessionUser copyWith({String? name}) =>
-      SessionUser(id: id, name: name ?? this.name, email: email, picture: picture, provider: rawProvider);
+      SessionUser(id: id, name: name ?? this.name, email: email, picture: picture, provider: rawProvider, hasGoogle: hasGoogle);
 
   factory SessionUser.fromJson(Map<String, dynamic> j) => SessionUser(
         id: j['id'] as String? ?? '',
@@ -138,6 +141,7 @@ class SessionUser {
         email: j['email'] as String? ?? '',
         picture: j['picture'] as String?,
         provider: (j['provider'] is String && (j['provider'] as String).isNotEmpty) ? j['provider'] as String : null,
+        hasGoogle: j['hasGoogle'] == true,
       );
 
   Map<String, dynamic> toJson() => {
@@ -146,6 +150,7 @@ class SessionUser {
         'email': email,
         'picture': picture,
         if (rawProvider != null) 'provider': rawProvider,
+        'hasGoogle': hasGoogle,
       };
 }
 

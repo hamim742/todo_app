@@ -12,6 +12,7 @@ import '../services/firebase_google.dart';
 import '../services/notification_service.dart';
 import '../services/snooze.dart';
 import '../utils/dates.dart';
+import '../utils/sign_in_method.dart';
 
 enum StartStatus { starting, ready, failed }
 
@@ -110,6 +111,9 @@ class AppState extends ChangeNotifier {
     _scheduleSync(); // alarm buttons are labelled with this length
   }
 
+  /// How the user signed in this time: 'email' | 'google' (null for guests and for sessions saved before this existed).
+  String? signInMethod;
+
   Future<void> start() async {
     status = StartStatus.starting;
     startError = null;
@@ -118,6 +122,7 @@ class AppState extends ChangeNotifier {
     _p ??= await SharedPreferences.getInstance();
     api.reauth = _reauth;
     api.token = _p!.getString('token');
+    signInMethod = _p!.getString(kSignInMethodKey);
     final savedUser = _p!.getString('user');
     if (savedUser != null) {
       try {
@@ -170,6 +175,7 @@ class AppState extends ChangeNotifier {
     }
     _pendingDeletes.clear();
     _p = null;
+    signInMethod = null;
     user = null;
     tasks = [];
     goals = [];
@@ -211,6 +217,8 @@ class AppState extends ChangeNotifier {
     }
     final data = await api.post('/auth/guest', body: {'deviceId': id, 'secret': secret}, retryOn401: false)
         as Map<String, dynamic>;
+    signInMethod = null;
+    await p.remove(kSignInMethodKey);
     api.token = data['accessToken'] as String;
     await p.setString('token', api.token!);
     final u = data['user'];
@@ -265,11 +273,13 @@ class AppState extends ChangeNotifier {
     user = null;
     await _p?.remove('token');
     await _p?.remove('user');
+    signInMethod = null;
+    await _p?.remove(kSignInMethodKey);
     await googleAuth.signOut();
     await NotificationService.instance.cancelAll();
   }
 
-  Future<void> _adopt(Map<String, dynamic> data, {required bool resetData}) async {
+  Future<void> _adopt(Map<String, dynamic> data, {required bool resetData, required String method}) async {
     if (resetData) {
       for (final t in _pendingDeletes.values) {
         t.cancel();
@@ -284,6 +294,8 @@ class AppState extends ChangeNotifier {
     user = SessionUser.fromJson(data['user'] as Map<String, dynamic>);
     await _p!.setString('token', api.token!);
     await _p!.setString('user', jsonEncode(user!.toJson()));
+    signInMethod = method;
+    await _p!.setString(kSignInMethodKey, method);
     notifyListeners();
     unawaited(_loadMe()); // pick up the freshest profile (picture, provider) once after every sign-in
     await refresh(silent: !resetData);
@@ -294,7 +306,7 @@ class AppState extends ChangeNotifier {
     try {
       final data = await api.post('/auth/upgrade',
           body: {'name': name, 'email': email, 'password': password}, retryOn401: false) as Map<String, dynamic>;
-      await _adopt(data, resetData: false);
+      await _adopt(data, resetData: false, method: signInMethodEmail);
       return const AuthOutcome();
     } on ApiException catch (e) {
       return AuthOutcome(error: e.message);
@@ -308,7 +320,7 @@ class AppState extends ChangeNotifier {
         'password': password,
         if (bringTasks && isGuest && api.token != null) 'guestToken': api.token,
       }) as Map<String, dynamic>;
-      await _adopt(data, resetData: true);
+      await _adopt(data, resetData: true, method: signInMethodEmail);
       return AuthOutcome(merged: (data['merged'] as num?)?.toInt() ?? 0);
     } on ApiException catch (e) {
       return AuthOutcome(error: e.message);
@@ -323,7 +335,7 @@ class AppState extends ChangeNotifier {
         'idToken': idToken,
         if (isGuest && api.token != null) 'guestToken': api.token,
       }) as Map<String, dynamic>;
-      await _adopt(data, resetData: true);
+      await _adopt(data, resetData: true, method: signInMethodGoogle);
       return AuthOutcome(merged: (data['merged'] as num?)?.toInt() ?? 0);
     } on GoogleNotConfigured {
       return const AuthOutcome(needsSetup: true);

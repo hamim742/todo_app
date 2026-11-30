@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
 import '../main.dart';
+import '../models/models.dart';
 import '../services/app_links.dart';
 import '../services/links.dart';
 import '../services/notification_service.dart';
 import '../services/snooze.dart';
 import '../theme.dart';
+import '../utils/sign_in_method.dart';
 import '../widgets/common.dart';
 import '../widgets/legal_links.dart';
 import '../widgets/settings_widgets.dart';
@@ -278,14 +280,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
                 leading: StatusDot(color: Color(0xFF4ADE80)),
                 label: 'Synced',
               ),
-              if (u?.isGoogle ?? false)
-                const _HeroPill(key: ValueKey('pill-google'), leading: _GoogleG(), label: 'Signed in with Google')
-              else
-                const _HeroPill(
-                  key: ValueKey('pill-email'),
-                  leading: Icon(Icons.mail_outline_rounded, size: 14, color: Colors.white),
-                  label: 'Signed in with email',
-                ),
+              ..._methodPill(u),
             ]),
           ]),
         ),
@@ -311,9 +306,35 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     );
   }
 
+  /// The "how you signed in" pill (see [signInPillFor]).
+  List<Widget> _methodPill(SessionUser? u) {
+    final kind = signInPillFor(method: appState.signInMethod, provider: u?.provider ?? 'password', hasGoogle: u?.hasGoogle ?? false);
+    return [
+      switch (kind) {
+        SignInPill.google => const _HeroPill(key: ValueKey('pill-google'), leading: _GoogleG(), label: 'Signed in with Google'),
+        SignInPill.both => const _HeroPill(
+            key: ValueKey('pill-both'),
+            leading: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.mail_outline_rounded, size: 14, color: Colors.white),
+              SizedBox(width: 3),
+              _GoogleG(),
+            ]),
+            label: 'Email + Google',
+          ),
+        SignInPill.email => const _HeroPill(
+            key: ValueKey('pill-email'),
+            leading: Icon(Icons.mail_outline_rounded, size: 14, color: Colors.white),
+            label: 'Signed in with email',
+          ),
+      },
+    ];
+  }
+
   // ------------------------------------------------------------------ groups
   Widget _accountGroup() {
-    final google = appState.user?.isGoogle ?? false;
+    final u = appState.user;
+    final google = u?.isGoogle ?? false;
+    final note = u == null ? null : accountNoteFor(provider: u.provider, hasGoogle: u.hasGoogle);
     return SettingsGroup(
       caption: 'Account',
       index: 1,
@@ -324,23 +345,23 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
           value: appState.user?.name,
           onTap: () => showDialog<void>(context: context, builder: (_) => const _NameDialog()),
         ),
-        // A Google account has no password of its own, so there is nothing to change.
-        if (google)
+        if (note != null)
           Padding(
-            key: const ValueKey('google-info'),
+            key: ValueKey(note == AccountNote.googleOnly ? 'google-info' : 'both-info'),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Icon(Icons.info_outline_rounded, size: 18, color: Theme.of(context).colorScheme.outline),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  "You sign in with Google — there's no separate password to manage.",
+                  accountNoteText(note),
                   style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13, height: 1.35),
                 ),
               ),
             ]),
-          )
-        else
+          ),
+        // A Google-only account has no password of its own, so there is nothing to change.
+        if (!google)
           SettingsRow(
             icon: Icons.key_rounded,
             title: 'Change password',

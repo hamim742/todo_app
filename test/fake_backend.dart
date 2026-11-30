@@ -30,11 +30,15 @@ class FakeServer {
   /// When true, the server leaves `provider` out (what an older backend did), so tests can cover the legacy fallback.
   bool omitProvider = false;
 
-  Map<String, dynamic> _account(String name, String email, {String provider = 'password', String? picture}) => {
+  /// An account that has BOTH a password and Google linked: the server says provider 'password' + hasGoogle true.
+  bool dualAccount = false;
+
+  Map<String, dynamic> _account(String name, String email, {String provider = 'password', String? picture, bool hasGoogle = false}) => {
         'id': 'u1',
         'name': name,
         'email': email,
         if (!omitProvider) 'provider': provider,
+        if (!omitProvider) 'hasGoogle': hasGoogle,
         'picture': ?picture,
       };
 
@@ -65,13 +69,15 @@ class FakeServer {
         if (path == '/auth/login') {
           if (body['email'] != accountEmail || body['password'] != 'secret12') return _err(401, 'Invalid credentials');
           final merged = body['guestToken'] != null ? tasks.length : 0;
-          user = _account('Hamim', accountEmail);
+          user = dualAccount ? _account('Hamim', accountEmail, picture: 'https://example.com/pic.png', hasGoogle: true) : _account('Hamim', accountEmail);
           return _ok({'accessToken': 'account-token', 'user': user, 'merged': merged});
         }
         if (path == '/auth/google') {
           if (googleUnavailable) return _err(503, 'Google sign-in is not configured on the server');
           final merged = body['guestToken'] != null ? tasks.length : 0;
-          user = _account('Google Person', 'g.person@gmail.com', provider: 'google', picture: 'https://example.com/pic.png');
+          user = dualAccount
+              ? _account('Hamim', accountEmail, picture: 'https://example.com/pic.png', hasGoogle: true)
+              : _account('Google Person', 'g.person@gmail.com', provider: 'google', picture: 'https://example.com/pic.png', hasGoogle: true);
           return _ok({'accessToken': 'account-token', 'user': user, 'merged': merged});
         }
         if (path == '/auth/change-password') {
