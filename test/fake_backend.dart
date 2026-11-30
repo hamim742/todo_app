@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -10,6 +11,8 @@ class FakeServer {
   final bodies = <String, Map<String, dynamic>>{}; // last JSON body per "METHOD /path"
   Map<String, dynamic> user = {'id': 'u1', 'name': 'Guest', 'email': 'g@guest.local'};
   bool rejectAccountTokens = false; // simulate an expired account token
+  bool failSnooze = false; // POST /tasks/:id/snooze answers 500
+  Completer<void>? snoozeGate; // hold the snooze response until completed (to observe the in-flight state)
 
   static const accountEmail = 'me@example.com';
 
@@ -79,6 +82,15 @@ class FakeServer {
           tasks.add(t);
           return _ok(t);
         }
+        final sn = RegExp(r'^/tasks/([^/]+)/snooze$').firstMatch(path);
+        if (sn != null && req.method == 'POST') {
+          if (snoozeGate != null) await snoozeGate!.future;
+          if (failSnooze) return _err(500, 'Snooze failed');
+          final t = tasks.firstWhere((x) => x['id'] == sn.group(1));
+          if (t['status'] == 'completed') return _err(400, 'Only pending tasks can be snoozed');
+          t['snoozedUntil'] = DateTime.now().add(Duration(minutes: body['minutes'] as int)).toUtc().toIso8601String();
+          return _ok(t);
+        }
         final m = RegExp(r'^/tasks/([^/]+)(/complete|/reopen)?$').firstMatch(path);
         if (m != null) {
           final t = tasks.firstWhere((x) => x['id'] == m.group(1));
@@ -88,6 +100,7 @@ class FakeServer {
           }
           if (m.group(2) == '/complete') t['status'] = 'completed';
           if (m.group(2) == '/reopen') t['status'] = 'pending';
+          if (m.group(2) != null) t['snoozedUntil'] = null; // the server clears a snooze on complete/reopen
           if (req.method == 'PATCH' && m.group(2) == null) t.addAll(body);
           return _ok(t);
         }
@@ -105,6 +118,7 @@ class FakeServer {
       'repeat': 'none',
       'status': 'pending',
       'goalId': null,
+      'snoozedUntil': null,
     };
     tasks.add(t);
     return t;

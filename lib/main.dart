@@ -38,6 +38,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb) await NotificationService.instance.init();
   await appState.loadSettings();
+  NotificationService.instance.onSnoozed = (id) => appState.onNotificationSnoozed(id);
   appState.onSessionExpired = () {
     showToast('Session expired — please sign in again', error: true);
     appState.tabRequest.value = 5;

@@ -3,10 +3,148 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../config.dart';
 import '../models/models.dart';
+import 'snooze.dart';
+
+const _channelId = 'task_alarm';
+
+int notificationIdFor(String taskId) => taskId.hashCode & 0x7fffffff;
+
+InitializationSettings _initSettings() => InitializationSettings(
+      android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
+      iOS: DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestSoundPermission: false,
+        requestBadgePermission: false,
+        // one category per snooze length so the iOS action labels follow the user's setting
+        notificationCategories: [
+          for (final n in snoozeLengthOptions)
+            DarwinNotificationCategory('task_alarm_$n', actions: [
+              DarwinNotificationAction.plain(snoozeActionId(n), 'Snooze ${snoozeLabel(n)}'),
+              DarwinNotificationAction.plain(snoozeActionId(60), 'Snooze 1 hour'),
+            ]),
+        ],
+      ),
+    );
+
+/// Alarm look & feel. Android gets two snooze actions that work with the app closed.
+NotificationDetails alarmDetails(int snoozeMinutes, {bool withActions = true}) => NotificationDetails(
+      android: _androidAlarmDetails(snoozeMinutes, withActions),
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentSound: true,
+        interruptionLevel: InterruptionLevel.timeSensitive,
+        categoryIdentifier: withActions && snoozeLengthOptions.contains(snoozeMinutes) ? 'task_alarm_$snoozeMinutes' : null,
+      ),
+    );
+
+AndroidNotificationDetails _androidAlarmDetails(int snoozeMinutes, bool withActions) => AndroidNotificationDetails(
+      _channelId,
+      'Task alarms',
+      channelDescription: 'Rings when a task is due',
+      importance: Importance.max,
+      priority: Priority.max,
+      category: AndroidNotificationCategory.alarm,
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      enableVibration: true,
+      playSound: true,
+      // FLAG_INSISTENT: keep sounding until the user reacts, like an alarm clock
+      additionalFlags: Int32List.fromList(<int>[4]),
+      actions: withActions
+          ? [
+              AndroidNotificationAction(snoozeActionId(snoozeMinutes), 'Snooze ${snoozeLabel(snoozeMinutes)}'),
+              AndroidNotificationAction(snoozeActionId(60), 'Snooze 1 hour'),
+            ]
+          : null,
+    );
+
+Future<void> _scheduleAt(FlutterLocalNotificationsPlugin plugin,
+    {required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime at,
+    required NotificationDetails details,
+    String? payload}) async {
+  Future<void> go(AndroidScheduleMode mode) => plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: at,
+        notificationDetails: details,
+        androidScheduleMode: mode,
+        payload: payload,
+      );
+  try {
+    await go(AndroidScheduleMode.exactAllowWhileIdle);
+  } catch (_) {
+    // Exact-alarm permission denied: fall back to an approximate alarm.
+    await go(AndroidScheduleMode.inexactAllowWhileIdle);
+  }
+}
+
+/// Handles a "Snooze …" notification action. Runs in the main isolate while the app is alive and
+/// in a background isolate when it is closed — so it must not depend on any app state.
+/// Returns the task id it snoozed (null if the response was not a snooze action).
+Future<String?> handleSnoozeResponse(NotificationResponse r, {FlutterLocalNotificationsPlugin? plugin}) async {
+  final req = parseSnoozeResponse(actionId: r.actionId, payload: r.payload);
+  if (req == null) return null;
+
+  var p = plugin;
+  if (p == null) {
+    // background isolate: bring up what scheduling needs
+    try {
+      tzdata.initializeTimeZones();
+    } catch (_) {}
+    p = FlutterLocalNotificationsPlugin();
+    await p.initialize(settings: _initSettings());
+  }
+
+  final prefs = await SharedPreferences.getInstance();
+  final until = DateTime.now().add(Duration(minutes: req.minutes));
+  final map = await loadSnoozes(prefs);
+  map.prune(DateTime.now());
+  map.set(req.taskId, until);
+  await saveSnoozes(prefs, map);
+
+  final length = prefs.getInt(kSnoozeMinutesKey) ?? defaultSnoozeMinutes;
+  await _scheduleAt(
+    p,
+    id: r.id ?? notificationIdFor(req.taskId),
+    title: '⏰ ${req.title.replaceFirst('⏰ ', '')}',
+    body: 'Snoozed reminder',
+    // absolute instant, so the device timezone does not matter in the background isolate
+    at: tz.TZDateTime.now(tz.UTC).add(Duration(minutes: req.minutes)),
+    details: alarmDetails(length),
+    payload: snoozePayload(taskId: req.taskId, title: req.title, body: req.body),
+  );
+
+  // best effort: tell the server so other devices stop/rearm too. The local alarm stands either way.
+  final token = prefs.getString('token');
+  if (token != null) {
+    try {
+      await http
+          .post(
+            Uri.parse('$apiUrl/tasks/${req.taskId}/snooze'),
+            headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
+            body: '{"minutes":${req.minutes}}',
+          )
+          .timeout(const Duration(seconds: 8));
+    } catch (_) {}
+  }
+  return req.taskId;
+}
+
+/// Entry point for notification actions when the app process is not in the foreground.
+@pragma('vm:entry-point')
+void notificationActionBackground(NotificationResponse response) {
+  handleSnoozeResponse(response);
+}
 
 /// Schedules one OS-level alarm per pending task. They fire even when the app is closed.
 class NotificationService {
@@ -15,6 +153,9 @@ class NotificationService {
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
+
+  /// Called (main isolate) after a snooze action was handled, so the UI can pick the change up.
+  void Function(String taskId)? onSnoozed;
 
   // iOS keeps only the 64 soonest pending notifications.
   static const _maxScheduled = 60;
@@ -29,16 +170,16 @@ class NotificationService {
       // falls back to UTC; times are still absolute instants so alarms stay correct
     }
     await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-        iOS: DarwinInitializationSettings(
-          requestAlertPermission: false,
-          requestSoundPermission: false,
-          requestBadgePermission: false,
-        ),
-      ),
+      settings: _initSettings(),
+      onDidReceiveNotificationResponse: _onResponse,
+      onDidReceiveBackgroundNotificationResponse: notificationActionBackground,
     );
     _ready = true;
+  }
+
+  Future<void> _onResponse(NotificationResponse r) async {
+    final id = await handleSnoozeResponse(r, plugin: _plugin);
+    if (id != null) onSnoozed?.call(id);
   }
 
   bool get isReady => _ready;
@@ -53,20 +194,14 @@ class NotificationService {
   /// Rings a one-off alarm shortly, so the user can check sound, permissions and lock-screen behaviour.
   Future<bool> scheduleTest({int seconds = 5}) async {
     if (!_ready) return false;
-    final at = tz.TZDateTime.now(tz.local).add(Duration(seconds: seconds));
-    Future<void> go(AndroidScheduleMode mode) => _plugin.zonedSchedule(
-          id: 2147483000,
-          title: '⏰ Test alarm',
-          body: 'Alarms are working on this device.',
-          scheduledDate: at,
-          notificationDetails: _details,
-          androidScheduleMode: mode,
-        );
-    try {
-      await go(AndroidScheduleMode.exactAllowWhileIdle);
-    } catch (_) {
-      await go(AndroidScheduleMode.inexactAllowWhileIdle);
-    }
+    await _scheduleAt(
+      _plugin,
+      id: 2147483000,
+      title: '⏰ Test alarm',
+      body: 'Alarms are working on this device.',
+      at: tz.TZDateTime.now(tz.local).add(Duration(seconds: seconds)),
+      details: alarmDetails(defaultSnoozeMinutes, withActions: false),
+    );
     return true;
   }
 
@@ -83,31 +218,9 @@ class NotificationService {
     }
   }
 
-  int _idFor(Task t) => t.id.hashCode & 0x7fffffff;
-
-  NotificationDetails get _details => NotificationDetails(
-        android: AndroidNotificationDetails(
-          'task_alarm',
-          'Task alarms',
-          channelDescription: 'Rings when a task is due',
-          importance: Importance.max,
-          priority: Priority.max,
-          category: AndroidNotificationCategory.alarm,
-          audioAttributesUsage: AudioAttributesUsage.alarm,
-          enableVibration: true,
-          playSound: true,
-          // FLAG_INSISTENT: keep sounding until the user reacts, like an alarm clock
-          additionalFlags: Int32List.fromList(<int>[4]),
-        ),
-        iOS: const DarwinNotificationDetails(
-          presentAlert: true,
-          presentSound: true,
-          interruptionLevel: InterruptionLevel.timeSensitive,
-        ),
-      );
-
   /// Replace every scheduled alarm with the current set of pending tasks.
-  Future<void> syncReminders(Iterable<Task> tasks) async {
+  /// [Task.ringAt] already reflects any snooze (server value merged with the local one).
+  Future<void> syncReminders(Iterable<Task> tasks, {int snoozeMinutes = defaultSnoozeMinutes}) async {
     if (!_ready) return;
     await _plugin.cancelAll();
     final now = DateTime.now();
@@ -115,26 +228,16 @@ class NotificationService {
       ..sort((a, b) => a.ringAt.compareTo(b.ringAt));
 
     for (final t in upcoming.take(_maxScheduled)) {
-      try {
-        await _plugin.zonedSchedule(
-          id: _idFor(t),
-          title: '⏰ ${t.title}',
-          body: t.remindBefore == 0 ? 'It\'s time!' : 'Starts in ${t.remindBefore} min',
-          scheduledDate: tz.TZDateTime.from(t.ringAt, tz.local),
-          notificationDetails: _details,
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        );
-      } catch (e) {
-        // Exact-alarm permission denied: fall back to an approximate alarm.
-        await _plugin.zonedSchedule(
-          id: _idFor(t),
-          title: '⏰ ${t.title}',
-          body: t.remindBefore == 0 ? 'It\'s time!' : 'Starts in ${t.remindBefore} min',
-          scheduledDate: tz.TZDateTime.from(t.ringAt, tz.local),
-          notificationDetails: _details,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        );
-      }
+      final body = t.isSnoozed(now) ? 'Snoozed reminder' : (t.remindBefore == 0 ? 'It\'s time!' : 'Starts in ${t.remindBefore} min');
+      await _scheduleAt(
+        _plugin,
+        id: notificationIdFor(t.id),
+        title: '⏰ ${t.title}',
+        body: body,
+        at: tz.TZDateTime.from(t.ringAt, tz.local),
+        details: alarmDetails(snoozeMinutes),
+        payload: snoozePayload(taskId: t.id, title: t.title, body: body),
+      );
     }
   }
 

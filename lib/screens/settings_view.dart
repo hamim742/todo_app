@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../config.dart';
 import '../main.dart';
 import '../services/notification_service.dart';
+import '../services/snooze.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'auth_sheet.dart';
@@ -308,6 +309,18 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
         ),
         const SizedBox(height: 8),
         Text('Used as the starting value whenever you add a new task.',
+            style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 18),
+        DropdownButtonFormField<int>(
+          key: ValueKey('snooze-${appState.snoozeMinutes}'),
+          isExpanded: true,
+          initialValue: snoozeLengthOptions.contains(appState.snoozeMinutes) ? appState.snoozeMinutes : defaultSnoozeMinutes,
+          decoration: fieldDecoration(context, 'Snooze length', icon: Icons.snooze_rounded),
+          items: [for (final m in snoozeLengthOptions) DropdownMenuItem(value: m, child: Text('$m minutes'))],
+          onChanged: (v) => appState.setSnoozeMinutes(v ?? defaultSnoozeMinutes),
+        ),
+        const SizedBox(height: 8),
+        Text('The first “Snooze” button on an alarm. A “Snooze 1 hour” button is always there too.',
             style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
       ]);
 

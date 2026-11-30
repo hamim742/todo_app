@@ -10,6 +10,7 @@ import '../models/models.dart';
 import '../services/api_client.dart';
 import '../services/google_auth.dart';
 import '../services/notification_service.dart';
+import '../services/snooze.dart';
 import '../utils/dates.dart';
 
 enum StartStatus { starting, ready, failed }
@@ -46,6 +47,9 @@ class AppState extends ChangeNotifier {
   final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
   int defaultRemind = 0;
 
+  /// Minutes used by the first "Snooze" button on alarm notifications and highlighted in the in-app sheet.
+  int snoozeMinutes = defaultSnoozeMinutes;
+
   /// Settings tab index request (e.g. after the session expired); HomeScreen listens.
   final ValueNotifier<int> tabRequest = ValueNotifier(-1);
   VoidCallback? onSessionExpired;
@@ -79,6 +83,8 @@ class AppState extends ChangeNotifier {
     _p ??= await SharedPreferences.getInstance();
     themeMode.value = parseThemeMode(_p!.getString('themeMode'));
     defaultRemind = _p!.getInt('defaultRemind') ?? 0;
+    final sn = _p!.getInt(kSnoozeMinutesKey);
+    snoozeMinutes = snoozeLengthOptions.contains(sn) ? sn! : defaultSnoozeMinutes;
   }
 
   static ThemeMode parseThemeMode(String? s) =>
@@ -93,6 +99,14 @@ class AppState extends ChangeNotifier {
     defaultRemind = minutes;
     notifyListeners();
     await (_p ??= await SharedPreferences.getInstance()).setInt('defaultRemind', minutes);
+  }
+
+  Future<void> setSnoozeMinutes(int minutes) async {
+    if (!snoozeLengthOptions.contains(minutes)) return;
+    snoozeMinutes = minutes;
+    notifyListeners();
+    await (_p ??= await SharedPreferences.getInstance()).setInt(kSnoozeMinutesKey, minutes);
+    _scheduleSync(); // alarm buttons are labelled with this length
   }
 
   Future<void> start() async {
@@ -351,6 +365,7 @@ class AppState extends ChangeNotifier {
           if (!_pendingDeletes.containsKey(t.id)) (busyIds.contains(t.id) ? (local[t.id] ?? t) : t),
       ];
       goals = (res[1] as List).map((e) => Goal.fromJson(e as Map<String, dynamic>)).toList();
+      await _mergeLocalSnoozes();
       firstLoadDone = true;
       error = null;
       _scheduleSync();
@@ -386,12 +401,43 @@ class AppState extends ChangeNotifier {
     if (!_syncRunning) _runSync();
   }
 
+  /// Snoozes done from a notification (possibly while the app was closed) live in local prefs until
+  /// the server knows about them; fold them into the task list so UI and alarms agree.
+  Future<void> _mergeLocalSnoozes() async {
+    final p = _p;
+    if (p == null) return;
+    try {
+      final local = await loadSnoozes(p);
+      if (local.prune(DateTime.now()) > 0) await saveSnoozes(p, local);
+      final now = DateTime.now();
+      tasks = [for (final t in tasks) applyLocalSnooze(t, local, now)];
+    } catch (_) {}
+  }
+
+  Future<void> _forgetSnooze(String taskId) async {
+    final p = _p;
+    if (p == null) return;
+    try {
+      final local = await loadSnoozes(p);
+      if (local.remove(taskId)) await saveSnoozes(p, local);
+    } catch (_) {}
+  }
+
+  /// Called when a snooze action fired in the notification shade.
+  Future<void> onNotificationSnoozed(String taskId) => refresh(silent: true);
+
   Future<void> _runSync() async {
     _syncRunning = true;
     while (_syncQueued) {
       _syncQueued = false;
       try {
-        await NotificationService.instance.syncReminders(List.of(tasks));
+        var forAlarms = List.of(tasks);
+        if (_p != null) {
+          final local = await loadSnoozes(_p!);
+          final now = DateTime.now();
+          forAlarms = [for (final t in forAlarms) applyLocalSnooze(t, local, now)];
+        }
+        await NotificationService.instance.syncReminders(forAlarms, snoozeMinutes: snoozeMinutes);
       } catch (_) {}
     }
     _syncRunning = false;
@@ -413,7 +459,8 @@ class AppState extends ChangeNotifier {
     final original = tasks[i];
 
     busyIds.add(t.id);
-    tasks[i] = original.copyWith(completed: done);
+    unawaited(_forgetSnooze(t.id)); // completed/reopened: an old snooze no longer applies
+    tasks[i] = original.copyWith(completed: done, clearSnooze: true);
     notifyListeners();
     _scheduleSync();
     try {
@@ -422,6 +469,33 @@ class AppState extends ChangeNotifier {
       _replace(updated);
       if (done && updated.repeat != 'none') unawaited(refresh(silent: true)); // server created the next occurrence
       if (updated.goalId != null) unawaited(_refreshGoals());
+      return null;
+    } on ApiException catch (e) {
+      _replace(original);
+      return e.message;
+    } finally {
+      busyIds.remove(t.id);
+      notifyListeners();
+      _scheduleSync();
+    }
+  }
+
+  /// "Remind me again in [minutes]". Optimistic; the deadline never changes. Returns an error message
+  /// (after rolling back) or null. Completed tasks cannot be snoozed.
+  Future<String?> snooze(Task t, int minutes) async {
+    if (busyIds.contains(t.id)) return null;
+    final i = tasks.indexWhere((x) => x.id == t.id);
+    if (i < 0) return null;
+    final original = tasks[i];
+    if (original.completed) return 'Only pending tasks can be snoozed';
+
+    busyIds.add(t.id);
+    tasks[i] = original.copyWith(snoozedUntil: DateTime.now().add(Duration(minutes: minutes)));
+    notifyListeners();
+    _scheduleSync();
+    try {
+      final data = await api.post('/tasks/${t.id}/snooze', body: {'minutes': minutes});
+      _replace(Task.fromJson(data as Map<String, dynamic>));
       return null;
     } on ApiException catch (e) {
       _replace(original);
@@ -472,6 +546,7 @@ class AppState extends ChangeNotifier {
     required String repeat,
     String? goalId,
   }) async {
+    final timeChanged = dueAt != t.dueAt || remindBefore != t.remindBefore;
     try {
       final data = await api.patch('/tasks/${t.id}', body: {
         'title': title,
@@ -482,6 +557,7 @@ class AppState extends ChangeNotifier {
         'repeat': repeat,
         'goalId': goalId,
       });
+      if (timeChanged) await _forgetSnooze(t.id); // new time/reminder: the old snooze is meaningless
       _replace(Task.fromJson(data as Map<String, dynamic>));
       notifyListeners();
       _scheduleSync();
@@ -498,6 +574,7 @@ class AppState extends ChangeNotifier {
   static const undoWindow = Duration(seconds: 4);
 
   void deleteWithUndo(Task t, {void Function(String message)? onError}) {
+    unawaited(_forgetSnooze(t.id));
     tasks.removeWhere((x) => x.id == t.id);
     notifyListeners();
     _scheduleSync();

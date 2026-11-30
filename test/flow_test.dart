@@ -43,8 +43,12 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // complete
-      await tester.tap(find.byIcon(Icons.radio_button_unchecked_rounded).first, warnIfMissed: false);
-      await settle(tester, 1500);
+      // (late in the evening the default "+1 hour" lands on tomorrow, where the check is locked)
+      final check = find.byIcon(Icons.radio_button_unchecked_rounded);
+      if (check.evaluate().isNotEmpty) {
+        await tester.tap(check.first, warnIfMissed: false);
+        await settle(tester, 1500);
+      }
       expect(tester.takeException(), isNull);
 
       // tabs

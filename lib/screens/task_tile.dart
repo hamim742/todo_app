@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../theme.dart';
 import '../utils/dates.dart';
 import '../widgets/common.dart';
+import 'snooze_sheet.dart';
 import 'task_form.dart';
 
 class TaskCard extends StatelessWidget {
@@ -46,6 +47,8 @@ class TaskCard extends StatelessWidget {
     final section = sectionFor(task.dueAt, missed: missed, now: now);
     final accent = sectionColor(section);
     final tomorrow = section == DaySection.tomorrow && !done;
+    final snoozed = task.isSnoozed(now);
+    final showSnooze = canSnooze(task, now);
 
     final tint = missed ? AppColors.rose : (tomorrow ? AppColors.teal : null);
     final base = scheme.surfaceContainerLow;
@@ -211,12 +214,35 @@ class TaskCard extends StatelessWidget {
                                             size: 15,
                                             color: scheme.onSurfaceVariant,
                                           ),
+                                        AnimatedSwitcher(
+                                          duration: const Duration(milliseconds: 250),
+                                          transitionBuilder: (c, a) => FadeTransition(
+                                            opacity: a,
+                                            child: ScaleTransition(scale: a, child: c),
+                                          ),
+                                          child: snoozed
+                                              ? _SnoozeChip(
+                                                  key: const ValueKey('snooze-chip'),
+                                                  until: task.snoozedUntil!,
+                                                )
+                                              : const SizedBox.shrink(key: ValueKey('no-chip')),
+                                        ),
                                       ],
                                     ),
                                   ],
                                 ),
                               ),
                             ),
+                            if (showSnooze)
+                              IconButton(
+                                key: ValueKey('snooze-btn-${task.id}'),
+                                tooltip: 'Snooze reminder',
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                                padding: EdgeInsets.zero,
+                                icon: Icon(Icons.snooze_rounded, size: 22, color: snoozed ? AppColors.indigo : scheme.onSurfaceVariant),
+                                onPressed: busy ? null : () => showSnoozeSheet(context, task),
+                              ),
                             if (tomorrow)
                               Padding(
                                 padding: const EdgeInsets.only(
@@ -252,6 +278,38 @@ class TaskCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "Snoozed until 10:42 PM" pill, shown while a snooze is pending.
+class _SnoozeChip extends StatelessWidget {
+  const _SnoozeChip({super.key, required this.until});
+  final DateTime until;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.indigo.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.snooze_rounded, size: 12, color: AppColors.indigo),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              'Snoozed until ${timeLabel(until)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.indigo),
+            ),
+          ),
+        ],
       ),
     );
   }

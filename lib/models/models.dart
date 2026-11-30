@@ -9,6 +9,7 @@ class Task {
     this.repeat = 'none',
     this.description,
     this.goalId,
+    this.snoozedUntil,
   });
 
   final String id;
@@ -21,7 +22,10 @@ class Task {
   final bool completed;
   final String? goalId;
 
-  Task copyWith({bool? completed}) => Task(
+  /// Alarm snoozed: it rings again at this time. The deadline ([dueAt]) never moves.
+  final DateTime? snoozedUntil; // local time
+
+  Task copyWith({bool? completed, DateTime? snoozedUntil, bool clearSnooze = false}) => Task(
         id: id,
         title: title,
         description: description,
@@ -31,11 +35,20 @@ class Task {
         completed: completed ?? this.completed,
         repeat: repeat,
         goalId: goalId,
+        snoozedUntil: clearSnooze ? null : (snoozedUntil ?? this.snoozedUntil),
       );
 
   /// "Missed" is derived: not completed and the time has already passed.
   bool get isMissed => !completed && dueAt.isBefore(DateTime.now());
-  DateTime get ringAt => dueAt.subtract(Duration(minutes: remindBefore));
+  /// When the alarm rings: the snooze time while a snooze is pending, otherwise `dueAt - remindBefore`.
+  DateTime get ringAt => ringAtFor(DateTime.now());
+  DateTime ringAtFor(DateTime now) {
+    final s = snoozedUntil;
+    if (s != null && s.isAfter(now)) return s;
+    return dueAt.subtract(Duration(minutes: remindBefore));
+  }
+
+  bool isSnoozed(DateTime now) => !completed && snoozedUntil != null && snoozedUntil!.isAfter(now);
 
   factory Task.fromJson(Map<String, dynamic> j) => Task(
         id: j['id'] as String,
@@ -47,6 +60,7 @@ class Task {
         completed: j['status'] == 'completed',
         repeat: j['repeat'] as String? ?? 'none',
         goalId: j['goalId'] as String?,
+        snoozedUntil: j['snoozedUntil'] == null ? null : DateTime.parse(j['snoozedUntil'] as String).toLocal(),
       );
 }
 
