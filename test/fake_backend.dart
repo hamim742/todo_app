@@ -14,6 +14,9 @@ class FakeServer {
   bool failDelete = false; // DELETE /user/me answers 500
   /// Simulates a backend with no Firebase credentials: POST /auth/google answers 503.
   bool googleUnavailable = false;
+  bool failMe = false; // GET /user/me answers 500
+  /// The server refuses /auth/change-password the way it does for a Google-only account.
+  bool googleOnlyPassword = false;
   bool failSnooze = false; // POST /tasks/:id/snooze answers 500
   Completer<void>? snoozeGate; // hold the snooze response until completed (to observe the in-flight state)
 
@@ -72,6 +75,7 @@ class FakeServer {
           return _ok({'accessToken': 'account-token', 'user': user, 'merged': merged});
         }
         if (path == '/auth/change-password') {
+          if (googleOnlyPassword) return _err(400, 'This account signs in with Google, so it has no password to change.');
           return body['oldPassword'] == 'wrong' ? _err(400, 'Old password does not match') : _ok({'message': 'ok'});
         }
         if (path == '/user/me' && req.method == 'DELETE') {
@@ -84,6 +88,7 @@ class FakeServer {
           return _ok({'exportedAt': '2026-11-30T10:00:00.000Z', 'user': user, 'goals': [], 'tasks': tasks});
         }
         if (path == '/user/me') {
+          if (req.method == 'GET' && failMe) return _err(500, 'boom');
           if (req.method == 'PATCH') user = {...user, 'name': body['name']};
           return _ok(user);
         }

@@ -735,7 +735,10 @@ class _HeroPill extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           leading,
           const SizedBox(width: 6),
-          Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+          Flexible(
+            child: Text(label,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+          ),
         ]),
       );
 }
