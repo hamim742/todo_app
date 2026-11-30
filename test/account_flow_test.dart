@@ -32,7 +32,7 @@ void main() {
       // Settings tab shows the guest explainer
       await tester.tap(find.text('Settings').last);
       await settle(tester, 800);
-      expect(find.text('Using as a guest'), findsOneWidget);
+      expect(find.text("You're using Remindly as a guest"), findsOneWidget);
       expect(find.text('Sign in'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
@@ -45,6 +45,10 @@ void main() {
       expect(find.text('Enter your name'), findsOneWidget);
       expect(find.text('Enter a valid email address'), findsOneWidget);
       expect(find.text('At least 6 characters'), findsOneWidget);
+      expect(find.textContaining('Please accept the Terms of Service'), findsOneWidget, reason: 'consent is required');
+      await tester.tap(find.byType(Checkbox));
+      await settle(tester, 300);
+      expect(find.textContaining('Please accept the Terms of Service'), findsNothing);
 
       // a server error is shown in the sheet
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Hamim');
@@ -63,17 +67,18 @@ void main() {
       expect(server.bodies['POST /auth/upgrade']!['email'], 'hamim@example.com');
       expect(find.text('Hamim'), findsWidgets);
       expect(find.text('hamim@example.com'), findsOneWidget);
-      expect(find.text('Using as a guest'), findsNothing);
+      expect(find.text("You're using Remindly as a guest"), findsNothing);
       expect(appState.isGuest, isFalse);
       expect(appState.tasks.length, 1, reason: 'tasks stay after upgrade');
       expect(tester.takeException(), isNull);
 
       // sign out (confirm dialog) -> fresh guest, lists reset
+      await tester.ensureVisible(find.text('Sign out'));
       await tester.tap(find.text('Sign out'));
       await settle(tester, 600);
       await tester.tap(find.text('Sign out').last);
       await settle(tester, 2500);
-      expect(find.text('Using as a guest'), findsOneWidget);
+      expect(find.text("You're using Remindly as a guest"), findsOneWidget);
       expect(find.text('hamim@example.com'), findsNothing);
       expect(appState.isGuest, isTrue);
       expect(appState.tasks, isEmpty);

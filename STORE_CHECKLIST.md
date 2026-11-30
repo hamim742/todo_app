@@ -1,0 +1,129 @@
+# Remindly — Play Store & App Store checklist
+
+What is already done in the code, and what **you** still have to decide or do. Nothing here has been
+submitted or tested on a store; treat the policy notes as a starting point and re-check the current
+store rules before submitting (they change).
+
+## 0. Already built into the app
+
+| Requirement | Where |
+|---|---|
+| In-app **account deletion** (Apple 5.1.1(v), Google Play) | Settings → Data & privacy → *Delete account* / *Delete all my data* (types `DELETE`, calls `DELETE /user/me`) |
+| **Privacy Policy** + **Terms** links | Settings → Data & privacy; open `LEGAL_BASE_URL/privacy` and `/terms` (the website hosts them) |
+| Terms acceptance when creating an account | Create-account sheet (required checkbox) |
+| Data export | Settings → *Export my data* (JSON via the share sheet) |
+| Support / feedback / rate / share | Settings → Help & feedback (`SUPPORT_EMAIL`, store URLs) |
+| App name **Remindly**, app icon (adaptive on Android) | `android/.../AndroidManifest.xml`, `ios/Runner/Info.plist`, `assets/icon/` |
+| Release builds **block cleartext (http)** traffic | `usesCleartextTraffic` now only in `android/app/src/debug` and `profile` |
+| Release signing scaffold | `android/app/build.gradle.kts` reads `android/key.properties` (ignored by git) |
+
+## 1. Things you must decide / do yourself
+
+### 1.1 Unique app ID (do this BEFORE the first upload — it can never change afterwards)
+Pick e.g. `com.yourname.remindly` and change it in:
+- `android/app/build.gradle.kts` → `namespace` **and** `applicationId`
+- `android/app/src/main/kotlin/com/example/app/MainActivity.kt` → `package` line **and** move the file to the matching folder (`.../kotlin/com/yourname/remindly/`)
+- iOS: Xcode → Runner target → *Bundle Identifier* (`PRODUCT_BUNDLE_IDENTIFIER` in `ios/Runner.xcodeproj/project.pbxproj`; the `RunnerTests` ones too)
+- **Google sign-in:** the Android OAuth client in Google Cloud Console must use the *new* package name + your SHA-1 (debug *and* release/Play-signing SHA-1). The notification receivers in the manifest are plugin classes — they do **not** change with the app ID.
+
+### 1.2 Android signing key
+```bash
+keytool -genkey -v -keystore ~/remindly-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+Create `android/key.properties` (already git-ignored — never commit it or the `.jks`):
+```
+storePassword=...
+keyPassword=...
+keyAlias=upload
+storeFile=/absolute/path/to/remindly-upload.jks
+```
+Without this file, release builds fall back to the debug key (fine locally, **not accepted by Play**). Back up the keystore; enrol in *Play App Signing*.
+
+### 1.3 Version
+`pubspec.yaml` → `version: 1.0.0+1` (name+build). Increase the `+N` for every upload.
+
+### 1.4 Production backend and build-time settings
+- Deploy the backend behind **HTTPS** (release builds refuse plain http). Set production `DATABASE_URL`, a long random `JWT_SECRET`, and `GOOGLE_CLIENT_IDS`. Restrict the Atlas network access list.
+- Build with real values (the in-code defaults are placeholders, **not real addresses**):
+```bash
+flutter build appbundle --release \
+  --dart-define=API_URL=https://api.yourdomain.com/api/v1 \
+  --dart-define=LEGAL_BASE_URL=https://yourdomain.com \
+  --dart-define=SUPPORT_EMAIL=support@yourdomain.com \
+  --dart-define=GOOGLE_SERVER_CLIENT_ID=xxxx.apps.googleusercontent.com \
+  --dart-define=PLAY_STORE_URL=https://play.google.com/store/apps/details?id=YOUR.ID \
+  --dart-define=APP_STORE_URL=https://apps.apple.com/app/idXXXXXXXXXX
+
+flutter build ipa --release   # same --dart-define flags; needs Xcode + Apple Developer account + signing set up
+```
+- Host the web app so `LEGAL_BASE_URL/privacy` and `/terms` are **public without login**, and fill in the placeholders (company name, contact e-mail, jurisdiction) on those pages. Have them reviewed — they are templates, not legal advice.
+
+### 1.5 ⚠️ Apple review risk: Sign in with Apple
+Guideline 4.8: an app that offers a third-party login (Google) must also offer an equivalent privacy-preserving login (normally **Sign in with Apple**). The iOS build currently offers Google, so it may be **rejected**. Pick one:
+1. Add Sign in with Apple (needs Apple Developer capability, `sign_in_with_apple` package, backend endpoint), **or**
+2. Hide the Google button on iOS (email + password and guest mode remain).
+This is not implemented — your decision.
+
+### 1.6 ⚠️ Google Play: exact alarms
+The manifest declares `SCHEDULE_EXACT_ALARM` **and** `USE_EXACT_ALARM`. Play only allows `USE_EXACT_ALARM` for alarm-clock/timer and calendar-style apps and asks you to justify it in the Play Console *Permissions declaration*; a to-do reminder app may be challenged. Safer path: keep `SCHEDULE_EXACT_ALARM` (the app already asks the user and falls back to inexact alarms) and delete the `USE_EXACT_ALARM` line unless you declare the app as an alarm/calendar-type app. `POST_NOTIFICATIONS` (Android 13+) is requested at runtime; `RECEIVE_BOOT_COMPLETED` re-schedules alarms after a reboot.
+
+### 1.7 Account deletion URL
+Play's Data-safety form asks for a **web page** where users can request deletion. Point it to the website's Settings → Delete account (or a short page explaining the in-app steps + your support e-mail).
+
+### 1.8 iOS notes
+- Only **local** notifications are used (no APNs/push, no server keys). iOS keeps at most 64 pending local notifications; the app schedules the 60 soonest.
+- Add `ITSAppUsesNonExemptEncryption = NO` to `Info.plist` if the app uses only standard HTTPS (usual answer for export compliance).
+- The app also runs on iPad by default; either provide iPad screenshots or restrict the target to iPhone in Xcode.
+
+## 2. Data safety (Google Play) / App privacy (Apple) — answers for what the app really collects
+
+Collected by the developer's backend (MongoDB Atlas), nothing else. **No ads, no analytics, no crash-reporting SDK, no tracking, no data sold or shared with third parties.**
+
+| Data | Why | Required? | Linked to user | Encrypted in transit | Deletable |
+|---|---|---|---|---|---|
+| **Email address** | Account / sign-in | Only for accounts (not guests) | Yes | Yes (HTTPS) | Yes — in app |
+| **Name** | Account display | Account (guests are just "Guest") | Yes | Yes | Yes |
+| **Profile photo URL** | Shown in Settings | Optional — only with Google sign-in | Yes | Yes | Yes |
+| **User content: tasks & goals** (titles, notes, dates, priority, reminders) | Core functionality, sync | Yes | Yes | Yes | Yes |
+| **App-generated random device ID** (guest sign-in credential) | Keep a guest's data on their device | Yes | Yes | Yes | Yes |
+| Passwords | Stored only as a salted bcrypt hash | Accounts | — | Yes | Yes |
+
+- **Play Console → Data safety:** data collected = Personal info (name, email), Photos (profile picture URL → "Other"/personal info), App activity → *Other user-generated content*, Device or other IDs (app-generated). Shared = **No**. Optional processing by service providers (hosting, Google Sign-In) is not "sharing". Security: encrypted in transit = Yes; users can request deletion = Yes.
+- **App Store Connect → App Privacy:** Contact Info (Email, Name), User Content (Other user content), Identifiers (User ID) — all *linked to the user*, used for *App Functionality*; **not** used for tracking → "Data not used to track you".
+- **Content rating:** no violence, sexual content, gambling, user-to-user communication or location. Expected: Google *Everyone* / Apple *4+*.
+
+## 3. Store listing — suggested text (edit freely)
+
+**Name:** Remindly — To-Do & Reminders  
+**Play short description (≤80):** Plan tasks, get real alarms, never miss a deadline. Sync across devices.  
+**Apple subtitle (≤30):** Tasks, alarms & goals  
+**Apple keywords (≤100):** todo,reminder,tasks,planner,alarm,checklist,goals,habit,productivity,schedule
+
+**Full description:**
+> Remindly keeps your day simple. Add a task with a date and time, and Remindly rings an alarm exactly when it matters — even when the app is closed.
+>
+> • Today, Tomorrow, Upcoming and Missed views, colour-coded at a glance  
+> • Real alarm-style reminders with one-tap Snooze  
+> • Repeating tasks (daily, weekly, monthly)  
+> • Goals with progress tracking  
+> • Completed page with streaks and a weekly chart  
+> • Start instantly as a guest — create an account later to sync across all your devices  
+> • Light and dark themes, export or delete your data any time
+>
+> No ads. No tracking.
+
+## 4. Store assets
+- **Play:** icon 512×512 PNG (use `assets/icon/icon.png` scaled), feature graphic 1024×500, 2–8 phone screenshots (16:9 or 9:16, 320–3840 px per side).
+- **Apple:** 1024×1024 icon (already generated, no alpha), iPhone screenshots for the required sizes (6.9" and 6.5" classes) and iPad if you keep iPad support. Check App Store Connect for the exact current pixel sizes.
+
+## 5. Pre-submission test list
+- [ ] Fresh install → guest session starts, tasks save, alarm rings with the app **closed** and screen locked (Android + iPhone, real devices).
+- [ ] Notification **Snooze** buttons work from the lock screen; "Send test alarm" works.
+- [ ] Android 13+: notification permission prompt; Android 12+/14: exact-alarm permission flow; reboot → alarms still fire.
+- [ ] Create account (terms checkbox required) → tasks stay → sign in on a second device → data matches.
+- [ ] Google sign-in with the **release** signing SHA-1 (Play-signing SHA-1 too).
+- [ ] Settings → Export my data opens the share sheet; Delete account really removes the account (log in again fails, data gone).
+- [ ] Privacy Policy / Terms / Contact / Rate / Share open correctly with the production `--dart-define` values.
+- [ ] Release build talks to the **HTTPS** backend (no http); airplane-mode shows the friendly error, not a crash.
+- [ ] Light + dark mode, small phone (360 dp) and large font sizes look right.
+- [ ] `flutter analyze` and `flutter test` are clean; `flutter build appbundle --release` / `flutter build ipa` succeed.

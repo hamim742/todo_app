@@ -157,6 +157,30 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Back to a pristine, not-started state (the app state is a global singleton shared by widget tests).
+  @visibleForTesting
+  void resetForTest() {
+    stopTicker();
+    for (final t in _pendingDeletes.values) {
+      t.cancel();
+    }
+    _pendingDeletes.clear();
+    _p = null;
+    user = null;
+    tasks = [];
+    goals = [];
+    busyIds.clear();
+    status = StartStatus.starting;
+    startError = null;
+    loading = false;
+    firstLoadDone = false;
+    error = null;
+    themeMode.value = ThemeMode.system;
+    defaultRemind = 0;
+    snoozeMinutes = defaultSnoozeMinutes;
+    api.token = null;
+  }
+
   @visibleForTesting
   void stopTicker() {
     _ticker?.cancel();
@@ -302,6 +326,40 @@ class AppState extends ChangeNotifier {
       return const AuthOutcome(cancelled: true);
     } on ApiException catch (e) {
       return AuthOutcome(error: e.message);
+    }
+  }
+
+  /// Permanently deletes the account (or this guest's data) on the server, then starts a fresh guest.
+  /// Returns an error message, or null on success. On failure the user stays signed in.
+  Future<String?> deleteAccount() async {
+    try {
+      await api.delete('/user/me');
+    } on ApiException catch (e) {
+      return e.message;
+    }
+    await _dropSession();
+    await _p?.remove(kLocalSnoozesKey);
+    notifyListeners();
+    try {
+      await _guestLogin();
+    } on ApiException catch (e) {
+      startError = e.message;
+      status = StartStatus.failed;
+      notifyListeners();
+      return null; // the account IS deleted; the retry screen will create a new guest
+    }
+    notifyListeners();
+    await refresh();
+    return null;
+  }
+
+  /// The user's data as the server stores it (for "Export my data").
+  Future<({Map<String, dynamic>? data, String? error})> exportData() async {
+    try {
+      final d = await api.get('/user/me/export');
+      return (data: d as Map<String, dynamic>, error: null);
+    } on ApiException catch (e) {
+      return (data: null, error: e.message);
     }
   }
 

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
 import '../theme.dart';
+import '../widgets/legal_links.dart';
 
 Future<void> showAuthSheet(BuildContext context, {required bool signUp}) {
   return showModalBottomSheet<void>(
@@ -29,8 +30,8 @@ class _AuthSheetState extends State<AuthSheet> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   late bool _signUp = widget.initialSignUp;
-  bool _show = false, _busy = false, _bring = true;
-  String? _nameErr, _emailErr, _passErr, _error;
+  bool _show = false, _busy = false, _bring = true, _agree = false;
+  String? _nameErr, _emailErr, _passErr, _agreeErr, _error;
 
   @override
   void dispose() {
@@ -48,9 +49,10 @@ class _AuthSheetState extends State<AuthSheet> {
       _nameErr = _signUp && name.isEmpty ? 'Enter your name' : null;
       _emailErr = !_emailRe.hasMatch(email) ? 'Enter a valid email address' : null;
       _passErr = pass.length < 6 ? 'At least 6 characters' : null;
+      _agreeErr = _signUp && !_agree ? 'Please accept the Terms of Service and Privacy Policy to continue' : null;
       _error = null;
     });
-    if (_nameErr != null || _emailErr != null || _passErr != null) return;
+    if (_nameErr != null || _emailErr != null || _passErr != null || _agreeErr != null) return;
 
     setState(() => _busy = true);
     final outcome = _signUp
@@ -141,6 +143,32 @@ class _AuthSheetState extends State<AuthSheet> {
                 onChanged: (v) => setState(() => _bring = v ?? true),
                 title: Text('Bring my $_deviceTasks task${_deviceTasks == 1 ? '' : 's'} from this phone into my account'),
               ),
+            if (_signUp) ...[
+              const SizedBox(height: 6),
+              CheckboxListTile(
+                value: _agree,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: _busy ? null : (v) => setState(() {
+                      _agree = v ?? false;
+                      if (_agree) _agreeErr = null;
+                    }),
+                title: const LegalLinksText(prefix: 'I agree to the '),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                child: _agreeErr == null
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 4),
+                        child: Text(_agreeErr!, style: TextStyle(color: scheme.error, fontSize: 12.5)),
+                      ),
+              ),
+            ] else
+              const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: LegalLinksText(prefix: 'By continuing you agree to our '),
+              ),
             const SizedBox(height: 18),
             FilledButton(
               onPressed: _busy ? null : _submit,
@@ -161,7 +189,7 @@ class _AuthSheetState extends State<AuthSheet> {
                   ? null
                   : () => setState(() {
                         _signUp = !_signUp;
-                        _error = _nameErr = _emailErr = _passErr = null;
+                        _error = _nameErr = _emailErr = _passErr = _agreeErr = null;
                       }),
               child: Text(_signUp ? 'I already have an account' : 'Create a new account'),
             ),

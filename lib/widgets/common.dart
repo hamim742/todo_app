@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
+
 /// Fades + slides its child in; [index] staggers siblings (capped so long lists don't lag).
 class FadeSlideIn extends StatefulWidget {
   const FadeSlideIn({super.key, required this.child, this.index = 0, this.offset = 14});
@@ -123,7 +125,7 @@ class _Pill extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(label,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: filled ? Colors.white : color)),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: filled ? AppColors.onAccent(color) : color)),
       );
 }
 

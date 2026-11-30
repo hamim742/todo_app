@@ -78,6 +78,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final today = appState.today;
     final todayOpen = today.where((t) => !t.isMissed).toList();
     final tomorrow = appState.tomorrow;
+    final b = Theme.of(context).brightness;
     final overdue = appState.missed;
     final done = today.where((t) => t.completed).length;
     var n = 1;
@@ -117,12 +118,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
       ],
-      SectionHeader(title: 'Today', color: AppColors.indigo, icon: Icons.today_rounded, count: todayOpen.length),
+      SectionHeader(title: 'Today', color: AppColors.today(b), icon: Icons.today_rounded, count: todayOpen.length),
       if (todayOpen.isEmpty) _inlineEmpty(today.isEmpty ? 'Nothing planned for today.' : 'All clear — nice work!'),
       for (final t in todayOpen) _card(t, n++),
       SectionHeader(
         title: 'Tomorrow',
-        color: AppColors.teal,
+        color: AppColors.tomorrow(b),
         icon: Icons.wb_twilight_rounded,
         count: tomorrow.length,
         chip: DateFormat('EEE, MMM d').format(now.add(const Duration(days: 1))),
@@ -152,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final count = tasks.where((x) => dayDiff(x.dueAt, now) == diff).length;
         children.add(SectionHeader(
           title: relativeDay(t.dueAt, now),
-          color: sectionColor(section),
+          color: sectionColor(section, Theme.of(context).brightness),
           icon: section == DaySection.tomorrow ? Icons.wb_twilight_rounded : (section == DaySection.today ? Icons.today_rounded : Icons.calendar_month_rounded),
           count: count,
         ));
@@ -339,13 +340,9 @@ class _ProgressCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.indigo, AppColors.violet],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(26),
-        boxShadow: [BoxShadow(color: AppColors.indigo.withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 10))],
+        boxShadow: [BoxShadow(color: AppColors.blue.withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 10))],
       ),
       child: Row(
         children: [

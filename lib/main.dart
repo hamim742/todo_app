@@ -55,7 +55,7 @@ class TodoApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: appState.themeMode,
       builder: (context, mode, _) => MaterialApp(
-        title: 'To-Do & Reminders',
+        title: 'Remindly',
         debugShowCheckedModeBanner: false,
         scaffoldMessengerKey: messengerKey,
         theme: buildTheme(Brightness.light),
@@ -118,19 +118,15 @@ class _SplashState extends State<_Splash> with SingleTickerProviderStateMixin {
                 width: 92,
                 height: 92,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.indigo, AppColors.violet],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  gradient: AppColors.heroGradient,
                   borderRadius: BorderRadius.circular(28),
-                  boxShadow: [BoxShadow(color: AppColors.indigo.withValues(alpha: 0.4), blurRadius: 26, offset: const Offset(0, 12))],
+                  boxShadow: [BoxShadow(color: AppColors.blue.withValues(alpha: 0.4), blurRadius: 26, offset: const Offset(0, 12))],
                 ),
                 child: const Icon(Icons.alarm_on_rounded, size: 48, color: Colors.white),
               ),
             ),
             const SizedBox(height: 22),
-            Text('To-Do & Reminders',
+            Text('Remindly',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text('Getting things ready…', style: TextStyle(color: scheme.onSurfaceVariant)),

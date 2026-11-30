@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Development only: lets the app talk to a local http:// backend. Release builds
+         (main manifest) do NOT allow cleartext traffic, so production must use HTTPS. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

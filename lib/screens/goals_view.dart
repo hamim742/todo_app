@@ -113,7 +113,7 @@ class GoalsView extends StatelessWidget {
                 itemCount: goals.length,
                 itemBuilder: (context, i) {
                   final g = goals[i];
-                  final color = g.progress >= 100 ? AppColors.green : AppColors.indigo;
+                  final color = g.progress >= 100 ? AppColors.green : Theme.of(context).colorScheme.primary;
                   return FadeSlideIn(
                     key: ValueKey(g.id),
                     index: i,

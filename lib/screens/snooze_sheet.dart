@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../main.dart';
 import '../models/models.dart';
 import '../services/snooze.dart';
-import '../theme.dart';
 import '../utils/dates.dart';
 
 /// Quick options: minutes and an hour. The user's snooze length is always offered and highlighted.
@@ -98,7 +97,7 @@ class _Option extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(children: [
-            Icon(Icons.alarm_rounded, size: 20, color: highlighted ? scheme.primary : AppColors.indigo),
+            Icon(Icons.alarm_rounded, size: 20, color: highlighted ? scheme.primary : scheme.secondary),
             const SizedBox(width: 12),
             Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
             const Spacer(),

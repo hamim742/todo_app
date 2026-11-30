@@ -50,12 +50,12 @@ class TaskCard extends StatelessWidget {
     final missed = task.isMissed;
     final locked = !done && isFutureDay(task.dueAt, now);
     final section = sectionFor(task.dueAt, missed: missed, now: now);
-    final accent = sectionColor(section);
+    final accent = sectionColor(section, Theme.of(context).brightness);
     final tomorrow = section == DaySection.tomorrow && !done;
     final snoozed = task.isSnoozed(now);
     final showSnooze = canSnooze(task, now);
 
-    final tint = missed ? AppColors.rose : (tomorrow ? AppColors.teal : null);
+    final tint = missed ? AppColors.rose : (tomorrow ? AppColors.sky : null);
     final base = scheme.surfaceContainerLow;
     final bg = tint == null
         ? base
@@ -63,7 +63,7 @@ class TaskCard extends StatelessWidget {
     final border = missed
         ? AppColors.rose.withValues(alpha: 0.45)
         : tomorrow
-        ? AppColors.teal.withValues(alpha: 0.35)
+        ? AppColors.sky.withValues(alpha: 0.45)
         : scheme.outlineVariant.withValues(alpha: 0.6);
 
     final titleStyle = Theme.of(context).textTheme.titleMedium!.copyWith(
@@ -254,7 +254,7 @@ class TaskCard extends StatelessWidget {
                                 visualDensity: VisualDensity.compact,
                                 constraints: const BoxConstraints.tightFor(width: 36, height: 36),
                                 padding: EdgeInsets.zero,
-                                icon: Icon(Icons.snooze_rounded, size: 22, color: snoozed ? AppColors.indigo : scheme.onSurfaceVariant),
+                                icon: Icon(Icons.snooze_rounded, size: 22, color: snoozed ? scheme.primary : scheme.onSurfaceVariant),
                                 onPressed: busy ? null : () => showSnoozeSheet(context, task),
                               ),
                             if (tomorrow)
@@ -269,13 +269,13 @@ class TaskCard extends StatelessWidget {
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.teal,
+                                    color: AppColors.tomorrowFill(Theme.of(context).brightness),
                                     borderRadius: BorderRadius.circular(20),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     'Tomorrow',
                                     style: TextStyle(
-                                      color: Colors.white,
+                                      color: AppColors.onAccent(AppColors.tomorrowFill(Theme.of(context).brightness)),
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -330,23 +330,24 @@ class _SnoozeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.indigo.withValues(alpha: 0.14),
+        color: primary.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.snooze_rounded, size: 12, color: AppColors.indigo),
+          Icon(Icons.snooze_rounded, size: 12, color: primary),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
               'Snoozed until ${timeLabel(until)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.indigo),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: primary),
             ),
           ),
         ],

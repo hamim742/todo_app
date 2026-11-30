@@ -1,15 +1,19 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
 import '../main.dart';
+import '../services/app_links.dart';
+import '../services/links.dart';
 import '../services/notification_service.dart';
 import '../services/snooze.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/legal_links.dart';
+import '../widgets/settings_widgets.dart';
 import 'auth_sheet.dart';
 import 'task_form.dart' show remindOptions;
-
-const appVersion = '1.0.0';
 
 class SettingsView extends StatefulWidget {
   const SettingsView({super.key});
@@ -20,13 +24,16 @@ class SettingsView extends StatefulWidget {
 
 class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver {
   ({bool? notifications, bool? exactAlarms}) _perm = (notifications: null, exactAlarms: null);
-  bool _googleBusy = false, _signOutBusy = false, _permBusy = false, _testBusy = false, _refreshBusy = false;
+  bool _googleBusy = false, _signOutBusy = false, _exportBusy = false, _refreshBusy = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadPerm();
+    AppInfo.load().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -80,21 +87,6 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     showToast('Signed out');
   }
 
-  Future<void> _requestPerm() async {
-    setState(() => _permBusy = true);
-    await NotificationService.instance.requestPermissions();
-    await _loadPerm();
-    if (mounted) setState(() => _permBusy = false);
-  }
-
-  Future<void> _testAlarm() async {
-    setState(() => _testBusy = true);
-    final ok = await NotificationService.instance.scheduleTest(seconds: 5);
-    if (!mounted) return;
-    setState(() => _testBusy = false);
-    showToast(ok ? 'Test alarm set — it rings in 5 seconds. Try locking your screen.' : "Alarms aren't available on this platform", error: !ok);
-  }
-
   Future<void> _refresh() async {
     setState(() => _refreshBusy = true);
     await appState.refresh();
@@ -103,259 +95,570 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     showToast(appState.error == null ? 'Up to date' : appState.error!, error: appState.error != null);
   }
 
-  // ------------------------------------------------------------------ cards
-  Widget _card(int i, IconData icon, String title, List<Widget> children, {Color? color}) {
-    final scheme = Theme.of(context).colorScheme;
-    return FadeSlideIn(
-      index: i,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Icon(icon, size: 20, color: color ?? scheme.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(title.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: color ?? scheme.primary)),
-              ),
-            ]),
-            const SizedBox(height: 14),
-            ...children,
-          ],
-        ),
+  Future<void> _openNotifications() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => const NotificationsSheet(),
+    );
+    if (mounted) _loadPerm();
+  }
+
+  Future<void> _pickRemind() async {
+    final v = await showOptionSheet<int>(
+      context,
+      title: 'Default reminder',
+      options: remindOptions,
+      selected: remindOptions.containsKey(appState.defaultRemind) ? appState.defaultRemind : 0,
+      footer: 'Used as the starting value whenever you add a new task.',
+    );
+    if (v != null) {
+      HapticFeedback.selectionClick();
+      appState.setDefaultRemind(v);
+    }
+  }
+
+  Future<void> _pickSnooze() async {
+    final v = await showOptionSheet<int>(
+      context,
+      title: 'Snooze length',
+      options: {for (final m in snoozeLengthOptions) m: '$m minutes'},
+      selected: snoozeLengthOptions.contains(appState.snoozeMinutes) ? appState.snoozeMinutes : defaultSnoozeMinutes,
+      footer: 'The first “Snooze” button on an alarm. A “Snooze 1 hour” button is always there too.',
+    );
+    if (v != null) {
+      HapticFeedback.selectionClick();
+      appState.setSnoozeMinutes(v);
+    }
+  }
+
+  Future<void> _export() async {
+    setState(() => _exportBusy = true);
+    final r = await appState.exportData();
+    if (!mounted) return;
+    if (r.error != null || r.data == null) {
+      setState(() => _exportBusy = false);
+      showToast(r.error ?? "Couldn't export your data", error: true);
+      return;
+    }
+    final json = prettyJson(r.data);
+    final shared = await shareExport(json, DateTime.now());
+    if (!shared) {
+      await Clipboard.setData(ClipboardData(text: json));
+      showToast("Couldn't open the share sheet — your data was copied to the clipboard");
+    }
+    if (mounted) setState(() => _exportBusy = false);
+  }
+
+  Future<void> _delete() async {
+    final done = await showDialog<bool>(context: context, barrierDismissible: false, builder: (_) => DeleteAccountDialog(isGuest: appState.isGuest));
+    if (done == true) showToast('Account deleted');
+  }
+
+  Future<void> _link(Future<bool> Function() opener) async {
+    if (!await opener()) showToast("Couldn't open that — please try again", error: true);
+  }
+
+  Future<void> _rate() async {
+    final ok = await openStoreListing();
+    if (ok || !mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.star_rounded, size: 32),
+        title: const Text("Remindly isn't on the store yet"),
+        content: const Text('Once it is published you will be able to rate it here. Thank you for the support!'),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
       ),
     );
   }
 
-  Widget _spinnerOr(bool busy, Widget child) => AnimatedSwitcher(
-        duration: const Duration(milliseconds: 180),
-        child: busy ? const SizedBox(key: ValueKey('b'), height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2.2)) : child,
-      );
+  Future<void> _share() async {
+    if (!await shareApp()) showToast("Couldn't open the share sheet", error: true);
+  }
 
-  Widget _accountCard() {
-    final scheme = Theme.of(context).colorScheme;
-    final u = appState.user;
-    if (appState.isGuest) {
-      return _card(0, Icons.account_circle_outlined, 'Account', [
-        Text('Using as a guest', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        Text(
-          'Your tasks are saved on this phone only. Create an account to sync them across devices.',
-          style: TextStyle(color: scheme.onSurfaceVariant, height: 1.35),
-        ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: () => showAuthSheet(context, signUp: true),
-          icon: const Icon(Icons.person_add_alt_1_rounded),
-          label: const Text('Create account'),
-        ),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () => showAuthSheet(context, signUp: false),
-              icon: const Icon(Icons.login_rounded),
-              label: const Text('Sign in'),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: OutlinedButton(
-              onPressed: _googleBusy ? null : _google,
-              child: _spinnerOr(
-                _googleBusy,
-                const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.g_mobiledata_rounded, size: 28),
-                  SizedBox(width: 2),
-                  Flexible(child: Text('Google', overflow: TextOverflow.ellipsis)),
-                ]),
-              ),
-            ),
-          ),
-        ]),
-        const SizedBox(height: 4),
-        Text('Continue with Google', style: TextStyle(fontSize: 11.5, color: scheme.outline)),
-      ]);
-    }
-
-    final initial = (u?.name.trim().isNotEmpty ?? false) ? u!.name.trim()[0].toUpperCase() : '?';
-    return _card(0, Icons.account_circle_outlined, 'Account', [
+  // ------------------------------------------------------------------ hero
+  Widget _heroButtons() {
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      FilledButton.icon(
+        onPressed: () => showAuthSheet(context, signUp: true),
+        style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.navy, padding: const EdgeInsets.symmetric(vertical: 14)),
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        label: const Text('Create account', style: TextStyle(fontWeight: FontWeight.w800)),
+      ),
+      const SizedBox(height: 8),
       Row(children: [
-        CircleAvatar(
-          radius: 28,
-          backgroundColor: scheme.primaryContainer,
-          foregroundImage: (u?.picture != null && u!.picture!.isNotEmpty) ? NetworkImage(u.picture!) : null,
-          child: Text(initial, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: scheme.onPrimaryContainer)),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => showAuthSheet(context, signUp: false),
+            style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white60), padding: const EdgeInsets.symmetric(vertical: 12)),
+            icon: const Icon(Icons.login_rounded, size: 18),
+            label: const Text('Sign in'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton(
+            onPressed: _googleBusy ? null : _google,
+            style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white60), padding: const EdgeInsets.symmetric(vertical: 12)),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: _googleBusy
+                  ? const SizedBox(key: ValueKey('b'), height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white))
+                  : const Row(key: ValueKey('g'), mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.g_mobiledata_rounded, size: 28),
+                      Flexible(child: Text('Google', overflow: TextOverflow.ellipsis)),
+                    ]),
+            ),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 12),
+      LegalLinksText(
+        prefix: 'By continuing you agree to our ',
+        style: TextStyle(fontSize: 11.5, color: Colors.white.withValues(alpha: 0.8), height: 1.35),
+        linkColor: Colors.white,
+      ),
+    ]);
+  }
+
+  Widget _hero() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final u = appState.user;
+    final guest = appState.isGuest;
+
+    final Widget content;
+    if (guest) {
+      content = Column(
+        key: const ValueKey('guest'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(14)),
+              child: const Icon(Icons.person_outline_rounded, color: Colors.white),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text("You're using Remindly as a guest",
+                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, height: 1.2)),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          Text(
+            'Your tasks are saved on this phone only. Create an account to sync them across all your devices.',
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.9), height: 1.4),
+          ),
+          const SizedBox(height: 16),
+          _heroButtons(),
+        ],
+      );
+    } else {
+      final initial = (u?.name.trim().isNotEmpty ?? false) ? u!.name.trim()[0].toUpperCase() : '?';
+      content = Row(key: const ValueKey('account'), children: [
+        Container(
+          padding: const EdgeInsets.all(2.5),
+          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+          child: CircleAvatar(
+            radius: 30,
+            backgroundColor: AppColors.aquaSoft,
+            foregroundImage: (u?.picture != null && u!.picture!.isNotEmpty) ? NetworkImage(u.picture!) : null,
+            child: Text(initial, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.navy)),
+          ),
         ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(u?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-            Text(u?.email ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: scheme.onSurfaceVariant)),
+            Text(u?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text(u?.email ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withValues(alpha: 0.88))),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                StatusDot(color: Color(0xFF4ADE80)),
+                Text('Synced', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+              ]),
+            ),
           ]),
         ),
-      ]),
-      const SizedBox(height: 6),
-      Row(children: [
-        Icon(Icons.cloud_done_outlined, size: 16, color: AppColors.green),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text('Synced across your devices',
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
+      ]);
+    }
+
+    return FadeSlideIn(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 22),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: AppColors.heroGradient,
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: dark ? 0.5 : 0.28), blurRadius: 22, offset: const Offset(0, 10))],
         ),
-      ]),
-      const SizedBox(height: 14),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        OutlinedButton.icon(
-          onPressed: () => showDialog<void>(context: context, builder: (_) => const _NameDialog()),
-          icon: const Icon(Icons.edit_outlined, size: 18),
-          label: const Text('Change name'),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: content),
         ),
-        OutlinedButton.icon(
-          onPressed: () => showDialog<void>(context: context, builder: (_) => const _PasswordDialog()),
-          icon: const Icon(Icons.key_rounded, size: 18),
-          label: const Text('Change password'),
-        ),
-        OutlinedButton.icon(
-          onPressed: _signOutBusy ? null : _signOut,
-          style: OutlinedButton.styleFrom(foregroundColor: scheme.error),
-          icon: _spinnerOr(_signOutBusy, const Icon(Icons.logout_rounded, size: 18)),
-          label: const Text('Sign out'),
-        ),
-      ]),
-    ]);
+      ),
+    );
   }
 
-  Widget _appearanceCard() => _card(1, Icons.palette_outlined, 'Appearance', [
-        ValueListenableBuilder<ThemeMode>(
-          valueListenable: appState.themeMode,
-          builder: (context, mode, _) => SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<ThemeMode>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_rounded, size: 18), label: Text('System')),
-                ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_rounded, size: 18), label: Text('Light')),
-                ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_rounded, size: 18), label: Text('Dark')),
-              ],
-              selected: {mode},
-              onSelectionChanged: (s) => appState.setThemeMode(s.first),
-            ),
+  // ------------------------------------------------------------------ groups
+  Widget _accountGroup() => SettingsGroup(
+        caption: 'Account',
+        index: 1,
+        children: [
+          SettingsRow(
+            icon: Icons.edit_outlined,
+            title: 'Change name',
+            value: appState.user?.name,
+            onTap: () => showDialog<void>(context: context, builder: (_) => const _NameDialog()),
           ),
-        ),
-      ]);
+          SettingsRow(
+            icon: Icons.key_rounded,
+            title: 'Change password',
+            onTap: () => showDialog<void>(context: context, builder: (_) => const _PasswordDialog()),
+          ),
+          SettingsRow(icon: Icons.logout_rounded, title: 'Sign out', destructive: true, busy: _signOutBusy, showChevron: false, onTap: _signOut),
+        ],
+      );
 
-  Widget _permRow(String label, bool? granted) {
+  Widget _notificationsRow() {
     final scheme = Theme.of(context).colorScheme;
-    final text = granted == null ? 'Managed by the system' : (granted ? 'Allowed' : 'Not allowed');
-    final color = granted == null ? scheme.outline : (granted ? AppColors.green : scheme.error);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(children: [
-        Icon(granted == false ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded, size: 18, color: color),
-        const SizedBox(width: 8),
-        Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
-        Flexible(
-          child: Text(text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: TextStyle(color: color, fontWeight: FontWeight.w700)),
-        ),
+    final n = _perm.notifications, e = _perm.exactAlarms;
+    final bad = n == false || e == false;
+    final unknown = n == null && e == null;
+    final color = unknown ? scheme.outline : (bad ? scheme.error : AppColors.green);
+    final text = unknown ? 'Managed by the system' : (bad ? 'Needs permission' : 'All set — alarms will ring');
+    return SettingsRow(
+      icon: Icons.notifications_active_outlined,
+      title: 'Notifications & alarms',
+      color: AppColors.tomorrow(Theme.of(context).brightness),
+      onTap: _openNotifications,
+      subtitleWidget: Row(children: [
+        StatusDot(color: color),
+        Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.w600))),
       ]),
     );
   }
 
-  Widget _notificationsCard() {
-    final needsPerm = _perm.notifications == false || _perm.exactAlarms == false;
-    return _card(2, Icons.notifications_active_outlined, 'Notifications & alarms', [
-      _permRow('Notifications', _perm.notifications),
-      _permRow('Exact alarms', _perm.exactAlarms),
-      const SizedBox(height: 4),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        if (needsPerm)
-          FilledButton.tonalIcon(
-            onPressed: _permBusy ? null : _requestPerm,
-            icon: _spinnerOr(_permBusy, const Icon(Icons.shield_outlined, size: 18)),
-            label: const Text('Allow'),
+  Widget _preferencesGroup(int index) {
+    final b = Theme.of(context).brightness;
+    return SettingsGroup(
+      caption: 'Preferences',
+      index: index,
+      children: [
+        SettingsControlRow(
+          icon: Icons.palette_outlined,
+          title: 'Appearance',
+          child: ValueListenableBuilder<ThemeMode>(
+            valueListenable: appState.themeMode,
+            builder: (context, mode, _) => SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<ThemeMode>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_rounded, size: 18), label: Text('System')),
+                  ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_rounded, size: 18), label: Text('Light')),
+                  ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_rounded, size: 18), label: Text('Dark')),
+                ],
+                selected: {mode},
+                onSelectionChanged: (s) {
+                  HapticFeedback.selectionClick();
+                  appState.setThemeMode(s.first);
+                },
+              ),
+            ),
           ),
-        OutlinedButton.icon(
-          onPressed: _testBusy ? null : _testAlarm,
-          icon: _spinnerOr(_testBusy, const Icon(Icons.alarm_add_rounded, size: 18)),
-          label: const Text('Send test alarm'),
         ),
-      ]),
-    ]);
+        _notificationsRow(),
+        SettingsRow(
+          icon: Icons.alarm_rounded,
+          title: 'Default reminder',
+          color: AppColors.today(b),
+          value: remindOptions[appState.defaultRemind] ?? remindOptions[0],
+          onTap: _pickRemind,
+        ),
+        SettingsRow(
+          icon: Icons.snooze_rounded,
+          title: 'Snooze length',
+          color: AppColors.tomorrow(b),
+          value: '${appState.snoozeMinutes} min',
+          onTap: _pickSnooze,
+        ),
+      ],
+    );
   }
 
-  Widget _defaultsCard() => _card(3, Icons.tune_rounded, 'Defaults', [
-        DropdownButtonFormField<int>(
-          key: ValueKey(appState.defaultRemind),
-          isExpanded: true,
-          initialValue: remindOptions.containsKey(appState.defaultRemind) ? appState.defaultRemind : 0,
-          decoration: fieldDecoration(context, 'Default reminder', icon: Icons.notifications_active_outlined),
-          items: [for (final e in remindOptions.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-          onChanged: (v) => appState.setDefaultRemind(v ?? 0),
-        ),
-        const SizedBox(height: 8),
-        Text('Used as the starting value whenever you add a new task.',
-            style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-        const SizedBox(height: 18),
-        DropdownButtonFormField<int>(
-          key: ValueKey('snooze-${appState.snoozeMinutes}'),
-          isExpanded: true,
-          initialValue: snoozeLengthOptions.contains(appState.snoozeMinutes) ? appState.snoozeMinutes : defaultSnoozeMinutes,
-          decoration: fieldDecoration(context, 'Snooze length', icon: Icons.snooze_rounded),
-          items: [for (final m in snoozeLengthOptions) DropdownMenuItem(value: m, child: Text('$m minutes'))],
-          onChanged: (v) => appState.setSnoozeMinutes(v ?? defaultSnoozeMinutes),
-        ),
-        const SizedBox(height: 8),
-        Text('The first “Snooze” button on an alarm. A “Snooze 1 hour” button is always there too.',
-            style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-      ]);
+  Widget _privacyGroup(int index) => SettingsGroup(
+        caption: 'Data & privacy',
+        index: index,
+        children: [
+          SettingsRow(icon: Icons.ios_share_rounded, title: 'Export my data', subtitle: 'A JSON copy of your tasks and goals', busy: _exportBusy, onTap: _export),
+          SettingsRow(icon: Icons.privacy_tip_outlined, title: 'Privacy Policy', onTap: () => _link(openPrivacy)),
+          SettingsRow(icon: Icons.description_outlined, title: 'Terms of Service', onTap: () => _link(openTerms)),
+          SettingsRow(
+            icon: Icons.delete_forever_rounded,
+            title: appState.isGuest ? 'Delete all my data' : 'Delete account',
+            subtitle: 'Permanent — this cannot be undone',
+            destructive: true,
+            onTap: _delete,
+          ),
+        ],
+      );
 
-  Widget _aboutCard() {
+  Widget _helpGroup(int index) {
+    final b = Theme.of(context).brightness;
+    return SettingsGroup(
+      caption: 'Help & feedback',
+      index: index,
+      children: [
+        SettingsRow(
+          icon: Icons.mail_outline_rounded,
+          title: 'Contact support',
+          color: AppColors.today(b),
+          onTap: () => _link(() => composeSupportMail(subject: 'Remindly support')),
+        ),
+        SettingsRow(
+          icon: Icons.rate_review_outlined,
+          title: 'Send feedback',
+          color: AppColors.tomorrow(b),
+          onTap: () => _link(() => composeSupportMail(subject: 'Remindly feedback', note: 'What would make Remindly better?')),
+        ),
+        SettingsRow(icon: Icons.star_outline_rounded, title: 'Rate Remindly', color: AppColors.amber, onTap: _rate),
+        SettingsRow(icon: Icons.share_outlined, title: 'Share Remindly', color: AppColors.today(b), onTap: _share),
+      ],
+    );
+  }
+
+  Widget _aboutGroup(int index) => SettingsGroup(
+        caption: 'About',
+        index: index,
+        children: [
+          SettingsRow(icon: Icons.info_outline_rounded, title: 'Version', value: '${AppInfo.version} (${AppInfo.build})', showChevron: false),
+          SettingsRow(
+            icon: Icons.code_rounded,
+            title: 'Open-source licenses',
+            onTap: () => showLicensePage(context: context, applicationName: appName, applicationVersion: AppInfo.version),
+          ),
+          SettingsRow(icon: Icons.refresh_rounded, title: 'Refresh data', busy: _refreshBusy, showChevron: false, onTap: _refresh),
+          if (kDebugMode) SettingsRow(icon: Icons.dns_outlined, title: 'Server', subtitle: apiUrl, showChevron: false),
+        ],
+      );
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    Widget row(String k, String v) => Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 70, child: Text(k, style: TextStyle(color: scheme.onSurfaceVariant))),
-            Expanded(child: Text(v, style: const TextStyle(fontWeight: FontWeight.w600))),
-          ]),
+    // The tab body is a const widget, so it must listen itself or it would never see sign-in/out.
+    return ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) {
+        final guest = appState.isGuest;
+        var i = 1;
+        return ListView(
+          primary: false,
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+          children: [
+            _hero(),
+            if (!guest) _accountGroup(),
+            _preferencesGroup(guest ? i++ : 2),
+            _privacyGroup(guest ? i++ : 3),
+            _helpGroup(guest ? i++ : 4),
+            _aboutGroup(guest ? i++ : 5),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Center(child: Text(AppInfo.label, style: TextStyle(fontSize: 12, color: scheme.outline))),
+            ),
+          ],
         );
-    return _card(4, Icons.info_outline_rounded, 'About', [
-      row('App', 'To-Do & Reminders'),
-      row('Version', appVersion),
-      row('Server', apiUrl),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        onPressed: _refreshBusy ? null : _refresh,
-        icon: _spinnerOr(_refreshBusy, const Icon(Icons.refresh_rounded, size: 18)),
-        label: const Text('Refresh data'),
-      ),
-    ]);
+      },
+    );
+  }
+}
+
+// ---------------------------------------------------------------------- sheets & dialogs (own their controllers)
+
+/// Notification / exact-alarm permission status with the existing "Allow" and "Send test alarm" actions.
+class NotificationsSheet extends StatefulWidget {
+  const NotificationsSheet({super.key});
+
+  @override
+  State<NotificationsSheet> createState() => _NotificationsSheetState();
+}
+
+class _NotificationsSheetState extends State<NotificationsSheet> with WidgetsBindingObserver {
+  ({bool? notifications, bool? exactAlarms}) _perm = (notifications: null, exactAlarms: null);
+  bool _permBusy = false, _testBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _load();
+  }
+
+  Future<void> _load() async {
+    final p = await NotificationService.instance.permissionStatus();
+    if (mounted) setState(() => _perm = p);
+  }
+
+  Future<void> _request() async {
+    setState(() => _permBusy = true);
+    await NotificationService.instance.requestPermissions();
+    await _load();
+    if (mounted) setState(() => _permBusy = false);
+  }
+
+  Future<void> _test() async {
+    setState(() => _testBusy = true);
+    final ok = await NotificationService.instance.scheduleTest(seconds: 5);
+    if (!mounted) return;
+    setState(() => _testBusy = false);
+    showToast(ok ? 'Test alarm set — it rings in 5 seconds. Try locking your screen.' : "Alarms aren't available on this platform", error: !ok);
+  }
+
+  Widget _row(String label, bool? granted) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = granted == null ? 'Managed by the system' : (granted ? 'Allowed' : 'Not allowed');
+    final color = granted == null ? scheme.outline : (granted ? AppColors.green : scheme.error);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(children: [
+        Icon(granted == false ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded, size: 20, color: color),
+        const SizedBox(width: 10),
+        Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: TextStyle(color: color, fontWeight: FontWeight.w700))),
+      ]),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // The tab body is a const widget, so it must listen itself or it would never see sign-in/out.
-    return ListenableBuilder(
-      listenable: appState,
-      builder: (context, _) => ListView(
-        primary: false,
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
-        children: [_accountCard(), _appearanceCard(), _notificationsCard(), _defaultsCard(), _aboutCard()],
+    final scheme = Theme.of(context).colorScheme;
+    final needsPerm = _perm.notifications == false || _perm.exactAlarms == false;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Notifications & alarms', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text('Remindly needs these to ring on time, even when the app is closed.', style: TextStyle(color: scheme.onSurfaceVariant)),
+          const SizedBox(height: 16),
+          _row('Notifications', _perm.notifications),
+          _row('Exact alarms', _perm.exactAlarms),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if (needsPerm)
+              FilledButton.tonalIcon(
+                onPressed: _permBusy ? null : _request,
+                icon: _permBusy ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2.2)) : const Icon(Icons.shield_outlined, size: 18),
+                label: const Text('Allow'),
+              ),
+            OutlinedButton.icon(
+              onPressed: _testBusy ? null : _test,
+              icon: _testBusy ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2.2)) : const Icon(Icons.alarm_add_rounded, size: 18),
+              label: const Text('Send test alarm'),
+            ),
+          ]),
+        ]),
       ),
+    );
+  }
+}
+
+/// Permanent deletion. The red button stays disabled until the user types DELETE.
+class DeleteAccountDialog extends StatefulWidget {
+  const DeleteAccountDialog({super.key, required this.isGuest});
+  final bool isGuest;
+
+  @override
+  State<DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
+  final _c = TextEditingController();
+  bool _busy = false;
+  String? _err;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    setState(() {
+      _busy = true;
+      _err = null;
+    });
+    final e = await appState.deleteAccount();
+    if (!mounted) return;
+    if (e == null) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() {
+        _busy = false;
+        _err = e;
+      });
+      showToast(e, error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final enabled = deleteConfirmed(_c.text) && !_busy;
+    return AlertDialog(
+      icon: Icon(Icons.warning_amber_rounded, color: scheme.error, size: 32),
+      title: Text(widget.isGuest ? 'Delete all my data?' : 'Delete your account?'),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+            widget.isGuest
+                ? 'This permanently deletes all your tasks and goals stored on our server for this phone. It cannot be undone.'
+                : 'This permanently deletes your account, all your tasks and goals. Because your account is synced, they will be removed from all your devices too. It cannot be undone.',
+            style: const TextStyle(height: 1.4),
+          ),
+          const SizedBox(height: 16),
+          Text('Type DELETE to confirm', style: TextStyle(fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant)),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _c,
+            enabled: !_busy,
+            autocorrect: false,
+            textCapitalization: TextCapitalization.characters,
+            onChanged: (_) => setState(() {}),
+            decoration: fieldDecoration(context, 'DELETE', error: _err),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text('Cancel')),
+        FilledButton(
+          onPressed: enabled ? _delete : null,
+          style: FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
+          child: _busy
+              ? SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: scheme.onError))
+              : Text(widget.isGuest ? 'Delete everything' : 'Delete account'),
+        ),
+      ],
     );
   }
 }

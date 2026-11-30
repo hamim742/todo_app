@@ -106,9 +106,9 @@ class _Hero extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [AppColors.teal, AppColors.green], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(26),
-        boxShadow: [BoxShadow(color: AppColors.teal.withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 10))],
+        boxShadow: [BoxShadow(color: AppColors.blue.withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 10))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,7 +316,7 @@ class _AchievementEmpty extends StatelessWidget {
                       height: 118,
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(colors: [AppColors.teal, AppColors.green], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                        gradient: AppColors.heroGradient,
                       ),
                       child: const Icon(Icons.emoji_events_rounded, size: 58, color: Colors.white),
                     ),
@@ -324,7 +324,7 @@ class _AchievementEmpty extends StatelessWidget {
                   badge(Icons.check_rounded, AppColors.green, 20, const Alignment(-0.95, -0.55)),
                   badge(Icons.star_rounded, AppColors.amber, 22, const Alignment(0.95, -0.7)),
                   badge(Icons.local_fire_department_rounded, AppColors.rose, 20, const Alignment(0.85, 0.75)),
-                  badge(Icons.bolt_rounded, AppColors.indigo, 18, const Alignment(-0.8, 0.8)),
+                  badge(Icons.bolt_rounded, AppColors.blue, 18, const Alignment(-0.8, 0.8)),
                 ],
               ),
             ),

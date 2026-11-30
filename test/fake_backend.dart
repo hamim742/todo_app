@@ -11,6 +11,7 @@ class FakeServer {
   final bodies = <String, Map<String, dynamic>>{}; // last JSON body per "METHOD /path"
   Map<String, dynamic> user = {'id': 'u1', 'name': 'Guest', 'email': 'g@guest.local'};
   bool rejectAccountTokens = false; // simulate an expired account token
+  bool failDelete = false; // DELETE /user/me answers 500
   bool failSnooze = false; // POST /tasks/:id/snooze answers 500
   Completer<void>? snoozeGate; // hold the snooze response until completed (to observe the in-flight state)
 
@@ -60,6 +61,15 @@ class FakeServer {
         }
         if (path == '/auth/change-password') {
           return body['oldPassword'] == 'wrong' ? _err(400, 'Old password does not match') : _ok({'message': 'ok'});
+        }
+        if (path == '/user/me' && req.method == 'DELETE') {
+          if (failDelete) return _err(500, 'Could not delete the account');
+          tasks.clear();
+          user = {'id': 'deleted', 'name': 'Guest', 'email': 'deleted@guest.local'};
+          return _ok(null);
+        }
+        if (path == '/user/me/export') {
+          return _ok({'exportedAt': '2026-11-30T10:00:00.000Z', 'user': user, 'goals': [], 'tasks': tasks});
         }
         if (path == '/user/me') {
           if (req.method == 'PATCH') user = {...user, 'name': body['name']};
