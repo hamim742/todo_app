@@ -11,6 +11,7 @@ import 'completed_view.dart';
 import 'goals_view.dart';
 import 'settings_view.dart';
 import 'task_form.dart';
+import 'voice_sheet.dart';
 import 'task_tile.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -56,6 +57,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _card(Task t, int i) => TaskCard(key: ValueKey(t.id), task: t, busy: appState.busyIds.contains(t.id), index: i);
 
   Future<void> _refresh() => appState.refresh();
+
+  /// Speak a task: the voice sheet first, then the New-task form pre-filled so it can be reviewed and saved.
+  Future<void> _voiceAdd() async {
+    final spoken = await showVoiceSheet(context);
+    if (!mounted || spoken == null) return;
+    await showTaskForm(context, prefill: spoken);
+  }
 
   Widget _scroll(List<Widget> children) => RefreshIndicator(
         onRefresh: _refresh,
@@ -285,12 +293,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   duration: const Duration(milliseconds: 500),
                   curve: Curves.easeOutBack,
                   builder: (context, t, child) => Transform.scale(scale: t, child: child),
-                  child: FloatingActionButton.extended(
-                    heroTag: 'task',
-                    isExtended: _fabExtended,
-                    onPressed: () => showTaskForm(context),
-                    icon: const Icon(Icons.add_rounded),
-                    label: const Text('New task'),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      FloatingActionButton.small(
+                        key: const ValueKey('voice-fab'),
+                        heroTag: 'voice',
+                        tooltip: 'Add a task by voice',
+                        onPressed: _voiceAdd,
+                        child: const Icon(Icons.mic_rounded),
+                      ),
+                      const SizedBox(height: 12),
+                      FloatingActionButton.extended(
+                        heroTag: 'task',
+                        isExtended: _fabExtended,
+                        onPressed: () => showTaskForm(context),
+                        icon: const Icon(Icons.add_rounded),
+                        label: const Text('New task'),
+                      ),
+                    ],
                   ),
                 ),
           bottomNavigationBar: NavigationBar(

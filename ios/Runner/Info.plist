@@ -71,5 +71,9 @@
 		<string>https</string>
 		<string>mailto</string>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Remindly uses the microphone so you can add tasks by speaking.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Remindly turns your speech into text so you can add tasks by voice, in Bangla or English.</string>
 </dict>
 </plist>

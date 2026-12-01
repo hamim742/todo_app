@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +7,8 @@ import '../main.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../utils/dates.dart';
+import '../utils/voice_parser.dart';
+import 'voice_sheet.dart';
 
 const _repeatOptions = <String, String>{
   'none': 'Does not repeat',
@@ -30,7 +34,8 @@ const _timePresets = <(String, int, int)>[
   ('Night', 21, 0),
 ];
 
-Future<void> showTaskForm(BuildContext context, {Task? task}) {
+/// [prefill] (from a spoken sentence) fills the new-task form so the user can review and save it.
+Future<void> showTaskForm(BuildContext context, {Task? task, ParsedVoice? prefill}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -41,13 +46,14 @@ Future<void> showTaskForm(BuildContext context, {Task? task}) {
       reverseDuration: Duration(milliseconds: 240),
       curve: Curves.easeOutCubic,
     ),
-    builder: (_) => _TaskForm(task: task),
+    builder: (_) => _TaskForm(task: task, prefill: prefill),
   );
 }
 
 class _TaskForm extends StatefulWidget {
-  const _TaskForm({this.task});
+  const _TaskForm({this.task, this.prefill});
   final Task? task;
+  final ParsedVoice? prefill;
 
   @override
   State<_TaskForm> createState() => _TaskFormState();
@@ -68,6 +74,58 @@ class _TaskFormState extends State<_TaskForm> {
   String? _titleError, _timeError, _error;
   bool _customDay = false, _customTime = false;
 
+  /// Fields just filled from speech — highlighted briefly so the user sees what changed.
+  final Set<String> _flash = {};
+  Timer? _flashTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.prefill;
+    if (p != null && _task == null) _fill(p);
+  }
+
+  static int _nearestRemind(int minutes) =>
+      remindOptions.keys.reduce((a, b) => (a - minutes).abs() <= (b - minutes).abs() ? a : b);
+
+  /// Fills only the fields the spoken sentence contained; everything else keeps its current value.
+  void _fill(ParsedVoice p) {
+    if (p.title.isNotEmpty) {
+      _title.text = p.title;
+      _titleError = null;
+      _flash.add('title');
+    }
+    if (p.dueAt != null) {
+      _due = p.dueAt!;
+      _customDay = false;
+      _customTime = false;
+      _timeError = null;
+      _flash.add('when');
+    }
+    if (p.repeat != null && _repeatOptions.containsKey(p.repeat)) {
+      _repeat = p.repeat!;
+      _flash.add('repeat');
+    }
+    if (p.priority == 'high') {
+      _priority = 'high';
+      _flash.add('priority');
+    }
+    if (p.remindBefore != null) {
+      _remind = _nearestRemind(p.remindBefore!);
+      _flash.add('remind');
+    }
+    _flashTimer?.cancel();
+    _flashTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (mounted) setState(_flash.clear);
+    });
+  }
+
+  Future<void> _speak() async {
+    final r = await showVoiceSheet(context);
+    if (!mounted || r == null) return;
+    setState(() => _fill(r));
+  }
+
   static DateTime _defaultDue() {
     final n = DateTime.now().add(const Duration(hours: 1));
     return DateTime(n.year, n.month, n.day, n.hour);
@@ -75,6 +133,7 @@ class _TaskFormState extends State<_TaskForm> {
 
   @override
   void dispose() {
+    _flashTimer?.cancel();
     _title.dispose();
     _notes.dispose();
     super.dispose();
@@ -194,12 +253,22 @@ class _TaskFormState extends State<_TaskForm> {
                       child: Text(_error!, style: TextStyle(color: scheme.onErrorContainer)),
                     ),
             ),
-            TextField(
-              controller: _title,
-              autofocus: _task == null,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => _titleError == null ? null : setState(() => _titleError = null),
-              decoration: fieldDecoration(context, 'What do you need to do?', error: _titleError, icon: Icons.edit_outlined),
+            _Flash(
+              active: _flash.contains('title'),
+              child: TextField(
+                controller: _title,
+                autofocus: _task == null && widget.prefill == null,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => _titleError == null ? null : setState(() => _titleError = null),
+                decoration: fieldDecoration(context, 'What do you need to do?', error: _titleError, icon: Icons.edit_outlined).copyWith(
+                  suffixIcon: IconButton(
+                    key: const ValueKey('voice-mic'),
+                    tooltip: 'Speak your task',
+                    icon: Icon(Icons.mic_rounded, color: scheme.primary),
+                    onPressed: _speak,
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -251,38 +320,51 @@ class _TaskFormState extends State<_TaskForm> {
                     ),
             ),
             const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(color: scheme.primaryContainer.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(16)),
-              child: Row(
-                children: [
-                  Icon(Icons.alarm_rounded, color: scheme.primary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(DateFormat('EEEE, MMM d · h:mm a').format(_due),
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                  ),
-                ],
+            _Flash(
+              active: _flash.contains('when'),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(color: scheme.primaryContainer.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(16)),
+                child: Row(
+                  children: [
+                    Icon(Icons.alarm_rounded, color: scheme.primary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(DateFormat('EEEE, MMM d · h:mm a').format(_due),
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 14),
-            DropdownButtonFormField<int>(
-              isExpanded: true,
-              initialValue: _remind,
-              decoration: fieldDecoration(context, 'Remind me', icon: Icons.notifications_active_outlined),
-              items: [for (final e in remindOptions.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-              onChanged: (v) => setState(() => _remind = v ?? 0),
+            _Flash(
+              active: _flash.contains('remind'),
+              child: DropdownButtonFormField<int>(
+                key: ValueKey('remind-$_remind'),
+                isExpanded: true,
+                initialValue: _remind,
+                decoration: fieldDecoration(context, 'Remind me', icon: Icons.notifications_active_outlined),
+                items: [for (final e in remindOptions.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+                onChanged: (v) => setState(() => _remind = v ?? 0),
+              ),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              isExpanded: true,
-              initialValue: _repeat,
-              decoration: fieldDecoration(context, 'Repeat', icon: Icons.repeat_rounded),
-              items: [for (final e in _repeatOptions.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-              onChanged: (v) => setState(() => _repeat = v ?? 'none'),
+            _Flash(
+              active: _flash.contains('repeat'),
+              child: DropdownButtonFormField<String>(
+                key: ValueKey('repeat-$_repeat'),
+                isExpanded: true,
+                initialValue: _repeat,
+                decoration: fieldDecoration(context, 'Repeat', icon: Icons.repeat_rounded),
+                items: [for (final e in _repeatOptions.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+                onChanged: (v) => setState(() => _repeat = v ?? 'none'),
+              ),
             ),
             _label('Priority'),
-            SegmentedButton<String>(
+            _Flash(
+              active: _flash.contains('priority'),
+              child: SegmentedButton<String>(
               showSelectedIcon: false,
               segments: [
                 for (final p in const ['low', 'medium', 'high'])
@@ -294,6 +376,7 @@ class _TaskFormState extends State<_TaskForm> {
               ],
               selected: {_priority},
               onSelectionChanged: (s) => setState(() => _priority = s.first),
+              ),
             ),
             if (goals.isNotEmpty) ...[
               const SizedBox(height: 16),
@@ -325,6 +408,29 @@ class _TaskFormState extends State<_TaskForm> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Briefly tints a field that was just filled from speech.
+class _Flash extends StatelessWidget {
+  const _Flash({required this.active, required this.child});
+  final bool active;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        color: active ? scheme.primary.withValues(alpha: 0.16) : Colors.transparent,
+        boxShadow: [if (active) BoxShadow(color: scheme.primary.withValues(alpha: 0.28), blurRadius: 12)],
+      ),
+      child: child,
     );
   }
 }

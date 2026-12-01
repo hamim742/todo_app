@@ -10,6 +10,7 @@ import '../models/models.dart';
 import '../services/api_client.dart';
 import '../services/firebase_google.dart';
 import '../services/notification_service.dart';
+import '../services/speech_service.dart' show defaultVoiceLanguage;
 import '../services/snooze.dart';
 import '../utils/dates.dart';
 import '../utils/sign_in_method.dart';
@@ -48,6 +49,10 @@ class AppState extends ChangeNotifier {
   final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
   int defaultRemind = 0;
 
+  /// Language the microphone listens for: 'bn' or 'en' (null = follow the phone's language).
+  String? _voiceLanguage;
+  String get voiceLanguage => _voiceLanguage ?? defaultVoiceLanguage();
+
   /// Minutes used by the first "Snooze" button on alarm notifications and highlighted in the in-app sheet.
   int snoozeMinutes = defaultSnoozeMinutes;
 
@@ -85,6 +90,8 @@ class AppState extends ChangeNotifier {
     _p ??= await SharedPreferences.getInstance();
     themeMode.value = parseThemeMode(_p!.getString('themeMode'));
     defaultRemind = _p!.getInt('defaultRemind') ?? 0;
+    final vl = _p!.getString('voiceLanguage');
+    _voiceLanguage = (vl == 'bn' || vl == 'en') ? vl : null;
     final sn = _p!.getInt(kSnoozeMinutesKey);
     snoozeMinutes = snoozeLengthOptions.contains(sn) ? sn! : defaultSnoozeMinutes;
   }
@@ -101,6 +108,13 @@ class AppState extends ChangeNotifier {
     defaultRemind = minutes;
     notifyListeners();
     await (_p ??= await SharedPreferences.getInstance()).setInt('defaultRemind', minutes);
+  }
+
+  Future<void> setVoiceLanguage(String lang) async {
+    if (lang != 'bn' && lang != 'en') return;
+    _voiceLanguage = lang;
+    notifyListeners();
+    await (_p ??= await SharedPreferences.getInstance()).setString('voiceLanguage', lang);
   }
 
   Future<void> setSnoozeMinutes(int minutes) async {
@@ -187,6 +201,7 @@ class AppState extends ChangeNotifier {
     error = null;
     themeMode.value = ThemeMode.system;
     defaultRemind = 0;
+    _voiceLanguage = null;
     snoozeMinutes = defaultSnoozeMinutes;
     api.token = null;
   }

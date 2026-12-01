@@ -133,6 +133,20 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     }
   }
 
+  Future<void> _pickVoiceLanguage() async {
+    final v = await showOptionSheet<String>(
+      context,
+      title: 'Voice language',
+      options: const {'bn': 'বাংলা (Bangla)', 'en': 'English'},
+      selected: appState.voiceLanguage,
+      footer: 'The language the microphone listens for when you add a task by voice. You can also switch it on the voice screen.',
+    );
+    if (v != null) {
+      HapticFeedback.selectionClick();
+      appState.setVoiceLanguage(v);
+    }
+  }
+
   Future<void> _export() async {
     setState(() => _exportBusy = true);
     final r = await appState.exportData();
@@ -435,6 +449,13 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
           color: AppColors.tomorrow(b),
           value: '${appState.snoozeMinutes} min',
           onTap: _pickSnooze,
+        ),
+        SettingsRow(
+          icon: Icons.mic_rounded,
+          title: 'Voice language',
+          color: AppColors.today(b),
+          value: appState.voiceLanguage == 'bn' ? 'বাংলা' : 'English',
+          onTap: _pickVoiceLanguage,
         ),
       ],
     );
