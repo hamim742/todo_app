@@ -218,16 +218,64 @@ ThemeData buildTheme(Brightness brightness) {
         side: WidgetStatePropertyAll(BorderSide(color: scheme.outlineVariant)),
       ),
     ),
+    // One corner radius (28) for every surface that floats over the app: dialogs, pickers, bottom sheets.
     dialogTheme: DialogThemeData(
       backgroundColor: scheme.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(28),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      titleTextStyle: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: scheme.onSurface),
+      contentTextStyle: TextStyle(fontSize: 14.5, height: 1.45, color: scheme.onSurfaceVariant),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: scheme.surfaceContainerLow,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      headerBackgroundColor: scheme.primary,
+      headerForegroundColor: scheme.onPrimary,
+      dayForegroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? scheme.onPrimary
+            : s.contains(WidgetState.disabled)
+                ? scheme.onSurface.withValues(alpha: 0.38)
+                : scheme.onSurface,
+      ),
+      dayBackgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primary : null),
+      todayForegroundColor: WidgetStatePropertyAll(scheme.primary),
+      todayBorder: BorderSide(color: scheme.primary),
+      yearForegroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurface),
+      yearBackgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primary : null),
+      cancelButtonStyle: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
+      confirmButtonStyle: TextButton.styleFrom(foregroundColor: scheme.primary, textStyle: const TextStyle(fontWeight: FontWeight.w800)),
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      hourMinuteShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      hourMinuteColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primaryContainer : scheme.surfaceContainerHighest),
+      hourMinuteTextColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.onPrimaryContainer : scheme.onSurface),
+      dayPeriodShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: scheme.outlineVariant)),
+      dayPeriodColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primaryContainer : Colors.transparent),
+      dayPeriodTextColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.onPrimaryContainer : scheme.onSurfaceVariant),
+      dialBackgroundColor: scheme.surfaceContainerHighest,
+      dialHandColor: scheme.primary,
+      dialTextColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurface),
+      entryModeIconColor: scheme.primary,
+      cancelButtonStyle: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
+      confirmButtonStyle: TextButton.styleFrom(foregroundColor: scheme.primary, textStyle: const TextStyle(fontWeight: FontWeight.w800)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: scheme.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
       modalBackgroundColor: scheme.surfaceContainerLow,
       showDragHandle: true,
+      dragHandleColor: scheme.outlineVariant,
+      dragHandleSize: const Size(40, 4),
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      modalBarrierColor: Colors.black.withValues(alpha: 0.5),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: scheme.primary,

@@ -100,46 +100,55 @@ class AppDialog extends StatelessWidget {
         ),
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (icon != null) ...[
-                  Center(
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0.7, end: 1),
-                      duration: const Duration(milliseconds: 380),
-                      curve: Curves.easeOutBack,
-                      builder: (context, v, child) => Transform.scale(scale: v, child: child),
-                      child: Container(
-                        key: const ValueKey('dialog-icon-tile'),
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(color: tile.bg, borderRadius: BorderRadius.circular(18)),
-                        child: Icon(icon, size: 28, color: tile.fg),
+          // Header + content scroll (long steps, forms with the keyboard open); the buttons stay pinned below.
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 26, 24, 0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (icon != null) ...[
+                        Center(
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0.7, end: 1),
+                            duration: const Duration(milliseconds: 380),
+                            curve: Curves.easeOutBack,
+                            builder: (context, v, child) => Transform.scale(scale: v, child: child),
+                            child: Container(
+                              key: const ValueKey('dialog-icon-tile'),
+                              width: 56,
+                              height: 56,
+                              decoration: BoxDecoration(color: tile.bg, borderRadius: BorderRadius.circular(18)),
+                              child: Icon(icon, size: 28, color: tile.fg),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.2),
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.2),
+                      if (message != null) ...[
+                        const SizedBox(height: 8),
+                        Text(message!, textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant, height: 1.45, fontSize: 14.5)),
+                      ],
+                      if (content != null) ...[const SizedBox(height: 18), content!],
+                    ],
                   ),
                 ),
-                if (message != null) ...[
-                  const SizedBox(height: 8),
-                  Text(message!, textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant, height: 1.45, fontSize: 14.5)),
-                ],
-                if (content != null) ...[const SizedBox(height: 18), content!],
-                if (actions != null) ...[const SizedBox(height: 24), actions!],
-              ],
-            ),
+              ),
+              Padding(padding: EdgeInsets.fromLTRB(24, actions == null ? 0 : 22, 24, 24), child: actions),
+            ],
           ),
         ),
       ),

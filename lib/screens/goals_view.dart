@@ -4,93 +4,28 @@ import 'package:material_ui/material_ui.dart';
 import '../main.dart';
 import '../models/models.dart';
 import '../theme.dart';
+import '../widgets/app_dialog.dart';
 import '../widgets/common.dart';
 
 class GoalsView extends StatelessWidget {
   const GoalsView({super.key});
 
   Future<void> _addGoal(BuildContext context) async {
-    final ctrl = TextEditingController();
-    DateTime? target;
-    String? error;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: const Text('New goal'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: ctrl,
-                autofocus: true,
-                textCapitalization: TextCapitalization.sentences,
-                onChanged: (_) => error == null ? null : setState(() => error = null),
-                decoration: fieldDecoration(ctx, 'Goal', error: error, icon: Icons.flag_outlined, hint: 'e.g. Finish my course'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                icon: const Icon(Icons.event_rounded),
-                label: Text(target == null ? 'Target date (optional)' : DateFormat.yMMMd().format(target!)),
-                onPressed: () async {
-                  final d = await showDatePicker(
-                    context: ctx,
-                    initialDate: DateTime.now().add(const Duration(days: 30)),
-                    firstDate: DateTime.now(),
-                    lastDate: DateTime.now().add(const Duration(days: 365 * 10)),
-                  );
-                  if (d != null) setState(() => target = d);
-                },
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            FilledButton(
-              onPressed: () async {
-                if (ctrl.text.trim().isEmpty) {
-                  setState(() => error = 'Give your goal a name');
-                  return;
-                }
-                Navigator.pop(ctx);
-                final err = await appState.addGoal(ctrl.text.trim(), target);
-                if (err != null) showToast(err, error: true);
-              },
-              child: const Text('Add goal'),
-            ),
-          ],
-        ),
-      ),
-    );
-    ctrl.dispose();
+    final ok = await showAppDialog<bool>(context, builder: (_) => const _NewGoalDialog());
+    if (ok == true) showToast('Goal added');
   }
 
   Future<void> _confirmDelete(BuildContext context, Goal g) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Delete goal?'),
-        content: Text('"${g.title}" will be removed. Its tasks stay in your list.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.rose),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Delete goal?',
+      message: '"${g.title}" will be removed. Its tasks stay in your list.',
+      confirmLabel: 'Delete',
+      icon: Icons.delete_outline_rounded,
+      tone: AppDialogTone.danger,
+      onConfirm: () => appState.deleteGoal(g),
     );
-    if (ok == true) {
-      final err = await appState.deleteGoal(g);
-      if (err != null) showToast(err, error: true);
-    }
+    if (ok == true) showToast('Goal deleted');
   }
 
   @override
@@ -192,6 +127,89 @@ class GoalsView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The "New goal" form: a name plus an optional target date (quick chips or a date picker).
+class _GoalForm {
+  final name = TextEditingController();
+  DateTime? target;
+  bool picked = false; // target came from the date picker rather than a quick chip
+  void dispose() => name.dispose();
+}
+
+class _NewGoalDialog extends StatelessWidget {
+  const _NewGoalDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppFormDialog<_GoalForm>(
+      icon: Icons.flag_rounded,
+      title: 'New goal',
+      message: 'Group tasks under a goal and watch your progress grow.',
+      confirmLabel: 'Add goal',
+      create: _GoalForm.new,
+      dispose: (f) => f.dispose(),
+      validate: (f) => f.name.text.trim().isEmpty ? 'Give your goal a name' : null,
+      builder: (context, f, scope) {
+        DateTime inMonths(int m) {
+          final n = DateTime.now();
+          return DateTime(n.year, n.month + m, n.day);
+        }
+
+        bool sameDay(DateTime? a, DateTime b) => a != null && a.year == b.year && a.month == b.month && a.day == b.day;
+        void pick(DateTime? d, {bool custom = false}) {
+          f.target = d;
+          f.picked = custom;
+          scope.rebuild();
+        }
+
+        Widget chip(String label, bool selected, VoidCallback onTap, {IconData? icon}) => ChoiceChip(
+              label: Text(label),
+              avatar: icon == null ? null : Icon(icon, size: 16),
+              selected: selected,
+              showCheckmark: false,
+              onSelected: scope.busy ? null : (_) => onTap(),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            );
+
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          TextField(
+            controller: f.name,
+            autofocus: true,
+            enabled: !scope.busy,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            onChanged: (_) => scope.rebuild(),
+            onSubmitted: (_) => scope.submit(),
+            decoration: fieldDecoration(context, 'Goal', icon: Icons.flag_outlined, hint: 'e.g. Finish my course'),
+          ),
+          const SizedBox(height: 16),
+          Text('Target date', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            chip('None', f.target == null, () => pick(null)),
+            chip('In 1 month', !f.picked && sameDay(f.target, inMonths(1)), () => pick(inMonths(1))),
+            chip('In 3 months', !f.picked && sameDay(f.target, inMonths(3)), () => pick(inMonths(3))),
+            chip(
+              f.picked && f.target != null ? DateFormat.yMMMd().format(f.target!) : 'Pick date…',
+              f.picked && f.target != null,
+              () async {
+                final d = await showDatePicker(
+                  context: context,
+                  initialDate: f.target ?? inMonths(1),
+                  firstDate: DateTime.now(),
+                  lastDate: DateTime.now().add(const Duration(days: 365 * 10)),
+                );
+                if (d != null && context.mounted) pick(d, custom: true);
+              },
+              icon: Icons.event_rounded,
+            ),
+          ]),
+        ]);
+      },
+      onSubmit: (f) => appState.addGoal(f.name.text.trim(), f.target),
     );
   }
 }
