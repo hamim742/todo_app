@@ -15,7 +15,7 @@ Future<void> settle(WidgetTester t, [int ms = 1500]) async {
 
 /// Boots the real app against a fake server and opens the Goals tab.
 Future<void> openGoals(WidgetTester tester, FakeServer server, Future<void> Function() body) async {
-  tester.view.physicalSize = const Size(412, 915);
+  tester.view.physicalSize = const Size(412, 1800); // tall, so the lazy list builds every card
   tester.view.devicePixelRatio = 1;
   addTearDown(() {
     appState.stopTicker();

@@ -37,6 +37,12 @@ class GoalsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The home screen builds this as a `const` widget, so it must listen to the app state itself
+    // (otherwise adding / editing / deleting a goal would not show until something else rebuilt it).
+    return ListenableBuilder(listenable: appState, builder: (context, _) => _content(context));
+  }
+
+  Widget _content(BuildContext context) {
     final goals = appState.goals;
     final b = Theme.of(context).brightness;
     final now = DateTime.now();
