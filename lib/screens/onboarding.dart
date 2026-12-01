@@ -204,7 +204,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ),
           child: SafeArea(
             child: Center(
-              child: SingleChildScrollView(
+              child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
@@ -222,22 +222,35 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           const SizedBox(height: 14),
                           _progress(scheme),
                           const SizedBox(height: 18),
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 300),
-                            switchInCurve: Curves.easeOutCubic,
-                            transitionBuilder: (child, anim) => FadeTransition(
-                              opacity: anim,
-                              child: SlideTransition(
-                                position: Tween<Offset>(
-                                  begin: Offset(_forward ? 0.08 : -0.08, 0),
-                                  end: Offset.zero,
-                                ).animate(anim),
-                                child: child,
+                          // only the step's content scrolls; the buttons below stay in reach
+                          Flexible(
+                            child: SingleChildScrollView(
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 300),
+                                switchInCurve: Curves.easeOutCubic,
+                                layoutBuilder: (current, previous) => Stack(
+                                  alignment: Alignment.topCenter,
+                                  children: [...previous, ?current],
+                                ),
+                                transitionBuilder: (child, anim) =>
+                                    FadeTransition(
+                                      opacity: anim,
+                                      child: SlideTransition(
+                                        position: Tween<Offset>(
+                                          begin: Offset(
+                                            _forward ? 0.08 : -0.08,
+                                            0,
+                                          ),
+                                          end: Offset.zero,
+                                        ).animate(anim),
+                                        child: child,
+                                      ),
+                                    ),
+                                child: KeyedSubtree(
+                                  key: ValueKey('ob-step-$_step'),
+                                  child: _body(scheme),
+                                ),
                               ),
-                            ),
-                            child: KeyedSubtree(
-                              key: ValueKey('ob-step-$_step'),
-                              child: _body(scheme),
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -267,11 +280,15 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         child: Icon(Icons.alarm_on_rounded, size: 20, color: scheme.onPrimary),
       ),
       const SizedBox(width: 10),
-      Text(
-        tr('Ghonta', 'ঘণ্টা'),
-        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+      Expanded(
+        child: Text(
+          tr('Ghonta', 'ঘণ্টা'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        ),
       ),
-      const Spacer(),
+      const SizedBox(width: 8),
       Text(
         tr('Step ${_step + 1} of $_total', 'ধাপ ${n(_step + 1)}/${n(_total)}'),
         key: const ValueKey('ob-step-label'),

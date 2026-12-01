@@ -42,7 +42,10 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    appState.dismissAlarmNudge(); // they found the screen: the Today card is no longer needed
+    // they found the screen: the Today card is no longer needed (after this frame: it notifies listeners)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      appState.dismissAlarmNudge();
+    });
     _init();
   }
 

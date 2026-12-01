@@ -54,7 +54,7 @@ class FakeAlarmBackend implements AlarmTestBackend {
     return _clock?.call().add(after) ?? DateTime.now().add(after);
   }
 
-  DateTime Function()? _clock;
+  final DateTime Function()? _clock;
   FakeAlarmBackend([this._clock]);
 
   @override

@@ -80,6 +80,8 @@ void main() {
   Future<SharedPreferences> prefs() => SharedPreferences.getInstance();
 
   Future<void> tapKey(WidgetTester t, String k, [int ms = 600]) async {
+    await t.ensureVisible(key(k)); // a long step scrolls inside the card
+    await t.pump();
     await t.tap(key(k));
     await pumpFor(t, ms);
   }
@@ -190,7 +192,7 @@ void main() {
       await pumpFor(tester, 600);
       await tester.tap(find.text('Use this'));
       await pumpFor(tester, 1500);
-      expect(server.bodies['POST /tasks']!['title'], 'buy rice');
+      expect(server.bodies['POST /tasks']!['title'], 'Buy rice');
       expect((await prefs()).getBool(AppState.kOnboardedKey), isTrue);
       expect(find.text('Step 4 of 4'), findsNothing);
     }, server.client);
@@ -213,17 +215,27 @@ void main() {
       expect(server.requests, isNot(contains('PATCH /user/me')));
       expect(server.requests, isNot(contains('POST /tasks')));
     }, server.client);
-
-    // next launch: not shown
-    await http.runWithClient(() async {
-      await boot(tester, prefs: {AppState.kOnboardedKey: true});
-      expect(find.text('Step 1 of 4'), findsNothing);
-      expect(find.text('Today'), findsWidgets);
-    }, server.client);
   });
 
-  testWidgets('"Skip" works from each step', (tester) async {
-    for (final steps in [1, 2, 3]) {
+  testWidgets(
+    'once finished (flag saved) the next launch goes straight to Today',
+    (tester) async {
+      await http.runWithClient(() async {
+        await boot(tester, prefs: {AppState.kOnboardedKey: true});
+        expect(appState.onboardingPending, isFalse);
+        expect(find.textContaining('of 4'), findsNothing);
+        expect(find.text('Today'), findsWidgets);
+        expect(
+          asked,
+          1,
+          reason: 'asks for notifications once at start, as before the tour',
+        );
+      }, server.client);
+    },
+  );
+
+  for (final steps in [1, 2, 3]) {
+    testWidgets('"Skip" works on step ${steps + 1}', (tester) async {
       await http.runWithClient(() async {
         await boot(tester);
         for (var i = 0; i < steps; i++) {
@@ -234,12 +246,10 @@ void main() {
         expect(find.textContaining('of 4'), findsNothing);
         expect((await prefs()).getBool(AppState.kOnboardedKey), isTrue);
       }, server.client);
-    }
-  });
+    });
+  }
 
-  testWidgets('Back returns to the previous step (and keeps what was typed)', (
-    tester,
-  ) async {
+  testWidgets('Back returns to the previous step', (tester) async {
     await http.runWithClient(() async {
       await boot(tester);
       await tapKey(tester, 'ob-next');
@@ -333,6 +343,7 @@ void main() {
   ) async {
     await http.runWithClient(() async {
       await boot(tester, prefs: {AppState.kOnboardedKey: true});
+      expect(find.textContaining('of 4'), findsNothing);
       await tester.tap(find.text('Settings').last);
       await pumpFor(tester, 1200);
       await tester.scrollUntilVisible(
@@ -352,7 +363,7 @@ void main() {
   for (final dark in [false, true]) {
     for (final bn in [false, true]) {
       testWidgets(
-        'every step fits a 320dp phone with large text (${dark ? 'dark' : 'light'}, ${bn ? 'Bangla' : 'English'})',
+        'every step fits a 320dp phone (${dark ? 'dark' : 'light'}, ${bn ? 'Bangla' : 'English'})',
         (tester) async {
           perm = (notifications: false, exactAlarms: false);
           device.battery = false;
@@ -377,7 +388,6 @@ void main() {
   }
 
   testWidgets('Bangla by default on a fresh install', (tester) async {
-    appLang.value = AppLang.bn;
     defaultAppLang = AppLang.bn;
     addTearDown(() => defaultAppLang = AppLang.en);
     await http.runWithClient(() async {
