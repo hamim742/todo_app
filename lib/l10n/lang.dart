@@ -26,7 +26,8 @@ String tr(String en, String bn) => isBn ? bn : en;
 const _bnDigits = '০১২৩৪৫৬৭৮৯';
 
 /// Replaces ASCII digits with Bangla digits (always, regardless of language).
-String bnDigits(String s) => s.replaceAllMapped(RegExp(r'[0-9]'), (m) => _bnDigits[int.parse(m[0]!)]);
+String bnDigits(String s) =>
+    s.replaceAllMapped(RegExp(r'[0-9]'), (m) => _bnDigits[int.parse(m[0]!)]);
 
 /// A number (or anything containing digits) in the current language's digits.
 String n(Object value) => isBn ? bnDigits('$value') : '$value';
@@ -39,7 +40,8 @@ String plural(int count, String one, String many) => count == 1 ? one : many;
 
 Locale get appLocale => Locale(appLang.value.name);
 
-AppLang parseAppLang(String? s) => s == 'en' ? AppLang.en : (s == 'bn' ? AppLang.bn : defaultAppLang);
+AppLang parseAppLang(String? s) =>
+    s == 'en' ? AppLang.en : (s == 'bn' ? AppLang.bn : defaultAppLang);
 
 /// Re-renders everything under [root] after a language switch while KEEPING all state (open tab, scroll
 /// position, half-typed forms). Const widgets that call [tr] would otherwise keep the old language.

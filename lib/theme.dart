@@ -48,7 +48,8 @@ class AppColors {
 
   /// Soft pill colours for positive states ("On time", "Done", "Synced", "Allowed", "Achieved"):
   /// an AQUA tint with blue text on light, a navy fill with aqua text on dark.
-  static (Color bg, Color fg) softPill(Brightness b) => b == Brightness.dark ? (navy, aqua) : (aquaSoft, blue);
+  static (Color bg, Color fg) softPill(Brightness b) =>
+      b == Brightness.dark ? (navy, aqua) : (aquaSoft, blue);
 
   /// Progress rings / bars: BLUE → SKY.
   static const progressGradient = LinearGradient(colors: [blue, sky]);
@@ -60,27 +61,30 @@ class AppColors {
   static Color tomorrow(Brightness b) => b == Brightness.dark ? aqua : skyDeep;
 
   /// Text/icon colour that reads well on top of [fill] (navy on light fills, white on dark ones).
-  static Color onAccent(Color fill) => fill.computeLuminance() > 0.45 ? navy : Colors.white;
+  static Color onAccent(Color fill) =>
+      fill.computeLuminance() > 0.45 ? navy : Colors.white;
 
   /// Solid fill for small "Tomorrow" badges.
-  static Color tomorrowFill(Brightness b) => b == Brightness.dark ? sky : skyDeep;
+  static Color tomorrowFill(Brightness b) =>
+      b == Brightness.dark ? sky : skyDeep;
 
   /// Text-safe "later days" colour.
-  static Color later(Brightness b) => b == Brightness.dark ? const Color(0xFF9FB3C8) : lightTextSecondary;
+  static Color later(Brightness b) =>
+      b == Brightness.dark ? const Color(0xFF9FB3C8) : lightTextSecondary;
 }
 
 Color sectionColor(DaySection s, Brightness b) => switch (s) {
-      DaySection.overdue => AppColors.rose,
-      DaySection.today => AppColors.today(b),
-      DaySection.tomorrow => AppColors.tomorrow(b),
-      DaySection.later => AppColors.later(b),
-    };
+  DaySection.overdue => AppColors.rose,
+  DaySection.today => AppColors.today(b),
+  DaySection.tomorrow => AppColors.tomorrow(b),
+  DaySection.later => AppColors.later(b),
+};
 
 Color priorityColor(String p) => switch (p) {
-      'high' => AppColors.rose,
-      'low' => AppColors.sky,
-      _ => AppColors.amber,
-    };
+  'high' => AppColors.rose,
+  'low' => AppColors.sky,
+  _ => AppColors.amber,
+};
 
 const ColorScheme lightScheme = ColorScheme(
   brightness: Brightness.light,
@@ -160,7 +164,9 @@ const ColorScheme darkScheme = ColorScheme(
 
 ThemeData buildTheme(Brightness brightness) {
   final scheme = brightness == Brightness.dark ? darkScheme : lightScheme;
-  final shape16 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+  final shape16 = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(16),
+  );
   return ThemeData(
     fontFamily: 'HindSiliguri',
     useMaterial3: true,
@@ -172,7 +178,12 @@ ThemeData buildTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: scheme.onSurface),
+      titleTextStyle: TextStyle(
+        fontSize: 24,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.4,
+        color: scheme.onSurface,
+      ),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -187,13 +198,21 @@ ThemeData buildTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       indicatorColor: scheme.primaryContainer,
       iconTheme: WidgetStateProperty.resolveWith(
-        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? scheme.primary : scheme.onSurfaceVariant),
+        (s) => IconThemeData(
+          color: s.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.onSurfaceVariant,
+        ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
           fontSize: 11,
-          fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-          color: s.contains(WidgetState.selected) ? scheme.primary : scheme.onSurfaceVariant,
+          fontWeight: s.contains(WidgetState.selected)
+              ? FontWeight.w700
+              : FontWeight.w500,
+          color: s.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.onSurfaceVariant,
         ),
       ),
     ),
@@ -203,27 +222,47 @@ ThemeData buildTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(backgroundColor: scheme.primary, foregroundColor: scheme.onPrimary, shape: shape16),
+      style: FilledButton.styleFrom(
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        shape: shape16,
+      ),
     ),
-    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: scheme.primary)),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: scheme.primary),
+    ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(foregroundColor: scheme.primary, side: BorderSide(color: scheme.outlineVariant), shape: shape16),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: scheme.primary,
+        side: BorderSide(color: scheme.outlineVariant),
+        shape: shape16,
+      ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: scheme.surfaceContainerLow,
       selectedColor: scheme.primaryContainer,
       side: BorderSide(color: scheme.outlineVariant),
-      labelStyle: TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w600),
-      secondaryLabelStyle: TextStyle(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700),
+      labelStyle: TextStyle(
+        color: scheme.onSurface,
+        fontWeight: FontWeight.w600,
+      ),
+      secondaryLabelStyle: TextStyle(
+        color: scheme.onPrimaryContainer,
+        fontWeight: FontWeight.w700,
+      ),
       checkmarkColor: scheme.primary,
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? scheme.primaryContainer : Colors.transparent,
+          (s) => s.contains(WidgetState.selected)
+              ? scheme.primaryContainer
+              : Colors.transparent,
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+          (s) => s.contains(WidgetState.selected)
+              ? scheme.onPrimaryContainer
+              : scheme.onSurfaceVariant,
         ),
         side: WidgetStatePropertyAll(BorderSide(color: scheme.outlineVariant)),
       ),
@@ -236,8 +275,17 @@ ThemeData buildTheme(Brightness brightness) {
         borderRadius: BorderRadius.circular(28),
         side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
-      titleTextStyle: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: scheme.onSurface),
-      contentTextStyle: TextStyle(fontSize: 14.5, height: 1.45, color: scheme.onSurfaceVariant),
+      titleTextStyle: TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.2,
+        color: scheme.onSurface,
+      ),
+      contentTextStyle: TextStyle(
+        fontSize: 14.5,
+        height: 1.45,
+        color: scheme.onSurfaceVariant,
+      ),
     ),
     datePickerTheme: DatePickerThemeData(
       backgroundColor: scheme.surfaceContainerLow,
@@ -249,32 +297,75 @@ ThemeData buildTheme(Brightness brightness) {
         (s) => s.contains(WidgetState.selected)
             ? scheme.onPrimary
             : s.contains(WidgetState.disabled)
-                ? scheme.onSurface.withValues(alpha: 0.38)
-                : scheme.onSurface,
+            ? scheme.onSurface.withValues(alpha: 0.38)
+            : scheme.onSurface,
       ),
-      dayBackgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primary : null),
+      dayBackgroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? scheme.primary : null,
+      ),
       todayForegroundColor: WidgetStatePropertyAll(scheme.primary),
       todayBorder: BorderSide(color: scheme.primary),
-      yearForegroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurface),
-      yearBackgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primary : null),
-      cancelButtonStyle: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
-      confirmButtonStyle: TextButton.styleFrom(foregroundColor: scheme.primary, textStyle: const TextStyle(fontWeight: FontWeight.w800)),
+      yearForegroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? scheme.onPrimary
+            : scheme.onSurface,
+      ),
+      yearBackgroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? scheme.primary : null,
+      ),
+      cancelButtonStyle: TextButton.styleFrom(
+        foregroundColor: scheme.onSurfaceVariant,
+      ),
+      confirmButtonStyle: TextButton.styleFrom(
+        foregroundColor: scheme.primary,
+        textStyle: const TextStyle(fontWeight: FontWeight.w800),
+      ),
     ),
     timePickerTheme: TimePickerThemeData(
       backgroundColor: scheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      hourMinuteShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      hourMinuteColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primaryContainer : scheme.surfaceContainerHighest),
-      hourMinuteTextColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.onPrimaryContainer : scheme.onSurface),
-      dayPeriodShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: scheme.outlineVariant)),
-      dayPeriodColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primaryContainer : Colors.transparent),
-      dayPeriodTextColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.onPrimaryContainer : scheme.onSurfaceVariant),
+      hourMinuteShape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      hourMinuteColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? scheme.primaryContainer
+            : scheme.surfaceContainerHighest,
+      ),
+      hourMinuteTextColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? scheme.onPrimaryContainer
+            : scheme.onSurface,
+      ),
+      dayPeriodShape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      dayPeriodColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? scheme.primaryContainer
+            : Colors.transparent,
+      ),
+      dayPeriodTextColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? scheme.onPrimaryContainer
+            : scheme.onSurfaceVariant,
+      ),
       dialBackgroundColor: scheme.surfaceContainerHighest,
       dialHandColor: scheme.primary,
-      dialTextColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurface),
+      dialTextColor: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? scheme.onPrimary
+            : scheme.onSurface,
+      ),
       entryModeIconColor: scheme.primary,
-      cancelButtonStyle: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
-      confirmButtonStyle: TextButton.styleFrom(foregroundColor: scheme.primary, textStyle: const TextStyle(fontWeight: FontWeight.w800)),
+      cancelButtonStyle: TextButton.styleFrom(
+        foregroundColor: scheme.onSurfaceVariant,
+      ),
+      confirmButtonStyle: TextButton.styleFrom(
+        foregroundColor: scheme.primary,
+        textStyle: const TextStyle(fontWeight: FontWeight.w800),
+      ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: scheme.surfaceContainerLow,
@@ -284,7 +375,9 @@ ThemeData buildTheme(Brightness brightness) {
       dragHandleColor: scheme.outlineVariant,
       dragHandleSize: const Size(40, 4),
       clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       modalBarrierColor: Colors.black.withValues(alpha: 0.5),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
@@ -293,16 +386,32 @@ ThemeData buildTheme(Brightness brightness) {
       circularTrackColor: Colors.transparent,
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.outline),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primary : scheme.surfaceContainerHighest),
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? scheme.onPrimary
+            : scheme.outline,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? scheme.primary
+            : scheme.surfaceContainerHighest,
+      ),
     ),
   );
 }
 
-InputDecoration fieldDecoration(BuildContext context, String label, {String? error, IconData? icon, String? hint}) {
+InputDecoration fieldDecoration(
+  BuildContext context,
+  String label, {
+  String? error,
+  IconData? icon,
+  String? hint,
+}) {
   final scheme = Theme.of(context).colorScheme;
-  OutlineInputBorder border(Color c, [double w = 1]) =>
-      OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: c, width: w));
+  OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(16),
+    borderSide: BorderSide(color: c, width: w),
+  );
   return InputDecoration(
     labelText: label,
     hintText: hint,

@@ -11,17 +11,24 @@ import '../services/api_client.dart';
 import '../services/firebase_google.dart';
 import '../models/planning.dart';
 import '../services/notification_service.dart';
+import '../services/offline_store.dart';
 import '../services/planning.dart';
 import '../l10n/lang.dart';
 import '../services/snooze.dart';
 import '../utils/dates.dart';
+import '../utils/repeat.dart';
 import '../utils/sign_in_method.dart';
 
 enum StartStatus { starting, ready, failed }
 
 /// Result of a sign-in / sign-up attempt.
 class AuthOutcome {
-  const AuthOutcome({this.error, this.merged = 0, this.cancelled = false, this.needsSetup = false});
+  const AuthOutcome({
+    this.error,
+    this.merged = 0,
+    this.cancelled = false,
+    this.needsSetup = false,
+  });
   final String? error;
   final int merged; // tasks moved from this device's guest into the account
   final bool cancelled; // user closed the Google picker
@@ -44,6 +51,55 @@ class AppState extends ChangeNotifier {
   List<Task> tasks = [];
   List<Goal> goals = [];
 
+  // ------------------------------------------------------------------ offline-first state
+  // Design: `tasks` / `goals` are what the UI shows and are cached on the phone per account. Every change is applied
+  // here at once and queued as an operation in the outbox (also persisted). The outbox is sent to the server in
+  // order whenever we can; when it is empty the server's lists replace the cache. Local changes win until sent.
+  List<OutboxOp> _outbox = [];
+
+  /// The account whose data is in memory (cache + outbox are stored under this id).
+  String? _cacheOwner;
+
+  /// Bumped when the in-memory account changes, so a request that was in flight for the old one is ignored.
+  int _epoch = 0;
+
+  /// Bumped by every local change; a server snapshot fetched before a change must not overwrite it.
+  int _mutations = 0;
+
+  /// The last attempt to reach the server failed because there is no connection.
+  bool offline = false;
+
+  /// The outbox is being sent right now.
+  bool syncing = false;
+
+  /// Changes made on this phone that the server hasn't confirmed yet.
+  int get pendingChanges => _outbox.length;
+
+  /// A gentle message when the server refused a queued change (shown once by the home screen).
+  final ValueNotifier<String?> syncNotice = ValueNotifier(null);
+
+  /// How long a button waits for the server before it returns and lets the sync finish in the background.
+  static const syncWait = Duration(seconds: 4);
+
+  Future<void>? _flushing;
+  bool _flushAgain = false;
+  bool _wantPull = false;
+  DateTime? _nextRetryAt;
+  int _retryStep = 0;
+  final Map<String, String> _rejected =
+      {}; // op key -> message of the server's refusal
+  final Map<String, String> _aliases =
+      {}; // local id -> server id, for UI objects that still hold the old one
+
+  OfflineStore? _storeInstance;
+  OfflineStore? get _store {
+    final p = _p;
+    if (p == null) return null;
+    if (_storeInstance?.prefs != p) _storeInstance = OfflineStore(p);
+    return _storeInstance;
+  }
+  String? get _uid => (user?.id.isNotEmpty ?? false) ? user!.id : null;
+
   // ------------------------------------------------------------------ session & settings
   SessionUser? user;
   bool get isGuest => user == null || user!.isGuest;
@@ -53,6 +109,7 @@ class AppState extends ChangeNotifier {
 
   /// Language the microphone listens for: 'bn' or 'en' (null = follow the phone's language).
   String? _voiceLanguage;
+
   /// New installs speak the UI language; an explicit choice in Settings wins.
   String get voiceLanguage => _voiceLanguage ?? appLang.value.name;
 
@@ -84,7 +141,10 @@ class AppState extends ChangeNotifier {
     final turnedOn = next.enabled && !planning.enabled;
     _planning = next;
     notifyListeners();
-    await (_p ??= await SharedPreferences.getInstance()).setString(kPlanningKey, jsonEncode(next.toJson()));
+    await (_p ??= await SharedPreferences.getInstance()).setString(
+      kPlanningKey,
+      jsonEncode(next.toJson()),
+    );
     _scheduleSync(); // (re)schedule the nudges
     if (turnedOn) unawaited(NotificationService.instance.requestPermissions());
     return _pushPlanning();
@@ -116,7 +176,10 @@ class AppState extends ChangeNotifier {
       final fromServer = PlanningSettings.fromJson(raw);
       if (fromServer != _planning) {
         _planning = fromServer;
-        unawaited(_p?.setString(kPlanningKey, jsonEncode(fromServer.toJson())) ?? Future<bool>.value(false));
+        unawaited(
+          _p?.setString(kPlanningKey, jsonEncode(fromServer.toJson())) ??
+              Future<bool>.value(false),
+        );
         notifyListeners();
         _scheduleSync();
       }
@@ -153,16 +216,22 @@ class AppState extends ChangeNotifier {
   // ------------------------------------------------------------------ views
   List<Task> _on(int offset) {
     final now = DateTime.now();
-    return tasks.where((t) => dayDiff(t.dueAt, now) == offset).toList()..sort((a, b) => a.dueAt.compareTo(b.dueAt));
+    return tasks.where((t) => dayDiff(t.dueAt, now) == offset).toList()
+      ..sort((a, b) => a.dueAt.compareTo(b.dueAt));
   }
 
   List<Task> get today => _on(0);
   List<Task> get tomorrow => _on(1);
   List<Task> get upcoming =>
-      tasks.where((t) => !t.completed && !t.isMissed).toList()..sort((a, b) => a.dueAt.compareTo(b.dueAt));
-  List<Task> get missed => tasks.where((t) => t.isMissed).toList()..sort((a, b) => b.dueAt.compareTo(a.dueAt));
+      tasks.where((t) => !t.completed && !t.isMissed).toList()
+        ..sort((a, b) => a.dueAt.compareTo(b.dueAt));
+  List<Task> get missed =>
+      tasks.where((t) => t.isMissed).toList()
+        ..sort((a, b) => b.dueAt.compareTo(a.dueAt));
   List<Task> get completed => tasks.where((t) => t.completed).toList()
-    ..sort((a, b) => (b.completedAt ?? b.dueAt).compareTo(a.completedAt ?? a.dueAt));
+    ..sort(
+      (a, b) => (b.completedAt ?? b.dueAt).compareTo(a.completedAt ?? a.dueAt),
+    );
 
   // ------------------------------------------------------------------ start / auth
   /// Reads persisted settings; call before runApp so the first frame already has the right theme.
@@ -170,12 +239,17 @@ class AppState extends ChangeNotifier {
     _p ??= await SharedPreferences.getInstance();
     themeMode.value = parseThemeMode(_p!.getString('themeMode'));
     appLang.value = parseAppLang(_p!.getString(kUiLangKey));
-    hijriAdjust = (_p!.getInt(kHijriAdjustKey) ?? defaultHijriAdjust).clamp(-2, 2);
+    hijriAdjust = (_p!.getInt(kHijriAdjustKey) ?? defaultHijriAdjust).clamp(
+      -2,
+      2,
+    );
     defaultRemind = _p!.getInt('defaultRemind') ?? 0;
     final vl = _p!.getString('voiceLanguage');
     _voiceLanguage = (vl == 'bn' || vl == 'en') ? vl : null;
     final sn = _p!.getInt(kSnoozeMinutesKey);
-    snoozeMinutes = snoozeLengthOptions.contains(sn) ? sn! : defaultSnoozeMinutes;
+    snoozeMinutes = snoozeLengthOptions.contains(sn)
+        ? sn!
+        : defaultSnoozeMinutes;
     final pl = _p!.getString(kPlanningKey);
     if (pl != null) {
       try {
@@ -186,12 +260,17 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  static ThemeMode parseThemeMode(String? s) =>
-      ThemeMode.values.firstWhere((m) => m.name == s, orElse: () => ThemeMode.system);
+  static ThemeMode parseThemeMode(String? s) => ThemeMode.values.firstWhere(
+    (m) => m.name == s,
+    orElse: () => ThemeMode.system,
+  );
 
   Future<void> setThemeMode(ThemeMode m) async {
     themeMode.value = m;
-    await (_p ??= await SharedPreferences.getInstance()).setString('themeMode', m.name);
+    await (_p ??= await SharedPreferences.getInstance()).setString(
+      'themeMode',
+      m.name,
+    );
   }
 
   static const kUiLangKey = kUiLangPrefKey;
@@ -201,34 +280,49 @@ class AppState extends ChangeNotifier {
   Future<void> setUiLanguage(AppLang lang) async {
     appLang.value = lang;
     notifyListeners();
-    await (_p ??= await SharedPreferences.getInstance()).setString(kUiLangKey, lang.name);
+    await (_p ??= await SharedPreferences.getInstance()).setString(
+      kUiLangKey,
+      lang.name,
+    );
     _scheduleSync();
   }
 
   Future<void> setHijriAdjust(int days) async {
     hijriAdjust = days.clamp(-2, 2);
     notifyListeners();
-    await (_p ??= await SharedPreferences.getInstance()).setInt(kHijriAdjustKey, hijriAdjust);
+    await (_p ??= await SharedPreferences.getInstance()).setInt(
+      kHijriAdjustKey,
+      hijriAdjust,
+    );
   }
 
   Future<void> setDefaultRemind(int minutes) async {
     defaultRemind = minutes;
     notifyListeners();
-    await (_p ??= await SharedPreferences.getInstance()).setInt('defaultRemind', minutes);
+    await (_p ??= await SharedPreferences.getInstance()).setInt(
+      'defaultRemind',
+      minutes,
+    );
   }
 
   Future<void> setVoiceLanguage(String lang) async {
     if (lang != 'bn' && lang != 'en') return;
     _voiceLanguage = lang;
     notifyListeners();
-    await (_p ??= await SharedPreferences.getInstance()).setString('voiceLanguage', lang);
+    await (_p ??= await SharedPreferences.getInstance()).setString(
+      'voiceLanguage',
+      lang,
+    );
   }
 
   Future<void> setSnoozeMinutes(int minutes) async {
     if (!snoozeLengthOptions.contains(minutes)) return;
     snoozeMinutes = minutes;
     notifyListeners();
-    await (_p ??= await SharedPreferences.getInstance()).setInt(kSnoozeMinutesKey, minutes);
+    await (_p ??= await SharedPreferences.getInstance()).setInt(
+      kSnoozeMinutesKey,
+      minutes,
+    );
     _scheduleSync(); // alarm buttons are labelled with this length
   }
 
@@ -247,7 +341,9 @@ class AppState extends ChangeNotifier {
     final savedUser = _p!.getString('user');
     if (savedUser != null) {
       try {
-        user = SessionUser.fromJson(jsonDecode(savedUser) as Map<String, dynamic>);
+        user = SessionUser.fromJson(
+          jsonDecode(savedUser) as Map<String, dynamic>,
+        );
       } catch (_) {
         user = null;
       }
@@ -264,14 +360,22 @@ class AppState extends ChangeNotifier {
       }
     }
 
+    _attachCache(); // show what this phone has saved right away, even with no connection
+    if (firstLoadDone) _scheduleSync(); // alarms ring from the cache
+
     status = StartStatus.ready;
     _ticker ??= Timer.periodic(const Duration(seconds: 20), (_) => _tick());
     notifyListeners();
     // installs from before accounts / before the server sent `provider`: learn who we are and how we sign in
-    if (api.token != null && (user == null || !user!.providerKnown)) unawaited(_loadMe());
+    if (api.token != null && (user == null || !user!.providerKnown)) {
+      unawaited(_loadMe());
+    }
     // a planning reminder set elsewhere (web / another phone) reaches this phone shortly after start
     _planningTimer?.cancel();
-    _planningTimer = Timer(const Duration(seconds: 2), () => unawaited(refreshPlanning()));
+    _planningTimer = Timer(
+      const Duration(seconds: 2),
+      () => unawaited(refreshPlanning()),
+    );
     await refresh();
     _askNotificationPermissionOnce();
   }
@@ -282,8 +386,11 @@ class AppState extends ChangeNotifier {
     try {
       final raw = await api.get('/user/me') as Map<String, dynamic>;
       final me = SessionUser.fromJson(raw);
-      if (api.token != tokenAtStart) return; // signed out / switched account while waiting
+      if (api.token != tokenAtStart) {
+        return; // signed out / switched account while waiting
+      }
       user = me;
+      _attachCache();
       _applyServerPlanning(raw);
       await _p?.setString('user', jsonEncode(me.toJson()));
       notifyListeners();
@@ -305,6 +412,20 @@ class AppState extends ChangeNotifier {
     user = null;
     tasks = [];
     goals = [];
+    _outbox = [];
+    _cacheOwner = null;
+    _epoch++;
+    _mutations = 0;
+    offline = false;
+    syncing = false;
+    syncNotice.value = null;
+    _flushing = null;
+    _flushAgain = false;
+    _wantPull = false;
+    _nextRetryAt = null;
+    _retryStep = 0;
+    _rejected.clear();
+    _aliases.clear();
     busyIds.clear();
     status = StartStatus.starting;
     startError = null;
@@ -336,11 +457,16 @@ class AppState extends ChangeNotifier {
   }
 
   Future<bool>? _guestInFlight;
-  Future<bool> _guestLogin() => _guestInFlight ??= _doGuestLogin().whenComplete(() => _guestInFlight = null);
+  Future<bool> _guestLogin() => _guestInFlight ??= _doGuestLogin().whenComplete(
+    () => _guestInFlight = null,
+  );
 
   static String _randomHex(int bytes) {
     final r = Random.secure();
-    return List.generate(bytes, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    return List.generate(
+      bytes,
+      (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
   }
 
   Future<bool> _doGuestLogin() async {
@@ -353,8 +479,11 @@ class AppState extends ChangeNotifier {
       await p.setString('deviceId', id);
       await p.setString('deviceSecret', secret);
     }
-    final data = await api.post('/auth/guest', body: {'deviceId': id, 'secret': secret}, retryOn401: false)
-        as Map<String, dynamic>;
+    final data = await api.post(
+      '/auth/guest',
+      body: {'deviceId': id, 'secret': secret},
+      retryOn401: false,
+    ) as Map<String, dynamic>;
     signInMethod = null;
     await p.remove(kSignInMethodKey);
     api.token = data['accessToken'] as String;
@@ -363,6 +492,7 @@ class AppState extends ChangeNotifier {
     if (u is Map<String, dynamic>) {
       user = SessionUser.fromJson(u);
       await p.setString('user', jsonEncode(user!.toJson()));
+      _attachCache();
       _applyServerPlanning(u);
     }
     return true;
@@ -397,8 +527,10 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Forgets the current identity and everything cached for it.
-  Future<void> _dropSession() async {
+  /// Forgets the current identity. [forgetCache] also erases this phone's saved copy of the account's tasks (sign-out,
+  /// delete account); a session that merely expired keeps it so unsent changes aren't lost when the user signs back in.
+  Future<void> _dropSession({bool forgetCache = false}) async {
+    final oldOwner = _cacheOwner;
     for (final t in _pendingDeletes.values) {
       t.cancel();
     }
@@ -406,6 +538,15 @@ class AppState extends ChangeNotifier {
     busyIds.clear();
     tasks = [];
     goals = [];
+    _outbox = [];
+    _cacheOwner = null;
+    _epoch++;
+    offline = false;
+    syncing = false;
+    _wantPull = false;
+    _nextRetryAt = null;
+    _retryStep = 0;
+    if (forgetCache && oldOwner != null) await _store?.remove(oldOwner);
     firstLoadDone = false;
     error = null;
     api.token = null;
@@ -421,7 +562,13 @@ class AppState extends ChangeNotifier {
     await NotificationService.instance.cancelAll();
   }
 
-  Future<void> _adopt(Map<String, dynamic> data, {required bool resetData, required String method}) async {
+  Future<void> _adopt(
+    Map<String, dynamic> data, {
+    required bool resetData,
+    required String method,
+  }) async {
+    final oldOwner = _cacheOwner;
+    final oldOutboxEmpty = _outbox.isEmpty;
     if (resetData) {
       for (final t in _pendingDeletes.values) {
         t.cancel();
@@ -430,13 +577,28 @@ class AppState extends ChangeNotifier {
       busyIds.clear();
       tasks = [];
       goals = [];
+      _outbox = [];
+      _cacheOwner = null;
+      _epoch++;
+      offline = false;
+      _wantPull = false;
       firstLoadDone = false;
     }
     api.token = data['accessToken'] as String;
     user = SessionUser.fromJson(data['user'] as Map<String, dynamic>);
+    if (resetData) {
+      _attachCache(); // an account used on this phone before shows its saved tasks at once
+      // The previous (guest) data is on the server now; keep nothing of it unless it still has unsent changes.
+      if (oldOwner != null && oldOwner != _uid && oldOutboxEmpty) {
+        await _store?.remove(oldOwner);
+      }
+    }
     await _p!.setString('token', api.token!);
     await _p!.setString('user', jsonEncode(user!.toJson()));
-    _applyServerPlanning(data['user'], clearFirst: resetData); // a different account brings its own reminder
+    _applyServerPlanning(
+      data['user'],
+      clearFirst: resetData,
+    ); // a different account brings its own reminder
     signInMethod = method;
     await _p!.setString(kSignInMethodKey, method);
     notifyListeners();
@@ -445,10 +607,17 @@ class AppState extends ChangeNotifier {
   }
 
   /// Turns this device's guest into a real account in place — every task and goal stays.
-  Future<AuthOutcome> createAccount({required String name, required String email, required String password}) async {
+  Future<AuthOutcome> createAccount({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
     try {
-      final data = await api.post('/auth/upgrade',
-          body: {'name': name, 'email': email, 'password': password}, retryOn401: false) as Map<String, dynamic>;
+      final data = await api.post(
+        '/auth/upgrade',
+        body: {'name': name, 'email': email, 'password': password},
+        retryOn401: false,
+      ) as Map<String, dynamic>;
       await _adopt(data, resetData: false, method: signInMethodEmail);
       return const AuthOutcome();
     } on ApiException catch (e) {
@@ -456,13 +625,23 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<AuthOutcome> signIn({required String email, required String password, bool bringTasks = false}) async {
+  Future<AuthOutcome> signIn({
+    required String email,
+    required String password,
+    bool bringTasks = false,
+  }) async {
+    if (bringTasks && isGuest) await _flushBeforeLeaving(); // unsent guest changes must reach the server before the merge
     try {
-      final data = await api.post('/auth/login', retryOn401: false, body: {
-        'email': email,
-        'password': password,
-        if (bringTasks && isGuest && api.token != null) 'guestToken': api.token,
-      }) as Map<String, dynamic>;
+      final data = await api.post(
+        '/auth/login',
+        retryOn401: false,
+        body: {
+          'email': email,
+          'password': password,
+          if (bringTasks && isGuest && api.token != null)
+            'guestToken': api.token,
+        },
+      ) as Map<String, dynamic>;
       await _adopt(data, resetData: true, method: signInMethodEmail);
       return AuthOutcome(merged: (data['merged'] as num?)?.toInt() ?? 0);
     } on ApiException catch (e) {
@@ -472,12 +651,17 @@ class AppState extends ChangeNotifier {
 
   /// Google sign-in. From a guest, this device's tasks always come along (the server keeps them).
   Future<AuthOutcome> signInWithGoogle() async {
+    if (isGuest) await _flushBeforeLeaving();
     try {
       final idToken = await googleAuth.fetchIdToken();
-      final data = await api.post('/auth/google', retryOn401: false, body: {
-        'idToken': idToken,
-        if (isGuest && api.token != null) 'guestToken': api.token,
-      }) as Map<String, dynamic>;
+      final data = await api.post(
+        '/auth/google',
+        retryOn401: false,
+        body: {
+          'idToken': idToken,
+          if (isGuest && api.token != null) 'guestToken': api.token,
+        },
+      ) as Map<String, dynamic>;
       await _adopt(data, resetData: true, method: signInMethodGoogle);
       return AuthOutcome(merged: (data['merged'] as num?)?.toInt() ?? 0);
     } on GoogleNotConfigured {
@@ -486,9 +670,17 @@ class AppState extends ChangeNotifier {
       return const AuthOutcome(cancelled: true);
     } on ApiException catch (e) {
       // 503: the backend has no Firebase credentials yet
-      return AuthOutcome(error: e.statusCode == 503 ? tr("Google sign-in isn't available right now. Please use email and password, or try again later.", 'Google সাইন-ইন এখন পাওয়া যাচ্ছে না। ইমেইল ও পাসওয়ার্ড ব্যবহার করুন, অথবা পরে আবার চেষ্টা করুন।') : e.message);
+      return AuthOutcome(
+        error: e.statusCode == 503
+            ? tr(
+                "Google sign-in isn't available right now. Please use email and password, or try again later.",
+                'Google সাইন-ইন এখন পাওয়া যাচ্ছে না। ইমেইল ও পাসওয়ার্ড ব্যবহার করুন, অথবা পরে আবার চেষ্টা করুন।',
+              )
+            : e.message,
+      );
     } finally {
-      await googleAuth.signOut(); // never leave a Firebase client session behind
+      await googleAuth
+          .signOut(); // never leave a Firebase client session behind
     }
   }
 
@@ -500,7 +692,7 @@ class AppState extends ChangeNotifier {
     } on ApiException catch (e) {
       return e.message;
     }
-    await _dropSession();
+    await _dropSession(forgetCache: true);
     await _p?.remove(kLocalSnoozesKey);
     notifyListeners();
     try {
@@ -526,8 +718,19 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Best effort: send unsent changes before this identity is left behind (never waits long).
+  Future<void> _flushBeforeLeaving() async {
+    if (_outbox.isEmpty || api.token == null) return;
+    try {
+      await flushOutbox().timeout(const Duration(seconds: 6));
+    } catch (_) {}
+  }
+
   Future<void> signOut() async {
-    await _dropSession();
+    await _flushBeforeLeaving();
+    await _dropSession(
+      forgetCache: _outbox.isEmpty,
+    ); // keep the saved copy only if changes are still unsent
     notifyListeners();
     try {
       await _guestLogin();
@@ -555,7 +758,10 @@ class AppState extends ChangeNotifier {
 
   Future<String?> changePassword(String oldPassword, String newPassword) async {
     try {
-      final data = await api.post('/auth/change-password', body: {'oldPassword': oldPassword, 'newPassword': newPassword});
+      final data = await api.post(
+        '/auth/change-password',
+        body: {'oldPassword': oldPassword, 'newPassword': newPassword},
+      );
       // The server signs out every other device; keep this one signed in with the fresh token it returns.
       final fresh = data is Map<String, dynamic> ? data['accessToken'] : null;
       if (fresh is String && fresh.isNotEmpty) {
@@ -573,7 +779,11 @@ class AppState extends ChangeNotifier {
   /// way whether or not the address has an account, so success here only means "request accepted".
   Future<String?> forgotPassword(String email) async {
     try {
-      await api.post('/auth/forgot-password', retryOn401: false, body: {'email': email.trim(), 'lang': appLang.value.name});
+      await api.post(
+        '/auth/forgot-password',
+        retryOn401: false,
+        body: {'email': email.trim(), 'lang': appLang.value.name},
+      );
       return null;
     } on ApiException catch (e) {
       return e.message;
@@ -597,13 +807,21 @@ class AppState extends ChangeNotifier {
   /// turned out to be confirmed already — the profile is then refreshed and the reminder disappears).
   Future<String?> sendVerificationEmail() async {
     if (verificationCooldownLeft > Duration.zero) {
-      return tr('Please wait a minute before sending another email.', 'আরেকটি ইমেইল পাঠাতে এক মিনিট অপেক্ষা করুন।');
+      return tr(
+        'Please wait a minute before sending another email.',
+        'আরেকটি ইমেইল পাঠাতে এক মিনিট অপেক্ষা করুন।',
+      );
     }
     try {
-      final data = await api.post('/auth/send-verification', body: {'lang': appLang.value.name});
+      final data = await api.post(
+        '/auth/send-verification',
+        body: {'lang': appLang.value.name},
+      );
       _verificationSentAt = DateTime.now();
       _verificationSentTo = user?.email;
-      if (data is Map && data['sent'] == false) await _loadMe(); // already confirmed (e.g. on the website)
+      if (data is Map && data['sent'] == false) {
+        await _loadMe(); // already confirmed (e.g. on the website)
+      }
       notifyListeners();
       return null;
     } on ApiException catch (e) {
@@ -625,6 +843,63 @@ class AppState extends ChangeNotifier {
     _scheduleSync();
   }
 
+  // ------------------------------------------------------------------ cache
+  /// Loads the saved tasks / goals / unsent changes of the signed-in account (once per account).
+  void _attachCache() {
+    final id = _uid;
+    if (id == null || _cacheOwner == id) return;
+    if (_cacheOwner == null && firstLoadDone) {
+      // data already came from the server before we knew whose it is (older sessions): adopt it
+      _cacheOwner = id;
+      unawaited(_persist());
+      return;
+    }
+    _cacheOwner = id;
+    _outbox = [];
+    final snap = _store?.load(id);
+    if (snap == null) return;
+    try {
+      tasks = [for (final j in snap.tasks) Task.fromJson(j)];
+      goals = [for (final j in snap.goals) Goal.fromJson(j)];
+      _outbox = snap.outbox;
+      firstLoadDone = true;
+    } catch (_) {
+      tasks = [];
+      goals = [];
+      _outbox = [];
+    }
+  }
+
+  Future<void> _persist() async {
+    final id = _cacheOwner, store = _store;
+    if (id == null || store == null) return;
+    // the snapshot is built before the first await, so it reflects the state at this moment
+    await store.save(
+      id,
+      OfflineSnapshot(
+        tasks: [for (final t in tasks) t.toJson()],
+        goals: [for (final g in goals) g.toJson()],
+        outbox: List.of(_outbox),
+      ),
+    );
+  }
+
+  static String _newKey() => _randomHex(8);
+  static String _newLocalId() => '$kLocalIdPrefix${_randomHex(8)}';
+
+  void _recountGoals() {
+    final now = DateTime.now();
+    goals = [for (final g in goals) g.withStatsFrom(tasks, now)];
+  }
+
+  /// Queues [op] (already applied to the lists) and saves everything.
+  void _enqueue(OutboxOp op) {
+    _outbox.add(op);
+    _wantPull = _wantPull || op.refresh;
+    _mutations++;
+    unawaited(_persist());
+  }
+
   // ------------------------------------------------------------------ loading
   Future<void> refresh({bool silent = false}) async {
     if (!silent) {
@@ -633,43 +908,356 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
     try {
-      final res = await Future.wait([api.get('/tasks'), api.get('/goals')]);
-      final fresh = (res[0] as List).map((e) => Task.fromJson(e as Map<String, dynamic>)).toList();
-      // Don't let a stale server snapshot undo optimistic edits or resurrect pending deletes.
-      final local = {for (final t in tasks) t.id: t};
-      tasks = [
-        for (final t in fresh)
-          if (!_pendingDeletes.containsKey(t.id)) (busyIds.contains(t.id) ? (local[t.id] ?? t) : t),
-      ];
-      goals = (res[1] as List).map((e) => Goal.fromJson(e as Map<String, dynamic>)).toList();
-      await _mergeLocalSnoozes();
-      firstLoadDone = true;
+      if (_outbox.isNotEmpty) await flushOutbox(); // our changes go first, so the server snapshot includes them
+      _wantPull = false;
+      if (_outbox.isEmpty) {
+        await _pull();
+      } else {
+        firstLoadDone = true; // still unsent changes (offline): the saved copy is what we show
+      }
       error = null;
-      _scheduleSync();
       if (_planningDirty) unawaited(_pushPlanning());
     } on ApiException catch (e) {
-      if (!silent) error = e.message;
+      if (e.isNetwork) offline = true;
+      // with saved data on screen "offline" is a normal state, not an error
+      if (!silent && !(firstLoadDone && e.isNetwork)) error = e.message;
     }
     loading = false;
     notifyListeners();
   }
 
-  Future<void> _refreshGoals() async {
-    try {
-      final g = await api.get('/goals') as List;
-      goals = g.map((e) => Goal.fromJson(e as Map<String, dynamic>)).toList();
-      notifyListeners();
-    } on ApiException {
-      // non-critical
+  /// Replaces the lists with the server's. Skipped when a local change happened meanwhile or is still unsent.
+  Future<void> _pull() async {
+    final mutations = _mutations, epoch = _epoch;
+    final res = await Future.wait([api.get('/tasks'), api.get('/goals')]);
+    if (epoch != _epoch) return; // signed out / switched account while waiting
+    offline = false;
+    _retryStep = 0;
+    _nextRetryAt = null;
+    if (mutations != _mutations || _outbox.isNotEmpty) {
+      return; // a newer local change wins; the next sync reconciles
     }
+    final fresh = (res[0] as List)
+        .map((e) => Task.fromJson(e as Map<String, dynamic>))
+        .toList();
+    // Don't let a stale server snapshot undo optimistic edits or resurrect pending deletes.
+    final local = {for (final t in tasks) t.id: t};
+    tasks = [
+      for (final t in fresh)
+        if (!_pendingDeletes.containsKey(t.id))
+          (busyIds.contains(t.id) ? (local[t.id] ?? t) : t),
+    ];
+    goals = (res[1] as List)
+        .map((e) => Goal.fromJson(e as Map<String, dynamic>))
+        .toList();
+    await _mergeLocalSnoozes();
+    firstLoadDone = true;
+    _scheduleSync();
+    unawaited(_persist());
+  }
+
+  // ------------------------------------------------------------------ sending the outbox
+  /// Sends every queued change in order. One run at a time; a call during a run makes it go round again.
+  Future<void> flushOutbox() {
+    if (_flushing != null) {
+      _flushAgain = true;
+      return _flushing!;
+    }
+    return _flushing = _flushLoop().whenComplete(() => _flushing = null);
+  }
+
+  Future<void> _flushLoop() async {
+    do {
+      _flushAgain = false;
+      await _flushOnce();
+    } while (_flushAgain && _outbox.isNotEmpty);
+  }
+
+  /// Sends the queue now, ignoring the retry back-off (used on resume and by the Sync row).
+  Future<void> syncNow() async {
+    await _kick();
+  }
+
+  /// Flush, then (if something asked for it) pull the server's lists. [within] caps how long the caller waits.
+  Future<void> _kick({Duration? within}) async {
+    final run = flushOutbox();
+    if (within == null) {
+      await run;
+    } else {
+      final cap = Completer<void>();
+      final timer = Timer(within, () {
+        if (!cap.isCompleted) cap.complete();
+      });
+      try {
+        await Future.any([run, cap.future]);
+      } finally {
+        timer.cancel();
+      }
+    }
+    if (_wantPull && _outbox.isEmpty && _flushing == null) {
+      _wantPull = false;
+      unawaited(refresh(silent: true));
+    }
+  }
+
+  static bool _retryable(ApiException e) =>
+      e.isNetwork ||
+      e.statusCode! >= 500 ||
+      e.statusCode == 401 ||
+      e.statusCode == 408 ||
+      e.statusCode == 429;
+
+  Future<void> _flushOnce() async {
+    if (api.token == null || _outbox.isEmpty) return;
+    final epoch = _epoch;
+    syncing = true;
+    notifyListeners();
+    var stalled = false;
+    try {
+      while (_outbox.isNotEmpty && epoch == _epoch) {
+        final op = _outbox.first;
+        try {
+          await _execute(op);
+          if (epoch != _epoch) return;
+          _outbox.remove(op);
+          if (op.refresh || op.attempts > 0) _wantPull = true;
+          unawaited(_persist());
+          notifyListeners();
+        } on ApiException catch (e) {
+          if (epoch != _epoch) return;
+          if (_retryable(e)) {
+            op.attempts++;
+            offline = e.isNetwork;
+            stalled = true;
+            unawaited(_persist());
+            break;
+          }
+          _reject(op, e.message); // the server said no: drop it, keep going
+        }
+      }
+    } finally {
+      if (epoch == _epoch) {
+        syncing = false;
+        if (stalled) {
+          // back off: 5 s, 15 s, 45 s … at most 5 minutes (the 20 s ticker re-tries when it's due)
+          final secs = (5 * pow(3, _retryStep)).clamp(5, 300).toInt();
+          _retryStep = min(_retryStep + 1, 6);
+          _nextRetryAt = DateTime.now().add(Duration(seconds: secs));
+        } else {
+          offline = false;
+          _retryStep = 0;
+          _nextRetryAt = null;
+        }
+        notifyListeners();
+      }
+    }
+  }
+
+  /// The server refused [op]: forget it (and what depends on it), tell the user gently, and let a pull restore the truth.
+  void _reject(OutboxOp op, String message) {
+    _outbox.remove(op);
+    _rejected[op.key] = message;
+    _wantPull = true;
+    if (op.type == 'task.create') {
+      tasks.removeWhere((t) => t.id == op.ref);
+      _outbox.removeWhere((o) => o.ref == op.ref);
+    } else if (op.type == 'goal.create') {
+      goals.removeWhere((g) => g.id == op.ref);
+      tasks = [
+        for (final t in tasks)
+          t.goalId == op.ref ? t.copyWith(clearGoal: true) : t,
+      ];
+      _outbox.removeWhere((o) => o.ref == op.ref);
+      for (final o in _outbox) {
+        if (o.body['goalId'] == op.ref) o.body['goalId'] = null;
+      }
+    }
+    _recountGoals();
+    syncNotice.value = tr(
+      "A change couldn't be saved: $message",
+      'একটি পরিবর্তন সেভ করা যায়নি: $message',
+    );
+    unawaited(_persist());
+  }
+
+  /// After a create succeeded: the item now has its real id everywhere (lists and queued changes).
+  void _remap(String localId, String serverId) {
+    tasks = [
+      for (final t in tasks)
+        t.id == localId
+            ? t.copyWith(id: serverId)
+            : (t.goalId == localId ? t.copyWith(goalId: serverId) : t),
+    ];
+    goals = [
+      for (final g in goals) g.id == localId ? g.copyWith(id: serverId) : g,
+    ];
+    for (final o in _outbox) {
+      if (o.ref == localId) o.ref = serverId;
+      if (o.body['goalId'] == localId) o.body['goalId'] = serverId;
+    }
+    if (busyIds.remove(localId)) busyIds.add(serverId);
+    _aliases[localId] = serverId;
+  }
+
+  bool _hasQueued(String ref, {OutboxOp? except}) =>
+      _outbox.any((o) => o.ref == ref && o != except);
+
+  Map<String, dynamic> _withoutLocalGoal(Map<String, dynamic> body) {
+    final b = Map<String, dynamic>.of(body);
+    if (isLocalId(b['goalId'] as String?)) b['goalId'] = null;
+    return b;
+  }
+
+  Future<void> _execute(OutboxOp op) async {
+    // A change about something that only ever existed locally (e.g. an edit of a repeat's provisional next task)
+    // has nothing to apply to on the server.
+    if (isLocalId(op.ref) && !op.isCreate) return;
+
+    switch (op.type) {
+      case 'task.create':
+        {
+          final body = _withoutLocalGoal(op.body);
+          // Lost-response safety: the server has no idempotency key. If an earlier attempt may have reached it,
+          // look for the task it would have created before creating another. (Residual risk: an identical task
+          // created elsewhere in the meantime could be adopted instead — vanishingly rare.)
+          Map<String, dynamic>? data = op.sent
+              ? await _findCreated('/tasks', body, taskKeys)
+              : null;
+          if (data == null) {
+            op.sent = true;
+            await _persist();
+            data = await api.post('/tasks', body: body) as Map<String, dynamic>;
+          }
+          _remap(op.ref, data['id'] as String);
+          return;
+        }
+      case 'goal.create':
+        {
+          Map<String, dynamic>? data = op.sent
+              ? await _findCreated('/goals', op.body, goalKeys)
+              : null;
+          if (data == null) {
+            op.sent = true;
+            await _persist();
+            data =
+                await api.post('/goals', body: op.body) as Map<String, dynamic>;
+          }
+          _remap(op.ref, data['id'] as String);
+          return;
+        }
+      case 'task.update':
+        _applyServerTask(
+          op,
+          await api.patch('/tasks/${op.ref}', body: _withoutLocalGoal(op.body)),
+        );
+        return;
+      case 'task.complete':
+        _applyServerTask(op, await api.patch('/tasks/${op.ref}/complete'));
+        return;
+      case 'task.reopen':
+        _applyServerTask(op, await api.patch('/tasks/${op.ref}/reopen'));
+        return;
+      case 'task.snooze':
+        {
+          final until = DateTime.parse(op.body['until'] as String);
+          final minutes = (until.difference(DateTime.now()).inSeconds / 60)
+              .ceil();
+          if (minutes < 1) return; // it already rang: nothing left to snooze
+          _applyServerTask(
+            op,
+            await api.post(
+              '/tasks/${op.ref}/snooze',
+              body: {'minutes': minutes.clamp(1, 1440)},
+            ),
+          );
+          return;
+        }
+      case 'task.delete':
+        await _ignoring404(() => api.delete('/tasks/${op.ref}'));
+        return;
+      case 'goal.update':
+        {
+          final data = await api.patch('/goals/${op.ref}', body: op.body);
+          final j = goals.indexWhere((x) => x.id == op.ref);
+          if (j >= 0 &&
+              data is Map<String, dynamic> &&
+              !_hasQueued(op.ref, except: op)) {
+            goals[j] = Goal.fromJson(data);
+          }
+          return;
+        }
+      case 'goal.delete':
+        await _ignoring404(() => api.delete('/goals/${op.ref}'));
+        return;
+    }
+  }
+
+  static const taskKeys = [
+    'title',
+    'dueAt',
+    'priority',
+    'repeat',
+    'remindBefore',
+  ];
+  static const goalKeys = ['title', 'targetDate'];
+
+  /// A server item matching [body] that this phone has never seen (so it can only be our own, un-acknowledged create).
+  Future<Map<String, dynamic>?> _findCreated(
+    String path,
+    Map<String, dynamic> body,
+    List<String> keys,
+  ) async {
+    final known = {for (final t in tasks) t.id, for (final g in goals) g.id};
+    final list = await api.get(path) as List;
+    bool same(Object? a, Object? b) {
+      if (a is String && b is String) {
+        final da = DateTime.tryParse(a), db = DateTime.tryParse(b);
+        if (da != null && db != null) return da.isAtSameMomentAs(db);
+      }
+      return a == b;
+    }
+
+    for (final e in list) {
+      final m = e as Map<String, dynamic>;
+      if (known.contains(m['id'])) continue;
+      if (keys.every((k) => !body.containsKey(k) || same(m[k], body[k]))) {
+        return m;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _ignoring404(Future<dynamic> Function() call) async {
+    try {
+      await call();
+    } on ApiException catch (e) {
+      if (e.statusCode != 404) rethrow; // already gone (deleted on another device): the goal of the change is met
+    }
+  }
+
+  void _applyServerTask(OutboxOp op, Object? data) {
+    if (data is! Map<String, dynamic> || _hasQueued(op.ref, except: op)) return;
+    _replace(Task.fromJson(data));
   }
 
   void _tick() {
     final now = DateTime.now();
-    final crossed = tasks.any((t) => !t.completed && t.dueAt.isAfter(_lastTick) && !t.dueAt.isAfter(now));
+    final crossed = tasks.any(
+      (t) =>
+          !t.completed && t.dueAt.isAfter(_lastTick) && !t.dueAt.isAfter(now),
+    );
     final newDay = dateOnly(now) != dateOnly(_lastTick);
     _lastTick = now;
-    if (crossed || newDay) notifyListeners(); // task just became "missed" / day rolled over
+    if (crossed || newDay) {
+      notifyListeners(); // task just became "missed" / day rolled over
+    }
+    // unsent changes: try again when the back-off allows
+    if (_outbox.isNotEmpty &&
+        _flushing == null &&
+        api.token != null &&
+        (_nextRetryAt == null || !now.isBefore(_nextRetryAt!))) {
+      unawaited(_kick());
+    }
   }
 
   // ------------------------------------------------------------------ alarms (serialised, coalesced)
@@ -713,7 +1301,9 @@ class AppState extends ChangeNotifier {
         if (_p != null) {
           final local = await loadSnoozes(_p!);
           final now = DateTime.now();
-          forAlarms = [for (final t in forAlarms) applyLocalSnooze(t, local, now)];
+          forAlarms = [
+            for (final t in forAlarms) applyLocalSnooze(t, local, now),
+          ];
         }
         await NotificationService.instance.syncReminders(
           forAlarms,
@@ -736,35 +1326,72 @@ class AppState extends ChangeNotifier {
     if (i >= 0) tasks[i] = t;
   }
 
-  /// Optimistic complete/reopen. Returns an error message (and rolls back) on failure.
+  /// Applies [op] after its local effect: shows the change at once, then waits (briefly) for the server.
+  /// Returns the server's refusal message, if it refused; offline or slow means "queued", not an error.
+  Future<String?> _commit(OutboxOp op) async {
+    _enqueue(op);
+    notifyListeners();
+    _scheduleSync();
+    if (offline) {
+      unawaited(_kick()); // don't make the user wait for a request that will most likely time out
+    } else {
+      await _kick(within: syncWait);
+    }
+    return _rejected.remove(op.key);
+  }
+
+  /// Complete / reopen. Applied on the phone at once (the "only on its day" rule included), queued, and sent when
+  /// possible. Returns an error message (and rolls back) only if the server refuses.
   Future<String?> toggleDone(Task t) async {
     if (busyIds.contains(t.id)) return null;
     final done = !t.completed;
-    if (done && isFutureDay(t.dueAt, DateTime.now())) return completeOnLabel(t.dueAt);
+    final now = DateTime.now();
+    if (done && isFutureDay(t.dueAt, now)) return completeOnLabel(t.dueAt);
     final i = tasks.indexWhere((x) => x.id == t.id);
     if (i < 0) return null;
     final original = tasks[i];
 
     busyIds.add(t.id);
-    unawaited(_forgetSnooze(t.id)); // completed/reopened: an old snooze no longer applies
+    unawaited(
+      _forgetSnooze(t.id),
+    ); // completed/reopened: an old snooze no longer applies
     tasks[i] = original.copyWith(
       completed: done,
       clearSnooze: true,
-      completedAt: done ? DateTime.now() : null,
+      completedAt: done ? now : null,
       clearCompletedAt: !done,
     );
+    // Like the server: completing a repeating task creates its next occurrence. Provisional — the server's own
+    // copy replaces it after the sync (it has no queued change of its own, so no duplicate is ever sent).
+    final repeats = done && original.repeat != 'none';
+    Task? next;
+    if (repeats) {
+      next = original.copyWith(
+        id: _newLocalId(),
+        completed: false,
+        clearSnooze: true,
+        clearCompletedAt: true,
+        dueAt: nextOccurrence(original.dueAt, original.repeat, now),
+      );
+      tasks.add(next);
+    }
+    _recountGoals();
     notifyListeners();
-    _scheduleSync();
     try {
-      final data = await api.patch('/tasks/${t.id}/${done ? 'complete' : 'reopen'}');
-      final updated = Task.fromJson(data as Map<String, dynamic>);
-      _replace(updated);
-      if (done && updated.repeat != 'none') unawaited(refresh(silent: true)); // server created the next occurrence
-      if (updated.goalId != null) unawaited(_refreshGoals());
-      return null;
-    } on ApiException catch (e) {
-      _replace(original);
-      return e.message;
+      final err = await _commit(
+        OutboxOp(
+          key: _newKey(),
+          type: done ? 'task.complete' : 'task.reopen',
+          ref: t.id,
+          refresh: repeats,
+        ),
+      );
+      if (err != null) {
+        if (next != null) tasks.removeWhere((x) => x.id == next!.id);
+        _replace(original);
+        _recountGoals();
+      }
+      return err;
     } finally {
       busyIds.remove(t.id);
       notifyListeners();
@@ -779,19 +1406,29 @@ class AppState extends ChangeNotifier {
     final i = tasks.indexWhere((x) => x.id == t.id);
     if (i < 0) return null;
     final original = tasks[i];
-    if (original.completed) return tr('Only pending tasks can be snoozed', 'শুধু বাকি কাজই স্নুজ করা যায়');
+    if (original.completed) {
+      return tr(
+        'Only pending tasks can be snoozed',
+        'শুধু বাকি কাজই স্নুজ করা যায়',
+      );
+    }
 
     busyIds.add(t.id);
-    tasks[i] = original.copyWith(snoozedUntil: DateTime.now().add(Duration(minutes: minutes)));
+    final until = DateTime.now().add(Duration(minutes: minutes));
+    tasks[i] = original.copyWith(snoozedUntil: until);
     notifyListeners();
     _scheduleSync();
     try {
-      final data = await api.post('/tasks/${t.id}/snooze', body: {'minutes': minutes});
-      _replace(Task.fromJson(data as Map<String, dynamic>));
-      return null;
-    } on ApiException catch (e) {
-      _replace(original);
-      return e.message;
+      final err = await _commit(
+        OutboxOp(
+          key: _newKey(),
+          type: 'task.snooze',
+          ref: t.id,
+          body: {'until': until.toUtc().toIso8601String()},
+        ),
+      );
+      if (err != null) _replace(original);
+      return err;
     } finally {
       busyIds.remove(t.id);
       notifyListeners();
@@ -808,24 +1445,40 @@ class AppState extends ChangeNotifier {
     String repeat = 'none',
     String? goalId,
   }) async {
-    try {
-      final data = await api.post('/tasks', body: {
+    final desc = (description == null || description.isEmpty)
+        ? null
+        : description;
+    final local = Task(
+      id: _newLocalId(),
+      title: title.trim(),
+      description: desc,
+      dueAt: dueAt,
+      remindBefore: remindBefore,
+      priority: priority,
+      completed: false,
+      repeat: repeat,
+      goalId: goalId,
+    );
+    tasks.add(local);
+    _recountGoals();
+    final op = OutboxOp(
+      key: _newKey(),
+      type: 'task.create',
+      ref: local.id,
+      refresh: true, // the server's copy (and its goal numbers) replaces the provisional one
+      body: {
         'title': title,
-        if (description != null && description.isNotEmpty) 'description': description,
+        'description': ?desc,
         'dueAt': dueAt.toUtc().toIso8601String(),
         'remindBefore': remindBefore,
         'priority': priority,
         'repeat': repeat,
         'goalId': goalId,
-      });
-      tasks.add(Task.fromJson(data as Map<String, dynamic>));
-      notifyListeners();
-      _scheduleSync();
-      unawaited(refresh(silent: true));
-      return null;
-    } on ApiException catch (e) {
-      return e.message;
-    }
+      },
+    );
+    return _commit(
+      op,
+    ); // a refusal (e.g. a blank title) removes the provisional task again
   }
 
   Future<String?> updateTask(
@@ -838,27 +1491,75 @@ class AppState extends ChangeNotifier {
     required String repeat,
     String? goalId,
   }) async {
+    final i = tasks.indexWhere((x) => x.id == t.id);
+    if (i < 0) return null;
+    final original = tasks[i];
     final timeChanged = dueAt != t.dueAt || remindBefore != t.remindBefore;
-    try {
-      final data = await api.patch('/tasks/${t.id}', body: {
-        'title': title,
-        'description': (description == null || description.isEmpty) ? null : description,
-        'dueAt': dueAt.toUtc().toIso8601String(),
-        'remindBefore': remindBefore,
-        'priority': priority,
-        'repeat': repeat,
-        'goalId': goalId,
-      });
-      if (timeChanged) await _forgetSnooze(t.id); // new time/reminder: the old snooze is meaningless
-      _replace(Task.fromJson(data as Map<String, dynamic>));
+    final desc = (description == null || description.isEmpty)
+        ? null
+        : description;
+    if (timeChanged) {
+      await _forgetSnooze(
+        t.id,
+      ); // new time/reminder: the old snooze is meaningless
+    }
+    tasks[i] = original.copyWith(
+      title: title,
+      description: desc,
+      clearDescription: desc == null,
+      dueAt: dueAt,
+      remindBefore: remindBefore,
+      priority: priority,
+      repeat: repeat,
+      goalId: goalId,
+      clearGoal: goalId == null,
+      clearSnooze: timeChanged,
+    );
+    _recountGoals();
+    final body = <String, dynamic>{
+      'title': title,
+      'description': desc,
+      'dueAt': dueAt.toUtc().toIso8601String(),
+      'remindBefore': remindBefore,
+      'priority': priority,
+      'repeat': repeat,
+      'goalId': goalId,
+    };
+    // Still waiting to be created: just fold the edit into the create — nothing to send twice.
+    final pendingCreate = _outbox
+        .where((o) => o.type == 'task.create' && o.ref == t.id && !o.sent)
+        .firstOrNull;
+    if (pendingCreate != null) {
+      pendingCreate.body
+        ..clear()
+        ..addAll(body);
+      if (desc == null) {
+        pendingCreate.body.remove(
+          'description',
+        ); // the create call takes no null description
+      }
+      _mutations++;
+      unawaited(_persist());
       notifyListeners();
       _scheduleSync();
-      if (repeat != 'none') unawaited(refresh(silent: true));
-      if (goalId != t.goalId) unawaited(_refreshGoals());
+      unawaited(_kick());
       return null;
-    } on ApiException catch (e) {
-      return e.message;
     }
+    final err = await _commit(
+      OutboxOp(
+        key: _newKey(),
+        type: 'task.update',
+        ref: t.id,
+        body: body,
+        refresh: repeat != 'none',
+      ),
+    );
+    if (err != null) {
+      _replace(original);
+      _recountGoals();
+      notifyListeners();
+    }
+    return err;
   }
 
   /// Removes the task from the UI at once and only really deletes it after [undoWindow],
@@ -868,19 +1569,49 @@ class AppState extends ChangeNotifier {
   void deleteWithUndo(Task t, {void Function(String message)? onError}) {
     unawaited(_forgetSnooze(t.id));
     tasks.removeWhere((x) => x.id == t.id);
+    _recountGoals();
     notifyListeners();
     _scheduleSync();
     _pendingDeletes[t.id] = Timer(undoWindow, () async {
-      try {
-        await api.delete('/tasks/${t.id}');
-        _pendingDeletes.remove(t.id);
-        if (t.goalId != null) unawaited(_refreshGoals());
-      } on ApiException catch (e) {
-        _pendingDeletes.remove(t.id);
-        tasks.add(t);
+      _pendingDeletes.remove(t.id);
+      // the id may have been swapped for the server's while we waited
+      final ref = _aliases[t.id] ?? t.id;
+      final create = _outbox
+          .where((o) => o.type == 'task.create' && o.ref == ref)
+          .firstOrNull;
+      final neverReachedServer = create != null
+          ? !create.sent
+          : isLocalId(ref); // unsent create / provisional repeat
+      if (neverReachedServer) {
+        _outbox.removeWhere(
+          (o) => o.ref == ref,
+        ); // nothing to delete on the server, nothing left to send
+        _mutations++;
+        unawaited(_persist());
+        return;
+      }
+      _outbox.removeWhere(
+        (o) => o.ref == ref && !o.isCreate,
+      ); // the delete makes earlier edits pointless
+      final err = await _commit(
+        OutboxOp(
+          key: _newKey(),
+          type: 'task.delete',
+          ref: ref,
+          refresh: t.goalId != null,
+        ),
+      );
+      if (err != null) {
+        tasks.add(t.copyWith(id: _aliases[t.id] ?? t.id));
+        _recountGoals();
         notifyListeners();
         _scheduleSync();
-        onError?.call(tr("Couldn't delete \"${t.title}\": ${e.message}", '"${t.title}" মোছা গেল না: ${e.message}'));
+        onError?.call(
+          tr(
+            "Couldn't delete \"${t.title}\": $err",
+            '"${t.title}" মোছা গেল না: $err',
+          ),
+        );
       }
     });
   }
@@ -889,58 +1620,114 @@ class AppState extends ChangeNotifier {
     final timer = _pendingDeletes.remove(t.id);
     if (timer == null) return; // already deleted for real
     timer.cancel();
-    tasks.add(t);
+    tasks.add(t.copyWith(id: _aliases[t.id] ?? t.id));
+    _recountGoals();
     notifyListeners();
     _scheduleSync();
   }
 
   // ------------------------------------------------------------------ goals
   Future<String?> addGoal(String title, DateTime? target) async {
-    try {
-      final data = await api.post('/goals',
-          body: {'title': title, if (target != null) 'targetDate': target.toUtc().toIso8601String()});
-      goals.insert(0, Goal.fromJson(data as Map<String, dynamic>));
-      notifyListeners();
-      return null;
-    } on ApiException catch (e) {
-      return e.message;
-    }
+    final local = Goal(
+      id: _newLocalId(),
+      title: title,
+      targetDate: target,
+      total: 0,
+      completed: 0,
+      missed: 0,
+      pending: 0,
+      progress: 0,
+    );
+    goals.insert(0, local);
+    final err = await _commit(
+      OutboxOp(
+        key: _newKey(),
+        type: 'goal.create',
+        ref: local.id,
+        body: {
+          'title': title,
+          if (target != null) 'targetDate': target.toUtc().toIso8601String(),
+        },
+      ),
+    );
+    return err; // a refusal removed the provisional goal (see _reject)
   }
 
   /// Edits a goal's name / target date. Shown instantly, rolled back if the server refuses.
-  Future<String?> updateGoal(Goal g, {required String title, DateTime? target}) async {
+  Future<String?> updateGoal(
+    Goal g, {
+    required String title,
+    DateTime? target,
+  }) async {
     final i = goals.indexWhere((x) => x.id == g.id);
     if (i < 0) return null;
     final before = goals[i];
-    goals[i] = before.copyWith(title: title, targetDate: target, clearTarget: target == null);
-    notifyListeners();
-    try {
-      final data = await api.patch('/goals/${g.id}', body: {'title': title, 'targetDate': target?.toUtc().toIso8601String()});
-      final j = goals.indexWhere((x) => x.id == g.id);
-      if (j >= 0 && data is Map<String, dynamic>) goals[j] = Goal.fromJson(data);
+    goals[i] = before.copyWith(
+      title: title,
+      targetDate: target,
+      clearTarget: target == null,
+    );
+    final body = {
+      'title': title,
+      'targetDate': target?.toUtc().toIso8601String(),
+    };
+    final pendingCreate = _outbox
+        .where((o) => o.type == 'goal.create' && o.ref == g.id && !o.sent)
+        .firstOrNull;
+    if (pendingCreate != null) {
+      pendingCreate.body
+        ..clear()
+        ..addAll({
+          'title': title,
+          if (target != null) 'targetDate': body['targetDate'],
+        });
+      _mutations++;
+      unawaited(_persist());
       notifyListeners();
+      unawaited(_kick());
       return null;
-    } on ApiException catch (e) {
+    }
+    notifyListeners();
+    final err = await _commit(
+      OutboxOp(key: _newKey(), type: 'goal.update', ref: g.id, body: body),
+    );
+    if (err != null) {
       final j = goals.indexWhere((x) => x.id == g.id);
       if (j >= 0) goals[j] = before;
       notifyListeners();
-      return e.message;
     }
+    return err;
   }
 
   Future<String?> deleteGoal(Goal g) async {
     final i = goals.indexWhere((x) => x.id == g.id);
     if (i < 0) return null;
     goals.removeAt(i);
-    notifyListeners();
-    try {
-      await api.delete('/goals/${g.id}');
-      unawaited(refresh(silent: true)); // tasks that belonged to it lose their goal
+    // like the server: its tasks stay, without a goal (also in changes still waiting to be sent)
+    tasks = [
+      for (final t in tasks) t.goalId == g.id ? t.copyWith(clearGoal: true) : t,
+    ];
+    for (final o in _outbox) {
+      if (o.body['goalId'] == g.id) o.body['goalId'] = null;
+    }
+    final neverSent = _outbox.any(
+      (o) => o.type == 'goal.create' && o.ref == g.id && !o.sent,
+    );
+    _outbox.removeWhere((o) => o.ref == g.id && (neverSent || !o.isCreate));
+    if (neverSent) {
+      _mutations++;
+      unawaited(_persist());
+      notifyListeners();
       return null;
-    } on ApiException catch (e) {
+    }
+    notifyListeners();
+    final err = await _commit(
+      OutboxOp(key: _newKey(), type: 'goal.delete', ref: g.id, refresh: true),
+    );
+    if (err != null) {
       goals.insert(i.clamp(0, goals.length), g);
       notifyListeners();
-      return e.message;
     }
+    return err;
   }
 }

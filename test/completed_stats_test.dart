@@ -2,20 +2,26 @@ import 'package:app/models/models.dart';
 import 'package:app/utils/completed_stats.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Task t(String id, {required DateTime due, DateTime? done, bool completed = true}) => Task(
-      id: id,
-      title: id,
-      dueAt: due,
-      remindBefore: 0,
-      priority: 'medium',
-      completed: completed,
-      completedAt: done,
-    );
+Task t(
+  String id, {
+  required DateTime due,
+  DateTime? done,
+  bool completed = true,
+}) => Task(
+  id: id,
+  title: id,
+  dueAt: due,
+  remindBefore: 0,
+  priority: 'medium',
+  completed: completed,
+  completedAt: done,
+);
 
 void main() {
   // Wed 2026-12-02 15:00 local
   final now = DateTime(2026, 12, 2, 15);
-  DateTime at(int dayOffset, [int h = 10, int m = 0]) => DateTime(2026, 12, 2 + dayOffset, h, m);
+  DateTime at(int dayOffset, [int h = 10, int m = 0]) =>
+      DateTime(2026, 12, 2 + dayOffset, h, m);
 
   group('on time / late', () {
     test('exactly on time counts as on time', () {
@@ -73,26 +79,45 @@ void main() {
     });
 
     test('last7 is oldest → today with weekday initials', () {
-      final s = computeStats([t('a', due: at(0), done: at(0)), t('b', due: at(-6), done: at(-6)), t('c', due: at(-6), done: at(-6))], now);
+      final s = computeStats([
+        t('a', due: at(0), done: at(0)),
+        t('b', due: at(-6), done: at(-6)),
+        t('c', due: at(-6), done: at(-6)),
+      ], now);
       expect(s.last7.first.date, DateTime(2026, 11, 26));
       expect(s.last7.last.date, DateTime(2026, 12, 2));
       expect(s.last7.first.count, 2);
       expect(s.last7.last.count, 1);
-      expect(s.last7.map((d) => d.label).join(), 'TFSSMTW'); // Thu Fri Sat Sun Mon Tue Wed
+      expect(
+        s.last7.map((d) => d.label).join(),
+        'TFSSMTW',
+      ); // Thu Fri Sat Sun Mon Tue Wed
     });
 
     test('streak counts consecutive days ending today', () {
-      final tasks = [for (var i = 0; i < 4; i++) t('d$i', due: at(-i), done: at(-i))];
+      final tasks = [
+        for (var i = 0; i < 4; i++) t('d$i', due: at(-i), done: at(-i)),
+      ];
       expect(computeStats(tasks, now).streak, 4);
     });
 
-    test('streak is not broken while today is still empty (counts from yesterday)', () {
-      final tasks = [t('y', due: at(-1), done: at(-1)), t('y2', due: at(-2), done: at(-2))];
-      expect(computeStats(tasks, now).streak, 2);
-    });
+    test(
+      'streak is not broken while today is still empty (counts from yesterday)',
+      () {
+        final tasks = [
+          t('y', due: at(-1), done: at(-1)),
+          t('y2', due: at(-2), done: at(-2)),
+        ];
+        expect(computeStats(tasks, now).streak, 2);
+      },
+    );
 
     test('a gap ends the streak', () {
-      final tasks = [t('a', due: at(0), done: at(0)), t('b', due: at(-1), done: at(-1)), t('c', due: at(-3), done: at(-3))];
+      final tasks = [
+        t('a', due: at(0), done: at(0)),
+        t('b', due: at(-1), done: at(-1)),
+        t('c', due: at(-3), done: at(-3)),
+      ];
       expect(computeStats(tasks, now).streak, 2);
     });
 
@@ -114,7 +139,9 @@ void main() {
     });
 
     test('multiple completions on one day count once for the streak', () {
-      final tasks = [for (var i = 0; i < 5; i++) t('x$i', due: at(0), done: at(0, 8 + i))];
+      final tasks = [
+        for (var i = 0; i < 5; i++) t('x$i', due: at(0), done: at(0, 8 + i)),
+      ];
       final s = computeStats(tasks, now);
       expect(s.streak, 1);
       expect(s.doneToday, 5);
@@ -135,12 +162,25 @@ void main() {
       t('old-late', due: at(-9, 9), done: at(-9, 12)),
       t('pending', due: at(1), completed: false),
     ];
-    List<String> ids(CompletedFilter f) => applyFilter(tasks, f, now).map((e) => e.id).toList();
+    List<String> ids(CompletedFilter f) =>
+        applyFilter(tasks, f, now).map((e) => e.id).toList();
 
-    test('all (completed only)', () => expect(ids(CompletedFilter.all).length, 4));
-    test('this week', () => expect(ids(CompletedFilter.week), ['today-ontime', 'today-late']));
-    test('on time', () => expect(ids(CompletedFilter.onTime), ['today-ontime', 'old-ontime']));
-    test('late', () => expect(ids(CompletedFilter.late), ['today-late', 'old-late']));
+    test(
+      'all (completed only)',
+      () => expect(ids(CompletedFilter.all).length, 4),
+    );
+    test(
+      'this week',
+      () => expect(ids(CompletedFilter.week), ['today-ontime', 'today-late']),
+    );
+    test(
+      'on time',
+      () => expect(ids(CompletedFilter.onTime), ['today-ontime', 'old-ontime']),
+    );
+    test(
+      'late',
+      () => expect(ids(CompletedFilter.late), ['today-late', 'old-late']),
+    );
     test('counts', () {
       final c = filterCounts(tasks, now);
       expect(c[CompletedFilter.all], 4);
@@ -161,27 +201,48 @@ void main() {
         t('pending', due: at(0), completed: false),
       ];
       final g = groupByCompletionDay(tasks, now);
-      expect(g.map((e) => e.label).toList(), ['Today', 'Yesterday', 'Fri, Nov 27']);
+      expect(g.map((e) => e.label).toList(), [
+        'Today',
+        'Yesterday',
+        'Fri, Nov 27',
+      ]);
       expect(g.map((e) => e.count).toList(), [2, 1, 1]);
-      expect(g.first.tasks.map((e) => e.id).toList(), ['b', 'a']); // newest first inside a day
+      expect(g.first.tasks.map((e) => e.id).toList(), [
+        'b',
+        'a',
+      ]); // newest first inside a day
     });
     test('empty', () => expect(groupByCompletionDay(const [], now), isEmpty));
     test('groups by the day it was finished, not the deadline', () {
-      final g = groupByCompletionDay([t('late-night', due: at(-1, 23), done: at(0, 1))], now);
+      final g = groupByCompletionDay([
+        t('late-night', due: at(-1, 23), done: at(0, 1)),
+      ], now);
       expect(g.single.label, 'Today');
     });
   });
 
   test('Task.fromJson parses completedAt (and null)', () {
-    final base = {'id': '1', 'title': 'x', 'dueAt': '2026-12-02T10:00:00.000Z', 'status': 'completed'};
+    final base = {
+      'id': '1',
+      'title': 'x',
+      'dueAt': '2026-12-02T10:00:00.000Z',
+      'status': 'completed',
+    };
     expect(Task.fromJson(base).completedAt, isNull);
-    expect(Task.fromJson({...base, 'completedAt': '2026-12-02T11:00:00.000Z'}).completedAt, DateTime.utc(2026, 12, 2, 11).toLocal());
+    expect(
+      Task.fromJson({...base, 'completedAt': '2026-12-02T11:00:00.000Z'})
+          .completedAt,
+      DateTime.utc(2026, 12, 2, 11).toLocal(),
+    );
   });
 
   test('copyWith sets and clears completedAt', () {
     final x = t('a', due: at(0));
     final done = x.copyWith(completed: true, completedAt: at(0, 5));
     expect(done.completedAt, at(0, 5));
-    expect(done.copyWith(completed: false, clearCompletedAt: true).completedAt, isNull);
+    expect(
+      done.copyWith(completed: false, clearCompletedAt: true).completedAt,
+      isNull,
+    );
   });
 }

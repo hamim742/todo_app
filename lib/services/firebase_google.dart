@@ -23,25 +23,48 @@ abstract class GoogleIdTokenSource {
 }
 
 /// Firebase Auth error codes that mean "the user backed out" — never worth an error message.
-bool isGoogleCancelCode(String code) =>
-    const {'canceled', 'cancelled', 'web-context-canceled', 'web-context-cancelled', 'popup-closed-by-user', 'user-cancelled'}
-        .contains(code);
+bool isGoogleCancelCode(String code) => const {
+  'canceled',
+  'cancelled',
+  'web-context-canceled',
+  'web-context-cancelled',
+  'popup-closed-by-user',
+  'user-cancelled',
+}.contains(code);
 
 /// Turns a Firebase Auth error code into something a person can act on.
 String friendlyGoogleError(String code) {
   switch (code) {
     case 'network-request-failed':
-      return tr('No internet connection. Check your network and try again.', 'ইন্টারনেট সংযোগ নেই। নেটওয়ার্ক দেখে আবার চেষ্টা করুন।');
+      return tr(
+        'No internet connection. Check your network and try again.',
+        'ইন্টারনেট সংযোগ নেই। নেটওয়ার্ক দেখে আবার চেষ্টা করুন।',
+      );
     case 'operation-not-allowed':
-      return tr('Google sign-in is not enabled for this project yet.', 'Google সাইন-ইন এখনো চালু করা হয়নি।');
+      return tr(
+        'Google sign-in is not enabled for this project yet.',
+        'Google সাইন-ইন এখনো চালু করা হয়নি।',
+      );
     case 'user-disabled':
-      return tr('This account has been disabled.', 'এই অ্যাকাউন্টটি বন্ধ করা হয়েছে।');
+      return tr(
+        'This account has been disabled.',
+        'এই অ্যাকাউন্টটি বন্ধ করা হয়েছে।',
+      );
     case 'too-many-requests':
-      return tr('Too many attempts. Please wait a moment and try again.', 'অনেকবার চেষ্টা হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।');
+      return tr(
+        'Too many attempts. Please wait a moment and try again.',
+        'অনেকবার চেষ্টা হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।',
+      );
     case 'account-exists-with-different-credential':
-      return tr('An account already exists with this email. Sign in with your password instead.', 'এই ইমেইলে আগে থেকেই একটি অ্যাকাউন্ট আছে। পাসওয়ার্ড দিয়ে সাইন ইন করুন।');
+      return tr(
+        'An account already exists with this email. Sign in with your password instead.',
+        'এই ইমেইলে আগে থেকেই একটি অ্যাকাউন্ট আছে। পাসওয়ার্ড দিয়ে সাইন ইন করুন।',
+      );
     default:
-      return tr('Google sign-in failed ($code). Please try again.', 'Google সাইন-ইন হয়নি ($code)। আবার চেষ্টা করুন।');
+      return tr(
+        'Google sign-in failed ($code). Please try again.',
+        'Google সাইন-ইন হয়নি ($code)। আবার চেষ্টা করুন।',
+      );
   }
 }
 
@@ -58,13 +81,16 @@ String firebaseAppIdFor(TargetPlatform platform) {
 }
 
 /// Google sign-in is only possible when the API key and this platform's app id were passed at build time.
-bool isFirebaseConfigured({String? apiKey, String? appId}) => (apiKey ?? firebaseApiKey).isNotEmpty && (appId ?? '').isNotEmpty;
+bool isFirebaseConfigured({String? apiKey, String? appId}) =>
+    (apiKey ?? firebaseApiKey).isNotEmpty && (appId ?? '').isNotEmpty;
 
 /// Google sign-in through Firebase Authentication (browser-based provider flow: no SHA-1 / client-ID code needed).
 /// Firebase is initialised lazily on the first tap from `--dart-define` values, so the app builds and runs with no config.
 class FirebaseGoogleAuth implements GoogleIdTokenSource {
-  FirebaseGoogleAuth({@visibleForTesting String? apiKeyOverride, @visibleForTesting this._appIdOverride})
-      : _apiKey = apiKeyOverride ?? firebaseApiKey;
+  FirebaseGoogleAuth({
+    @visibleForTesting String? apiKeyOverride,
+    @visibleForTesting this._appIdOverride,
+  }) : _apiKey = apiKeyOverride ?? firebaseApiKey;
 
   final String _apiKey;
   final String? _appIdOverride;
@@ -72,7 +98,9 @@ class FirebaseGoogleAuth implements GoogleIdTokenSource {
 
   Future<void> _init() async {
     final appId = _appIdOverride ?? firebaseAppIdFor(defaultTargetPlatform);
-    if (kIsWeb || !isFirebaseConfigured(apiKey: _apiKey, appId: appId)) throw GoogleNotConfigured();
+    if (kIsWeb || !isFirebaseConfigured(apiKey: _apiKey, appId: appId)) {
+      throw GoogleNotConfigured();
+    }
     if (Firebase.apps.isNotEmpty) return;
     try {
       await Firebase.initializeApp(
@@ -85,7 +113,9 @@ class FirebaseGoogleAuth implements GoogleIdTokenSource {
         ),
       );
     } catch (e) {
-      throw ApiException('Could not start Google sign-in. Check the Firebase settings of this build.');
+      throw ApiException(
+        'Could not start Google sign-in. Check the Firebase settings of this build.',
+      );
     }
   }
 
@@ -94,9 +124,15 @@ class FirebaseGoogleAuth implements GoogleIdTokenSource {
     await _init();
     _touched = true;
     try {
-      final cred = await FirebaseAuth.instance.signInWithProvider(GoogleAuthProvider());
+      final cred = await FirebaseAuth.instance.signInWithProvider(
+        GoogleAuthProvider(),
+      );
       final token = await cred.user?.getIdToken();
-      if (token == null || token.isEmpty) throw ApiException("Google didn't return a sign-in token. Please try again.");
+      if (token == null || token.isEmpty) {
+        throw ApiException(
+          "Google didn't return a sign-in token. Please try again.",
+        );
+      }
       return token;
     } on FirebaseAuthException catch (e) {
       if (isGoogleCancelCode(e.code)) throw GoogleCancelled();

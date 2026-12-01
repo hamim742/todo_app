@@ -22,8 +22,14 @@ void main() {
     });
 
     test('summary lists repeat, reminder and priority too', () {
-      final s = smartFillFor('Urgent: take medicine every day at 9 pm remind me 30 minutes before', now: now)!;
-      expect(s.summary, 'Today · 9:00 PM · Repeats daily · Reminder 30 min before · High priority');
+      final s = smartFillFor(
+        'Urgent: take medicine every day at 9 pm remind me 30 minutes before',
+        now: now,
+      )!;
+      expect(
+        s.summary,
+        'Today · 9:00 PM · Repeats daily · Reminder 30 min before · High priority',
+      );
     });
 
     test('plain text with nothing detected shows nothing', () {
@@ -48,7 +54,13 @@ void main() {
 
   test('smartFillSummary: reminder wording', () {
     String sum(String t) => smartFillFor(t, now: now)!.summary;
-    expect(sum('Meeting tomorrow at 4 pm 1 hour before'), contains('Reminder 1 hour before'));
-    expect(sum('Meeting tomorrow at 4 pm 10 minutes before'), contains('Reminder 10 min before'));
+    expect(
+      sum('Meeting tomorrow at 4 pm 1 hour before'),
+      contains('Reminder 1 hour before'),
+    );
+    expect(
+      sum('Meeting tomorrow at 4 pm 10 minutes before'),
+      contains('Reminder 10 min before'),
+    );
   });
 }

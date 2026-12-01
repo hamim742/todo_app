@@ -11,7 +11,16 @@ import '../utils/voice_policy.dart';
 enum SpeechInit { ready, permissionDenied, unavailable }
 
 /// Why listening did not produce text — mapped to friendly messages by the voice sheet.
-enum SpeechIssue { noSpeech, permission, languageUnavailable, network, busy, audio, client, other }
+enum SpeechIssue {
+  noSpeech,
+  permission,
+  languageUnavailable,
+  network,
+  busy,
+  audio,
+  client,
+  other,
+}
 
 /// Maps the plugin's error strings (Android `error_*`, iOS messages) to a [SpeechIssue].
 ///
@@ -20,37 +29,56 @@ enum SpeechIssue { noSpeech, permission, languageUnavailable, network, busy, aud
 /// error_server_disconnected, error_language_not_supported, error_language_unavailable.
 SpeechIssue speechIssueFromError(String msg) {
   final m = msg.toLowerCase();
-  if (m.contains('insufficient_permissions') || m.contains('permission') || m.contains('not authorized') || m.contains('denied')) {
+  if (m.contains('insufficient_permissions') ||
+      m.contains('permission') ||
+      m.contains('not authorized') ||
+      m.contains('denied')) {
     return SpeechIssue.permission;
   }
-  if (m.contains('language_not_supported') || m.contains('language_unavailable') || m.contains('language')) {
+  if (m.contains('language_not_supported') ||
+      m.contains('language_unavailable') ||
+      m.contains('language')) {
     return SpeechIssue.languageUnavailable;
   }
-  if (m.contains('no_match') || m.contains('speech_timeout') || m.contains('no speech') || m.contains('nomatch')) {
+  if (m.contains('no_match') ||
+      m.contains('speech_timeout') ||
+      m.contains('no speech') ||
+      m.contains('nomatch')) {
     return SpeechIssue.noSpeech;
   }
-  if (m.contains('recognizer_busy') || m.contains('busy')) return SpeechIssue.busy;
-  if (m.contains('network') || m.contains('server') || m.contains('too_many_requests') || m.contains('offline')) {
+  if (m.contains('recognizer_busy') || m.contains('busy')) {
+    return SpeechIssue.busy;
+  }
+  if (m.contains('network') ||
+      m.contains('server') ||
+      m.contains('too_many_requests') ||
+      m.contains('offline')) {
     return SpeechIssue.network;
   }
-  if (m.contains('error_audio') || m.contains('audio')) return SpeechIssue.audio;
-  if (m.contains('error_client') || m.contains('client')) return SpeechIssue.client;
+  if (m.contains('error_audio') || m.contains('audio')) {
+    return SpeechIssue.audio;
+  }
+  if (m.contains('error_client') || m.contains('client')) {
+    return SpeechIssue.client;
+  }
   return SpeechIssue.other;
 }
 
 /// The issues worth one silent retry (see [shouldAutoRetry]); null for everything else.
 RetryableIssue? retryableFrom(SpeechIssue issue) => switch (issue) {
-      SpeechIssue.noSpeech => RetryableIssue.noSpeech,
-      SpeechIssue.client => RetryableIssue.client,
-      _ => null,
-    };
+  SpeechIssue.noSpeech => RetryableIssue.noSpeech,
+  SpeechIssue.client => RetryableIssue.client,
+  _ => null,
+};
 
 /// Picks the best recogniser locale for a spoken language (`'bn'` or `'en'`) from what the device offers.
 /// Bangla: bn_BD, then bn_IN, then any bn*. English: en_US, then en_GB / en_IN, then any en*.
 /// Ids may use `_` or `-` and any case; the original id string is returned. Null when nothing fits.
 String? pickSpeechLocale(String language, Iterable<String> available) {
   String norm(String id) => id.replaceAll('-', '_').toLowerCase();
-  final preferred = language == 'bn' ? const ['bn_bd', 'bn_in'] : const ['en_us', 'en_gb', 'en_in'];
+  final preferred = language == 'bn'
+      ? const ['bn_bd', 'bn_in']
+      : const ['en_us', 'en_gb', 'en_in'];
   final list = available.toList();
   for (final p in preferred) {
     for (final id in list) {
@@ -65,7 +93,10 @@ String? pickSpeechLocale(String language, Iterable<String> available) {
 }
 
 /// 'bn' when the phone's language is Bangla, otherwise 'en'.
-String defaultVoiceLanguage() => PlatformDispatcher.instance.locale.languageCode.toLowerCase() == 'bn' ? 'bn' : 'en';
+String defaultVoiceLanguage() =>
+    PlatformDispatcher.instance.locale.languageCode.toLowerCase() == 'bn'
+    ? 'bn'
+    : 'en';
 
 /// Normalises a recogniser sound level (dB; the range differs per platform) to 0..1.
 class SoundLevelNormalizer {
@@ -138,11 +169,17 @@ class PlatformSpeechService implements SpeechService {
     if (kIsWeb) return SpeechInit.unavailable;
     try {
       final ok = await _stt.initialize(
-        onError: (e) => _onIssue?.call(speechIssueFromError(e.errorMsg), e.errorMsg),
+        onError: (e) =>
+            _onIssue?.call(speechIssueFromError(e.errorMsg), e.errorMsg),
         onStatus: (s) {
           if (s == stt.SpeechToText.listeningStatus) _sawListening = true;
-          final ended = s == stt.SpeechToText.doneStatus || s == stt.SpeechToText.notListeningStatus;
-          final fresh = _sawListening || DateTime.now().difference(_startedAt) > const Duration(milliseconds: 1500);
+          final ended =
+              s == stt.SpeechToText.doneStatus ||
+              s == stt.SpeechToText.notListeningStatus;
+          final fresh =
+              _sawListening ||
+              DateTime.now().difference(_startedAt) >
+                  const Duration(milliseconds: 1500);
           if (ended && fresh && !_doneSent) {
             _doneSent = true;
             _onDone?.call();
@@ -153,7 +190,9 @@ class PlatformSpeechService implements SpeechService {
         _ready = true;
         return SpeechInit.ready;
       }
-      return (await _stt.hasPermission) ? SpeechInit.unavailable : SpeechInit.permissionDenied;
+      return (await _stt.hasPermission)
+          ? SpeechInit.unavailable
+          : SpeechInit.permissionDenied;
     } catch (_) {
       return SpeechInit.unavailable;
     }
@@ -190,7 +229,10 @@ class PlatformSpeechService implements SpeechService {
     await _stt.listen(
       onResult: (r) {
         // generous silence until the first words, then a short one (see SpeechPausePolicy)
-        final shorter = SpeechPausePolicy.pauseAfterResult(alreadyShortened: _shortened, words: r.recognizedWords);
+        final shorter = SpeechPausePolicy.pauseAfterResult(
+          alreadyShortened: _shortened,
+          words: r.recognizedWords,
+        );
         if (shorter != null) {
           _shortened = true;
           try {
@@ -199,7 +241,9 @@ class PlatformSpeechService implements SpeechService {
         }
         onResult(r.recognizedWords, r.finalResult);
       },
-      onSoundLevelChange: onSoundLevel == null ? null : (v) => onSoundLevel(norm(v), v),
+      onSoundLevelChange: onSoundLevel == null
+          ? null
+          : (v) => onSoundLevel(norm(v), v),
       listenOptions: stt.SpeechListenOptions(
         partialResults: true,
         cancelOnError: true,
@@ -231,7 +275,8 @@ class PlatformSpeechService implements SpeechService {
 /// Opens this app's page in the system settings (only iOS has a URL for it). Returns false when it can't — the
 /// caller then tells the user the manual path (Settings → Apps → Ghonta → Permissions → Microphone).
 @visibleForTesting
-Future<bool> Function(Uri) voiceUrlLauncher = (u) => launchUrl(u, mode: LaunchMode.externalApplication);
+Future<bool> Function(Uri) voiceUrlLauncher = (u) =>
+    launchUrl(u, mode: LaunchMode.externalApplication);
 
 Future<bool> openAppSettingsPage() async {
   if (kIsWeb || !Platform.isIOS) return false;

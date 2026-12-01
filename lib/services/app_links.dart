@@ -45,21 +45,27 @@ Uri get termsUri => legalUri(legalBaseUrl, '/terms');
 Future<bool> openPrivacy() => openExternal(privacyUri);
 Future<bool> openTerms() => openExternal(termsUri);
 
-Future<bool> composeSupportMail({required String subject, String note = ''}) async {
+Future<bool> composeSupportMail({
+  required String subject,
+  String note = '',
+}) async {
   await AppInfo.load();
-  return openExternal(buildMailto(
-    to: supportEmail,
-    subject: subject,
-    body: supportMailBody(
-      version: AppInfo.version,
-      build: AppInfo.build,
-      platform: platformLabel(defaultTargetPlatform),
-      note: note,
+  return openExternal(
+    buildMailto(
+      to: supportEmail,
+      subject: subject,
+      body: supportMailBody(
+        version: AppInfo.version,
+        build: AppInfo.build,
+        platform: platformLabel(defaultTargetPlatform),
+        note: note,
+      ),
     ),
-  ));
+  );
 }
 
-String currentStoreUrl() => storeUrlFor(defaultTargetPlatform, play: playStoreUrl, apple: appStoreUrl);
+String currentStoreUrl() =>
+    storeUrlFor(defaultTargetPlatform, play: playStoreUrl, apple: appStoreUrl);
 
 /// Opens the store page. Returns false when the app isn't on this platform's store yet.
 Future<bool> openStoreListing() async {
@@ -70,7 +76,9 @@ Future<bool> openStoreListing() async {
 
 Future<bool> shareApp() async {
   try {
-    await SharePlus.instance.share(ShareParams(text: shareMessage(currentStoreUrl()), subject: appName));
+    await SharePlus.instance.share(
+      ShareParams(text: shareMessage(currentStoreUrl()), subject: appName),
+    );
     return true;
   } catch (_) {
     return false;
@@ -86,11 +94,13 @@ Future<bool> shareExportFile(String json, DateTime now) async {
     final name = exportFileName(now);
     final file = File('${Directory.systemTemp.path}/$name');
     await file.writeAsString(json);
-    await SharePlus.instance.share(ShareParams(
-      files: [XFile(file.path, mimeType: 'application/json', name: name)],
-      fileNameOverrides: [name],
-      subject: 'Ghonta data export',
-    ));
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'application/json', name: name)],
+        fileNameOverrides: [name],
+        subject: 'Ghonta data export',
+      ),
+    );
     return true;
   } catch (_) {
     return false;

@@ -5,15 +5,28 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('legalUri', () {
     test('joins base and path with exactly one slash', () {
-      expect(legalUri('https://site.com', '/privacy').toString(), 'https://site.com/privacy');
-      expect(legalUri('https://site.com/', '/terms').toString(), 'https://site.com/terms');
-      expect(legalUri('https://site.com/', 'terms').toString(), 'https://site.com/terms');
+      expect(
+        legalUri('https://site.com', '/privacy').toString(),
+        'https://site.com/privacy',
+      );
+      expect(
+        legalUri('https://site.com/', '/terms').toString(),
+        'https://site.com/terms',
+      );
+      expect(
+        legalUri('https://site.com/', 'terms').toString(),
+        'https://site.com/terms',
+      );
     });
   });
 
   group('buildMailto', () {
     test('encodes spaces as %20 (not +) and keeps newlines', () {
-      final u = buildMailto(to: 'a@b.com', subject: 'Ghonta support', body: 'Hello world\nLine 2');
+      final u = buildMailto(
+        to: 'a@b.com',
+        subject: 'Ghonta support',
+        body: 'Hello world\nLine 2',
+      );
       expect(u.scheme, 'mailto');
       expect(u.path, 'a@b.com');
       expect(u.toString(), contains('subject=Ghonta%20support'));
@@ -22,7 +35,10 @@ void main() {
     });
 
     test('omits the body when empty', () {
-      expect(buildMailto(to: 'a@b.com', subject: 'x').toString(), 'mailto:a@b.com?subject=x');
+      expect(
+        buildMailto(to: 'a@b.com', subject: 'x').toString(),
+        'mailto:a@b.com?subject=x',
+      );
     });
 
     test('special characters survive', () {
@@ -33,16 +49,34 @@ void main() {
   });
 
   test('support mail body has version + platform only (no personal data)', () {
-    final body = supportMailBody(version: '1.2.3', build: '45', platform: 'Android');
+    final body = supportMailBody(
+      version: '1.2.3',
+      build: '45',
+      platform: 'Android',
+    );
     expect(body, contains('Ghonta 1.2.3 (45)'));
     expect(body, contains('Platform: Android'));
     expect(body, isNot(contains('@')));
-    expect(supportMailBody(version: '1', build: '1', platform: 'iOS', note: 'Hi').startsWith('Hi'), isTrue);
+    expect(
+      supportMailBody(
+        version: '1',
+        build: '1',
+        platform: 'iOS',
+        note: 'Hi',
+      ).startsWith('Hi'),
+      isTrue,
+    );
   });
 
   test('exportFileName pads month and day', () {
-    expect(exportFileName(DateTime(2026, 3, 5)), 'ghonta-export-2026-03-05.json');
-    expect(exportFileName(DateTime(2026, 12, 31)), 'ghonta-export-2026-12-31.json');
+    expect(
+      exportFileName(DateTime(2026, 3, 5)),
+      'ghonta-export-2026-03-05.json',
+    );
+    expect(
+      exportFileName(DateTime(2026, 12, 31)),
+      'ghonta-export-2026-12-31.json',
+    );
   });
 
   test('prettyJson is indented', () {

@@ -13,7 +13,9 @@ Future<void> settle(WidgetTester t, [int ms = 1500]) async {
 }
 
 void main() {
-  testWidgets('Completed page: hero numbers, filters, grouping, reopen', (tester) async {
+  testWidgets('Completed page: hero numbers, filters, grouping, reopen', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1;
     addTearDown(() {
@@ -23,7 +25,8 @@ void main() {
     SharedPreferences.setMockInitialValues({'notifAsked': true});
 
     final now = DateTime.now();
-    DateTime day(int off, int h, int m) => DateTime(now.year, now.month, now.day + off, h, m);
+    DateTime day(int off, int h, int m) =>
+        DateTime(now.year, now.month, now.day + off, h, m);
     final server = FakeServer();
     void done(String title, {required DateTime due, required DateTime at}) {
       final t = server.addTask(title, due: due);
@@ -83,7 +86,10 @@ void main() {
       expect(find.text('Old job'), findsOneWidget);
 
       // reopen from the check button: it leaves the page and the count drops
-      await tester.tap(find.byIcon(Icons.check_circle_rounded).first, warnIfMissed: false);
+      await tester.tap(
+        find.byIcon(Icons.check_circle_rounded).first,
+        warnIfMissed: false,
+      );
       await settle(tester, 1500);
       expect(find.textContaining('3'), findsWidgets);
       expect(find.text('2 today · 4 this week'), findsNothing);
@@ -91,7 +97,9 @@ void main() {
     }, () => server.client());
   });
 
-  testWidgets('Completed page: empty state and empty-for-filter state', (tester) async {
+  testWidgets('Completed page: empty state and empty-for-filter state', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1;
     addTearDown(() {
@@ -114,7 +122,10 @@ void main() {
       // complete the task (due in 2 h; make sure it is today) then use a filter that matches nothing
       final t = server.tasks.first;
       t['status'] = 'completed';
-      t['dueAt'] = DateTime.now().add(const Duration(minutes: 30)).toUtc().toIso8601String();
+      t['dueAt'] = DateTime.now()
+          .add(const Duration(minutes: 30))
+          .toUtc()
+          .toIso8601String();
       t['completedAt'] = DateTime.now().toUtc().toIso8601String();
       await appState.refresh(silent: true);
       await settle(tester, 1500);

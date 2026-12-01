@@ -7,15 +7,23 @@ import 'package:app/utils/bangla_format.dart';
 import 'package:app/utils/dates.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Map<String, dynamic> _fx(String name) => jsonDecode(File('test/fixtures/$name').readAsStringSync()) as Map<String, dynamic>;
+Map<String, dynamic> _fx(String name) =>
+    jsonDecode(File('test/fixtures/$name').readAsStringSync())
+        as Map<String, dynamic>;
 
 void main() {
   group('বঙ্গাব্দ — shared/bangla-date-fixtures.json', () {
     final fx = _fx('bangla-date-fixtures.json');
-    test('month names match the shared list', () => expect(banglaCalendarMonths, fx['months']));
+    test(
+      'month names match the shared list',
+      () => expect(banglaCalendarMonths, fx['months']),
+    );
     for (final c in fx['cases'] as List) {
       test('${c['date']} → ${c['expect']}', () {
-        expect(toBanglaDate(DateTime.parse(c['date'] as String)).bangla, c['expect']);
+        expect(
+          toBanglaDate(DateTime.parse(c['date'] as String)).bangla,
+          c['expect'],
+        );
       });
     }
   });
@@ -29,13 +37,19 @@ void main() {
     for (final c in fx['time'] as List) {
       test('${c['hm']} → ${c['expect']}', () {
         final p = (c['hm'] as String).split(':');
-        expect(banglaTime(DateTime(2026, 12, 1, int.parse(p[0]), int.parse(p[1]))), c['expect']);
+        expect(
+          banglaTime(DateTime(2026, 12, 1, int.parse(p[0]), int.parse(p[1]))),
+          c['expect'],
+        );
       });
     }
     final now = DateTime.parse((fx['dayLabel'] as Map)['now'] as String);
     for (final c in (fx['dayLabel'] as Map)['cases'] as List) {
       test('day ${c['date']} → ${c['expect']}', () {
-        expect(banglaDayLabel(DateTime.parse(c['date'] as String), now), c['expect']);
+        expect(
+          banglaDayLabel(DateTime.parse(c['date'] as String), now),
+          c['expect'],
+        );
       });
     }
   });

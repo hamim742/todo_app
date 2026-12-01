@@ -8,27 +8,50 @@ import 'package:http/testing.dart';
 class FakeServer {
   final tasks = <Map<String, dynamic>>[];
   final goals = <Map<String, dynamic>>[];
-  bool failGoalPatch = false; // PATCH /goals/:id answers 500
+  bool failGoalPatch = false; // PATCH /goals/:id is refused (400): the server says no, it is not an outage
   final requests = <String>[]; // "METHOD /path"
-  final bodies = <String, Map<String, dynamic>>{}; // last JSON body per "METHOD /path"
-  Map<String, dynamic> user = {'id': 'u1', 'name': 'Guest', 'email': 'g@guest.local'};
+  final bodies =
+      <String, Map<String, dynamic>>{}; // last JSON body per "METHOD /path"
+  Map<String, dynamic> user = {
+    'id': 'u1',
+    'name': 'Guest',
+    'email': 'g@guest.local',
+  };
   bool rejectAccountTokens = false; // simulate an expired account token
   bool failDelete = false; // DELETE /user/me answers 500
   /// Simulates a backend with no Firebase credentials: POST /auth/google answers 503.
   bool googleUnavailable = false;
   bool failMe = false; // GET /user/me answers 500
-  bool failPlanning = false; // PATCH /user/me with `planning` answers 500 (offline-ish)
+  bool failPlanning =
+      false; // PATCH /user/me with `planning` answers 500 (offline-ish)
   /// The server refuses /auth/change-password the way it does for a Google-only account.
   bool googleOnlyPassword = false;
-  bool failSnooze = false; // POST /tasks/:id/snooze answers 500
+  bool failSnooze = false; // POST /tasks/:id/snooze is refused (400)
   Completer<void>? snoozeGate; // hold the snooze response until completed (to observe the in-flight state)
 
   static const accountEmail = 'me@example.com';
 
-  http.Response _ok(Object? d) =>
-      http.Response(jsonEncode({'success': true, 'data': d}), 200, headers: {'content-type': 'application/json'});
-  http.Response _err(int code, String msg) =>
-      http.Response(jsonEncode({'success': false, 'message': msg, 'errorDetails': []}), code, headers: {'content-type': 'application/json'});
+  /// No connection at all: every request fails the way a dead network does.
+  bool offline = false;
+
+  /// The server is up but broken: every task/goal request answers 500.
+  bool serverDown = false;
+
+  /// "METHOD /path" keys whose request is processed by the server but whose response never arrives
+  /// (the phone loses signal right after sending). Each key is used once.
+  final loseResponse = <String>{};
+  var _seq = 0;
+
+  http.Response _ok(Object? d) => http.Response(
+    jsonEncode({'success': true, 'data': d}),
+    200,
+    headers: {'content-type': 'application/json'},
+  );
+  http.Response _err(int code, String msg) => http.Response(
+    jsonEncode({'success': false, 'message': msg, 'errorDetails': []}),
+    code,
+    headers: {'content-type': 'application/json'},
+  );
 
   /// When true, the server leaves `provider` out (what an older backend did), so tests can cover the legacy fallback.
   bool omitProvider = false;
@@ -40,161 +63,287 @@ class FakeServer {
   bool? accountVerified;
   bool failForgot = false; // POST /auth/forgot-password answers 500
 
-  Map<String, dynamic> _account(String name, String email, {String provider = 'password', String? picture, bool hasGoogle = false}) => {
-        'id': 'u1',
-        'name': name,
-        'email': email,
-        if (!omitProvider) 'provider': provider,
-        if (!omitProvider) 'hasGoogle': hasGoogle,
-        'picture': ?picture,
-        if (accountVerified != null && provider == 'password') 'isVerified': accountVerified,
-      };
+  Map<String, dynamic> _account(
+    String name,
+    String email, {
+    String provider = 'password',
+    String? picture,
+    bool hasGoogle = false,
+  }) => {
+    'id': 'u1',
+    'name': name,
+    'email': email,
+    if (!omitProvider) 'provider': provider,
+    if (!omitProvider) 'hasGoogle': hasGoogle,
+    'picture': ?picture,
+    if (accountVerified != null && provider == 'password')
+      'isVerified': accountVerified,
+  };
 
   http.Client client() => MockClient((req) async {
-        final path = req.url.path.replaceFirst('/api/v1', '');
-        requests.add('${req.method} $path');
-        Map<String, dynamic> body = {};
-        if (req.body.isNotEmpty) {
-          body = jsonDecode(req.body) as Map<String, dynamic>;
-          bodies['${req.method} $path'] = body;
-        }
-        final auth = req.headers['Authorization'];
+    if (offline) throw http.ClientException('offline');
+    final path = req.url.path.replaceFirst('/api/v1', '');
+    final res = await _handle(req);
+    if (loseResponse.remove('${req.method} $path')) {
+      throw http.ClientException('connection lost');
+    }
+    return res;
+  });
 
-        if (path == '/auth/guest') {
-          if (user['email'] != null && !(user['email'] as String).endsWith('@guest.local')) {
-            tasks.clear(); // the old guest was merged/upgraded away: a brand-new empty one is created
-          }
-          user = {'id': 'g${requests.length}', 'name': 'Guest', 'email': 'g@guest.local', if (!omitProvider) 'provider': 'guest'};
-          return _ok({'accessToken': 'guest-token', 'user': user});
-        }
-        if (rejectAccountTokens && auth == 'Bearer account-token') return _err(401, 'Invalid or expired token');
+  Future<http.Response> _handle(http.Request req) async {
+    final path = req.url.path.replaceFirst('/api/v1', '');
+    requests.add('${req.method} $path');
+    Map<String, dynamic> body = {};
+    if (req.body.isNotEmpty) {
+      body = jsonDecode(req.body) as Map<String, dynamic>;
+      bodies['${req.method} $path'] = body;
+    }
+    final auth = req.headers['Authorization'];
 
-        if (path == '/auth/upgrade') {
-          if (body['email'] == 'taken@example.com') return _err(409, 'An account with this email already exists. Sign in instead.');
-          user = _account(body['name'] as String, body['email'] as String);
-          return _ok({'accessToken': 'account-token', 'user': user});
-        }
-        if (path == '/auth/login') {
-          if (body['email'] != accountEmail || body['password'] != 'secret12') return _err(401, 'Invalid credentials');
-          final merged = body['guestToken'] != null ? tasks.length : 0;
-          user = dualAccount ? _account('Hamim', accountEmail, picture: 'https://example.com/pic.png', hasGoogle: true) : _account('Hamim', accountEmail);
-          return _ok({'accessToken': 'account-token', 'user': user, 'merged': merged});
-        }
-        if (path == '/auth/google') {
-          if (googleUnavailable) return _err(503, 'Google sign-in is not configured on the server');
-          final merged = body['guestToken'] != null ? tasks.length : 0;
-          user = dualAccount
-              ? _account('Hamim', accountEmail, picture: 'https://example.com/pic.png', hasGoogle: true)
-              : _account('Google Person', 'g.person@gmail.com', provider: 'google', picture: 'https://example.com/pic.png', hasGoogle: true);
-          return _ok({'accessToken': 'account-token', 'user': user, 'merged': merged});
-        }
-        if (path == '/auth/forgot-password') {
-          if (failForgot) return _err(500, 'Could not send the email');
-          return _ok(null); // same answer whether or not the e-mail has an account
-        }
-        if (path == '/auth/send-verification') {
-          return _ok({'sent': user['isVerified'] != true});
-        }
-        if (path == '/auth/change-password') {
-          if (googleOnlyPassword) return _err(400, 'This account signs in with Google, so it has no password to change.');
-          return body['oldPassword'] == 'wrong' ? _err(400, 'Old password does not match') : _ok({'message': 'ok'});
-        }
-        if (path == '/user/me' && req.method == 'DELETE') {
-          if (failDelete) return _err(500, 'Could not delete the account');
-          tasks.clear();
-          user = {'id': 'deleted', 'name': 'Guest', 'email': 'deleted@guest.local'};
-          return _ok(null);
-        }
-        if (path == '/user/me/export') {
-          return _ok({'exportedAt': '2026-11-30T10:00:00.000Z', 'user': user, 'goals': [], 'tasks': tasks});
-        }
-        if (path == '/user/me') {
-          if (req.method == 'GET' && failMe) return _err(500, 'boom');
-          if (req.method == 'PATCH') {
-            if (failPlanning && body.containsKey('planning')) return _err(500, 'planning failed');
-            user = {
-              ...user,
-              if (body.containsKey('name')) 'name': body['name'],
-              if (body.containsKey('planning')) 'planning': body['planning'],
-            };
-          }
-          return _ok(user);
-        }
-        if (path == '/goals' && req.method == 'GET') return _ok(goals);
-        if (path == '/goals' && req.method == 'POST') {
-          final g = {
-            'id': 'goal${goals.length + 100}',
-            'title': body['title'],
-            'description': null,
-            'targetDate': body['targetDate'],
-            'stats': {'total': 0, 'completed': 0, 'pending': 0, 'missed': 0, 'progress': 0},
-          };
-          goals.insert(0, g);
-          return _ok(g);
-        }
-        final gm = RegExp(r'^/goals/([^/]+)$').firstMatch(path);
-        if (gm != null) {
-          final i = goals.indexWhere((x) => x['id'] == gm.group(1));
-          if (i < 0) return _err(404, 'Goal not found');
-          if (req.method == 'DELETE') {
-            goals.removeAt(i);
-            return _ok(null);
-          }
-          if (req.method == 'PATCH') {
-            if (failGoalPatch) return _err(500, 'Could not save the goal');
-            goals[i] = {...goals[i], 'title': body['title'] ?? goals[i]['title'], 'targetDate': body['targetDate']};
-            return _ok(goals[i]);
-          }
-        }
-        if (path == '/tasks' && req.method == 'GET') return _ok(tasks);
-        if (path == '/tasks' && req.method == 'POST') {
-          final t = {
-            'id': 'id${tasks.length}',
-            'title': body['title'],
-            'description': body['description'],
-            'priority': body['priority'],
-            'dueAt': body['dueAt'],
-            'remindBefore': body['remindBefore'],
-            'repeat': body['repeat'] ?? 'none',
-            'status': 'pending',
-            'goalId': null,
-          };
-          tasks.add(t);
-          return _ok(t);
-        }
-        final sn = RegExp(r'^/tasks/([^/]+)/snooze$').firstMatch(path);
-        if (sn != null && req.method == 'POST') {
-          if (snoozeGate != null) await snoozeGate!.future;
-          if (failSnooze) return _err(500, 'Snooze failed');
-          final t = tasks.firstWhere((x) => x['id'] == sn.group(1));
-          if (t['status'] == 'completed') return _err(400, 'Only pending tasks can be snoozed');
-          t['snoozedUntil'] = DateTime.now().add(Duration(minutes: body['minutes'] as int)).toUtc().toIso8601String();
-          return _ok(t);
-        }
-        final m = RegExp(r'^/tasks/([^/]+)(/complete|/reopen)?$').firstMatch(path);
-        if (m != null) {
-          final t = tasks.firstWhere((x) => x['id'] == m.group(1));
-          if (req.method == 'DELETE') {
-            tasks.remove(t);
-            return _ok(null);
-          }
-          if (m.group(2) == '/complete') {
-            t['status'] = 'completed';
-            t['completedAt'] = DateTime.now().toUtc().toIso8601String();
-          }
-          if (m.group(2) == '/reopen') {
-            t['status'] = 'pending';
-            t['completedAt'] = null;
-          }
-          if (m.group(2) != null) t['snoozedUntil'] = null; // the server clears a snooze on complete/reopen
-          if (req.method == 'PATCH' && m.group(2) == null) t.addAll(body);
-          return _ok(t);
-        }
-        return http.Response('{}', 404);
+    if (path == '/auth/guest') {
+      if (user['email'] != null &&
+          !(user['email'] as String).endsWith('@guest.local')) {
+        tasks.clear(); // the old guest was merged/upgraded away: a brand-new empty one is created
+      }
+      user = {
+        'id': 'g${requests.length}',
+        'name': 'Guest',
+        'email': 'g@guest.local',
+        if (!omitProvider) 'provider': 'guest',
+      };
+      return _ok({'accessToken': 'guest-token', 'user': user});
+    }
+    if (rejectAccountTokens && auth == 'Bearer account-token') {
+      return _err(401, 'Invalid or expired token');
+    }
+
+    if (path == '/auth/upgrade') {
+      if (body['email'] == 'taken@example.com') {
+        return _err(
+          409,
+          'An account with this email already exists. Sign in instead.',
+        );
+      }
+      user = _account(body['name'] as String, body['email'] as String);
+      return _ok({'accessToken': 'account-token', 'user': user});
+    }
+    if (path == '/auth/login') {
+      if (body['email'] != accountEmail || body['password'] != 'secret12') {
+        return _err(401, 'Invalid credentials');
+      }
+      final merged = body['guestToken'] != null ? tasks.length : 0;
+      user = dualAccount
+          ? _account(
+              'Hamim',
+              accountEmail,
+              picture: 'https://example.com/pic.png',
+              hasGoogle: true,
+            )
+          : _account('Hamim', accountEmail);
+      return _ok({
+        'accessToken': 'account-token',
+        'user': user,
+        'merged': merged,
       });
+    }
+    if (path == '/auth/google') {
+      if (googleUnavailable) {
+        return _err(503, 'Google sign-in is not configured on the server');
+      }
+      final merged = body['guestToken'] != null ? tasks.length : 0;
+      user = dualAccount
+          ? _account(
+              'Hamim',
+              accountEmail,
+              picture: 'https://example.com/pic.png',
+              hasGoogle: true,
+            )
+          : _account(
+              'Google Person',
+              'g.person@gmail.com',
+              provider: 'google',
+              picture: 'https://example.com/pic.png',
+              hasGoogle: true,
+            );
+      return _ok({
+        'accessToken': 'account-token',
+        'user': user,
+        'merged': merged,
+      });
+    }
+    if (path == '/auth/forgot-password') {
+      if (failForgot) return _err(500, 'Could not send the email');
+      return _ok(null); // same answer whether or not the e-mail has an account
+    }
+    if (path == '/auth/send-verification') {
+      return _ok({'sent': user['isVerified'] != true});
+    }
+    if (path == '/auth/change-password') {
+      if (googleOnlyPassword) {
+        return _err(
+          400,
+          'This account signs in with Google, so it has no password to change.',
+        );
+      }
+      return body['oldPassword'] == 'wrong'
+          ? _err(400, 'Old password does not match')
+          : _ok({'message': 'ok'});
+    }
+    if (path == '/user/me' && req.method == 'DELETE') {
+      if (failDelete) return _err(500, 'Could not delete the account');
+      tasks.clear();
+      user = {'id': 'deleted', 'name': 'Guest', 'email': 'deleted@guest.local'};
+      return _ok(null);
+    }
+    if (path == '/user/me/export') {
+      return _ok({
+        'exportedAt': '2026-11-30T10:00:00.000Z',
+        'user': user,
+        'goals': [],
+        'tasks': tasks,
+      });
+    }
+    if (path == '/user/me') {
+      if (req.method == 'GET' && failMe) return _err(500, 'boom');
+      if (req.method == 'PATCH') {
+        if (failPlanning && body.containsKey('planning')) {
+          return _err(500, 'planning failed');
+        }
+        user = {
+          ...user,
+          if (body.containsKey('name')) 'name': body['name'],
+          if (body.containsKey('planning')) 'planning': body['planning'],
+        };
+      }
+      return _ok(user);
+    }
+    if (path == '/goals' && req.method == 'GET') return _ok(goals);
+    if (path == '/goals' && req.method == 'POST') {
+      final g = {
+        'id': 'goal${_seq++ + 100}',
+        'title': body['title'],
+        'description': null,
+        'targetDate': body['targetDate'],
+        'stats': {
+          'total': 0,
+          'completed': 0,
+          'pending': 0,
+          'missed': 0,
+          'progress': 0,
+        },
+      };
+      goals.insert(0, g);
+      return _ok(g);
+    }
+    final gm = RegExp(r'^/goals/([^/]+)$').firstMatch(path);
+    if (gm != null) {
+      final i = goals.indexWhere((x) => x['id'] == gm.group(1));
+      if (i < 0) return _err(404, 'Goal not found');
+      if (req.method == 'DELETE') {
+        goals.removeAt(i);
+        return _ok(null);
+      }
+      if (req.method == 'PATCH') {
+        if (failGoalPatch) return _err(400, 'Could not save the goal');
+        goals[i] = {
+          ...goals[i],
+          'title': body['title'] ?? goals[i]['title'],
+          'targetDate': body['targetDate'],
+        };
+        return _ok(goals[i]);
+      }
+    }
+    if (serverDown && (path.startsWith('/tasks') || path.startsWith('/goals'))) {
+      return _err(500, 'Something went wrong');
+    }
+    if (path == '/tasks' && req.method == 'GET') return _ok(tasks);
+    if (path == '/tasks' && req.method == 'POST') {
+      if (((body['title'] as String?) ?? '').trim().isEmpty) {
+        return _err(400, 'Title is required');
+      }
+      final t = {
+        'id': 'id${_seq++}',
+        'title': body['title'],
+        'description': body['description'],
+        'priority': body['priority'],
+        'dueAt': body['dueAt'],
+        'remindBefore': body['remindBefore'],
+        'repeat': body['repeat'] ?? 'none',
+        'status': 'pending',
+        'goalId': body['goalId'],
+        'snoozedUntil': null,
+      };
+      tasks.add(t);
+      return _ok(t);
+    }
+    final sn = RegExp(r'^/tasks/([^/]+)/snooze$').firstMatch(path);
+    if (sn != null && req.method == 'POST') {
+      if (snoozeGate != null) await snoozeGate!.future;
+      if (failSnooze) return _err(400, 'Snooze failed');
+      final i = tasks.indexWhere((x) => x['id'] == sn.group(1));
+      if (i < 0) return _err(404, 'Task not found');
+      final t = tasks[i];
+      if (t['status'] == 'completed') {
+        return _err(400, 'Only pending tasks can be snoozed');
+      }
+      t['snoozedUntil'] = DateTime.now()
+          .add(Duration(minutes: body['minutes'] as int))
+          .toUtc()
+          .toIso8601String();
+      return _ok(t);
+    }
+    final m = RegExp(r'^/tasks/([^/]+)(/complete|/reopen)?$').firstMatch(path);
+    if (m != null) {
+      final i = tasks.indexWhere((x) => x['id'] == m.group(1));
+      if (i < 0) return _err(404, 'Task not found');
+      final t = tasks[i];
+      if (req.method == 'DELETE') {
+        tasks.remove(t);
+        return _ok(null);
+      }
+      if (m.group(2) == '/complete') {
+        t['status'] = 'completed';
+        t['completedAt'] = DateTime.now().toUtc().toIso8601String();
+        // like the real server: completing a repeating task creates the next occurrence
+        final step = {'daily': 1, 'weekly': 7}[t['repeat']];
+        if (step != null) {
+          var next = DateTime.parse(t['dueAt'] as String)
+              .add(Duration(days: step));
+          while (!next.isAfter(DateTime.now())) {
+            next = next.add(Duration(days: step));
+          }
+          tasks.add({
+            ...t,
+            'id': 'id${_seq++}',
+            'status': 'pending',
+            'completedAt': null,
+            'snoozedUntil': null,
+            'dueAt': next.toUtc().toIso8601String(),
+          });
+        }
+      }
+      if (m.group(2) == '/reopen') {
+        t['status'] = 'pending';
+        t['completedAt'] = null;
+      }
+      if (m.group(2) != null) {
+        t['snoozedUntil'] =
+            null; // the server clears a snooze on complete/reopen
+      }
+      if (req.method == 'PATCH' && m.group(2) == null) t.addAll(body);
+      return _ok(t);
+    }
+    return http.Response('{}', 404);
+  }
 
   /// Seeds a goal with server-computed stats (total = completed + pending + missed).
-  Map<String, dynamic> addGoal(String title, {DateTime? target, int completed = 0, int pending = 0, int missed = 0}) {
+  Map<String, dynamic> addGoal(
+    String title, {
+    DateTime? target,
+    int completed = 0,
+    int pending = 0,
+    int missed = 0,
+  }) {
     final total = completed + pending + missed;
     final g = {
       'id': 'goal${goals.length}',
@@ -219,7 +368,9 @@ class FakeServer {
       'title': title,
       'description': null,
       'priority': 'medium',
-      'dueAt': (due ?? DateTime.now().add(const Duration(hours: 2))).toUtc().toIso8601String(),
+      'dueAt': (due ?? DateTime.now().add(const Duration(hours: 2)))
+          .toUtc()
+          .toIso8601String(),
       'remindBefore': 0,
       'repeat': 'none',
       'status': 'pending',

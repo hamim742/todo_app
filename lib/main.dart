@@ -16,16 +16,26 @@ void showToast(String message, {bool error = false}) {
   if (m == null) return;
   m
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      // success: navy card with a sky check; error: rose
-      content: Row(children: [
-        Icon(error ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 20, color: error ? Colors.white : AppColors.sky),
-        const SizedBox(width: 10),
-        Expanded(child: Text(message, style: const TextStyle(color: Colors.white))),
-      ]),
-      backgroundColor: error ? AppColors.rose : AppColors.navy,
-      duration: const Duration(seconds: 3),
-    ));
+    ..showSnackBar(
+      SnackBar(
+        // success: navy card with a sky check; error: rose
+        content: Row(
+          children: [
+            Icon(
+              error ? Icons.error_outline_rounded : Icons.check_circle_rounded,
+              size: 20,
+              color: error ? Colors.white : AppColors.sky,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(message, style: const TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
+        backgroundColor: error ? AppColors.rose : AppColors.navy,
+        duration: const Duration(seconds: 3),
+      ),
+    );
 }
 
 void showUndo(String message, VoidCallback onUndo) {
@@ -33,23 +43,37 @@ void showUndo(String message, VoidCallback onUndo) {
   if (m == null) return;
   m
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(message, maxLines: 1, overflow: TextOverflow.ellipsis),
-      duration: AppState.undoWindow,
-      action: SnackBarAction(label: tr('Undo', 'ফিরিয়ে আনুন'), onPressed: onUndo),
-    ));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message, maxLines: 1, overflow: TextOverflow.ellipsis),
+        duration: AppState.undoWindow,
+        action: SnackBarAction(
+          label: tr('Undo', 'ফিরিয়ে আনুন'),
+          onPressed: onUndo,
+        ),
+      ),
+    );
 }
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb) await NotificationService.instance.init();
   await appState.loadSettings();
-  NotificationService.instance.onSnoozed = (id) => appState.onNotificationSnoozed(id);
+  NotificationService.instance.onSnoozed = (id) =>
+      appState.onNotificationSnoozed(id);
   // tapping a "plan tomorrow" notification (app open, or cold start) runs the voice → new-task flow
   NotificationService.instance.onPlanTapped = appState.requestPlanTomorrow;
-  if (NotificationService.instance.takeLaunchedForPlan()) appState.requestPlanTomorrow();
+  if (NotificationService.instance.takeLaunchedForPlan()) {
+    appState.requestPlanTomorrow();
+  }
   appState.onSessionExpired = () {
-    showToast(tr('Session expired — please sign in again', 'সেশনের মেয়াদ শেষ — আবার সাইন ইন করুন'), error: true);
+    showToast(
+      tr(
+        'Session expired — please sign in again',
+        'সেশনের মেয়াদ শেষ — আবার সাইন ইন করুন',
+      ),
+      error: true,
+    );
     appState.tabRequest.value = 5;
   };
   runApp(const TodoApp());
@@ -132,8 +156,10 @@ class _Splash extends StatefulWidget {
 }
 
 class _SplashState extends State<_Splash> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))
-    ..repeat(reverse: true);
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat(reverse: true);
 
   @override
   void dispose() {
@@ -150,23 +176,42 @@ class _SplashState extends State<_Splash> with SingleTickerProviderStateMixin {
           mainAxisSize: MainAxisSize.min,
           children: [
             ScaleTransition(
-              scale: Tween(begin: 0.92, end: 1.06).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+              scale: Tween(
+                begin: 0.92,
+                end: 1.06,
+              ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
               child: Container(
                 width: 92,
                 height: 92,
                 decoration: BoxDecoration(
                   gradient: AppColors.heroGradient,
                   borderRadius: BorderRadius.circular(28),
-                  boxShadow: [BoxShadow(color: AppColors.blue.withValues(alpha: 0.4), blurRadius: 26, offset: const Offset(0, 12))],
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.blue.withValues(alpha: 0.4),
+                      blurRadius: 26,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
                 ),
-                child: const Icon(Icons.alarm_on_rounded, size: 48, color: Colors.white),
+                child: const Icon(
+                  Icons.alarm_on_rounded,
+                  size: 48,
+                  color: Colors.white,
+                ),
               ),
             ),
             const SizedBox(height: 22),
-            Text(tr('Ghonta', 'ঘণ্টা'),
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              tr('Ghonta', 'ঘণ্টা'),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 6),
-            Text(tr('Getting things ready…', 'সব প্রস্তুত করছি…'), style: TextStyle(color: scheme.onSurfaceVariant)),
+            Text(
+              tr('Getting things ready…', 'সব প্রস্তুত করছি…'),
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
           ],
         ),
       ),
@@ -190,21 +235,36 @@ class _RetryScreen extends StatelessWidget {
               Container(
                 width: 88,
                 height: 88,
-                decoration: BoxDecoration(color: scheme.errorContainer, shape: BoxShape.circle),
-                child: Icon(Icons.cloud_off_rounded, size: 42, color: scheme.onErrorContainer),
+                decoration: BoxDecoration(
+                  color: scheme.errorContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.cloud_off_rounded,
+                  size: 42,
+                  color: scheme.onErrorContainer,
+                ),
               ),
               const SizedBox(height: 20),
-              Text(tr("Can't reach the server", 'সার্ভারে পৌঁছানো যাচ্ছে না'),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(
+                tr("Can't reach the server", 'সার্ভারে পৌঁছানো যাচ্ছে না'),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
               const SizedBox(height: 8),
               Text(
-                tr('${appState.startError ?? 'Something went wrong'}.\nCheck your connection and that the backend is running.',
-                    '${appState.startError ?? 'কিছু একটা সমস্যা হয়েছে'}।\nইন্টারনেট সংযোগ আর সার্ভার চালু আছে কিনা দেখুন।'),
+                tr(
+                  '${appState.startError ?? 'Something went wrong'}.\nCheck your connection and that the backend is running.',
+                  '${appState.startError ?? 'কিছু একটা সমস্যা হয়েছে'}।\nইন্টারনেট সংযোগ আর সার্ভার চালু আছে কিনা দেখুন।',
+                ),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 6),
-              Text(apiUrl, style: TextStyle(fontSize: 11, color: scheme.outline)),
+              Text(
+                apiUrl,
+                style: TextStyle(fontSize: 11, color: scheme.outline),
+              ),
               const SizedBox(height: 22),
               FilledButton.icon(
                 onPressed: appState.start,

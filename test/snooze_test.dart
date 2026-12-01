@@ -18,16 +18,15 @@ Task task({
   int remind = 0,
   DateTime? snoozedUntil,
   bool completed = false,
-}) =>
-    Task(
-      id: id,
-      title: 'T',
-      dueAt: due,
-      remindBefore: remind,
-      priority: 'medium',
-      completed: completed,
-      snoozedUntil: snoozedUntil,
-    );
+}) => Task(
+  id: id,
+  title: 'T',
+  dueAt: due,
+  remindBefore: remind,
+  priority: 'medium',
+  completed: completed,
+  snoozedUntil: snoozedUntil,
+);
 
 Future<AppState> started() async {
   final s = AppState();
@@ -55,20 +54,35 @@ void main() {
 
     test('a future snooze wins, even when the deadline already passed', () {
       final until = now.add(const Duration(minutes: 30));
-      final t = task(due: now.subtract(const Duration(hours: 1)), snoozedUntil: until);
+      final t = task(
+        due: now.subtract(const Duration(hours: 1)),
+        snoozedUntil: until,
+      );
       expect(t.ringAtFor(now), until);
       expect(t.isSnoozed(now), isTrue);
-      expect(t.isMissed, isTrue, reason: 'snoozing must not hide an overdue task');
+      expect(
+        t.isMissed,
+        isTrue,
+        reason: 'snoozing must not hide an overdue task',
+      );
     });
 
     test('a snooze that already passed is ignored', () {
-      final t = task(due: now.add(const Duration(hours: 2)), remind: 30, snoozedUntil: now.subtract(const Duration(minutes: 1)));
+      final t = task(
+        due: now.add(const Duration(hours: 2)),
+        remind: 30,
+        snoozedUntil: now.subtract(const Duration(minutes: 1)),
+      );
       expect(t.ringAtFor(now), now.add(const Duration(minutes: 90)));
       expect(t.isSnoozed(now), isFalse);
     });
 
     test('completed tasks are never "snoozed"', () {
-      final t = task(due: now, snoozedUntil: now.add(const Duration(hours: 1)), completed: true);
+      final t = task(
+        due: now,
+        snoozedUntil: now.add(const Duration(hours: 1)),
+        completed: true,
+      );
       expect(t.isSnoozed(now), isFalse);
     });
 
@@ -76,24 +90,44 @@ void main() {
       final until = now.add(const Duration(minutes: 5));
       final a = task(due: now).copyWith(snoozedUntil: until);
       expect(a.snoozedUntil, until);
-      expect(a.copyWith(completed: true).snoozedUntil, until, reason: 'unrelated edits keep it');
+      expect(
+        a.copyWith(completed: true).snoozedUntil,
+        until,
+        reason: 'unrelated edits keep it',
+      );
       expect(a.copyWith(clearSnooze: true).snoozedUntil, isNull);
     });
 
-    test('fromJson reads snoozedUntil (UTC -> local) and tolerates null/missing', () {
-      final base = {'id': '1', 'title': 't', 'dueAt': '2026-11-29T10:00:00.000Z', 'status': 'pending'};
-      expect(Task.fromJson(base).snoozedUntil, isNull);
-      expect(Task.fromJson({...base, 'snoozedUntil': null}).snoozedUntil, isNull);
-      final t = Task.fromJson({...base, 'snoozedUntil': '2026-11-29T11:30:00.000Z'});
-      expect(t.snoozedUntil!.toUtc(), DateTime.utc(2026, 11, 29, 11, 30));
-    });
+    test(
+      'fromJson reads snoozedUntil (UTC -> local) and tolerates null/missing',
+      () {
+        final base = {
+          'id': '1',
+          'title': 't',
+          'dueAt': '2026-11-29T10:00:00.000Z',
+          'status': 'pending',
+        };
+        expect(Task.fromJson(base).snoozedUntil, isNull);
+        expect(
+          Task.fromJson({...base, 'snoozedUntil': null}).snoozedUntil,
+          isNull,
+        );
+        final t = Task.fromJson({
+          ...base,
+          'snoozedUntil': '2026-11-29T11:30:00.000Z',
+        });
+        expect(t.snoozedUntil!.toUtc(), DateTime.utc(2026, 11, 29, 11, 30));
+      },
+    );
   });
 
   group('SnoozeMap (local snoozes)', () {
     final now = DateTime(2026, 11, 29, 20, 0);
 
     test('persists through encode/decode', () {
-      final m = SnoozeMap()..set('a', now.add(const Duration(minutes: 10)))..set('b', now.add(const Duration(hours: 1)));
+      final m = SnoozeMap()
+        ..set('a', now.add(const Duration(minutes: 10)))
+        ..set('b', now.add(const Duration(hours: 1)));
       final back = SnoozeMap.decode(m.encode());
       expect(back.length, 2);
       expect(back.untilFor('a', now), now.add(const Duration(minutes: 10)));
@@ -104,11 +138,17 @@ void main() {
       expect(SnoozeMap.decode('').length, 0);
       expect(SnoozeMap.decode('not json').length, 0);
       expect(SnoozeMap.decode('[1,2]').length, 0);
-      expect(SnoozeMap.decode('{"a":"x","b":5}').length, 1, reason: 'non-numeric values are dropped');
+      expect(
+        SnoozeMap.decode('{"a":"x","b":5}').length,
+        1,
+        reason: 'non-numeric values are dropped',
+      );
     });
 
     test('untilFor only returns future snoozes', () {
-      final m = SnoozeMap()..set('past', now.subtract(const Duration(minutes: 1)))..set('future', now.add(const Duration(minutes: 1)));
+      final m = SnoozeMap()
+        ..set('past', now.subtract(const Duration(minutes: 1)))
+        ..set('future', now.add(const Duration(minutes: 1)));
       expect(m.untilFor('past', now), isNull);
       expect(m.untilFor('future', now), isNotNull);
       expect(m.untilFor('missing', now), isNull);
@@ -131,53 +171,117 @@ void main() {
     });
 
     test('applyLocalSnooze: max(local, server) wins; completed untouched', () {
-      final local = SnoozeMap()..set('t1', now.add(const Duration(minutes: 30)));
+      final local = SnoozeMap()
+        ..set('t1', now.add(const Duration(minutes: 30)));
       final due = now.add(const Duration(hours: 3));
 
       // no server snooze -> local applies
-      expect(applyLocalSnooze(task(due: due), local, now).snoozedUntil, now.add(const Duration(minutes: 30)));
+      expect(
+        applyLocalSnooze(task(due: due), local, now).snoozedUntil,
+        now.add(const Duration(minutes: 30)),
+      );
       // server later than local -> server kept
       final later = now.add(const Duration(hours: 1));
-      expect(applyLocalSnooze(task(due: due, snoozedUntil: later), local, now).snoozedUntil, later);
+      expect(
+        applyLocalSnooze(
+          task(due: due, snoozedUntil: later),
+          local,
+          now,
+        ).snoozedUntil,
+        later,
+      );
       // server earlier than local -> local wins
       final earlier = now.add(const Duration(minutes: 5));
-      expect(applyLocalSnooze(task(due: due, snoozedUntil: earlier), local, now).snoozedUntil, now.add(const Duration(minutes: 30)));
+      expect(
+        applyLocalSnooze(
+          task(due: due, snoozedUntil: earlier),
+          local,
+          now,
+        ).snoozedUntil,
+        now.add(const Duration(minutes: 30)),
+      );
       // completed task stays untouched
-      expect(applyLocalSnooze(task(due: due, completed: true), local, now).snoozedUntil, isNull);
+      expect(
+        applyLocalSnooze(
+          task(due: due, completed: true),
+          local,
+          now,
+        ).snoozedUntil,
+        isNull,
+      );
       // other task id stays untouched
-      expect(applyLocalSnooze(task(id: 'other', due: due), local, now).snoozedUntil, isNull);
+      expect(
+        applyLocalSnooze(task(id: 'other', due: due), local, now).snoozedUntil,
+        isNull,
+      );
     });
 
     test('a re-sync keeps a local snooze as the alarm time', () {
-      final local = SnoozeMap()..set('t1', now.add(const Duration(minutes: 30)));
-      final merged = applyLocalSnooze(task(due: now.subtract(const Duration(hours: 2))), local, now);
+      final local = SnoozeMap()
+        ..set('t1', now.add(const Duration(minutes: 30)));
+      final merged = applyLocalSnooze(
+        task(due: now.subtract(const Duration(hours: 2))),
+        local,
+        now,
+      );
       expect(merged.ringAtFor(now), now.add(const Duration(minutes: 30)));
     });
   });
 
   group('notification action parsing', () {
-    final payload = snoozePayload(taskId: 'abc', title: 'Call bank', body: "It's time!");
+    final payload = snoozePayload(
+      taskId: 'abc',
+      title: 'Call bank',
+      body: "It's time!",
+    );
 
     test('snooze:10 with a payload is understood', () {
-      final r = parseSnoozeResponse(actionId: snoozeActionId(10), payload: payload)!;
+      final r = parseSnoozeResponse(
+        actionId: snoozeActionId(10),
+        payload: payload,
+      )!;
       expect(r.taskId, 'abc');
       expect(r.title, 'Call bank');
       expect(r.minutes, 10);
     });
 
     test('1 hour action', () {
-      expect(parseSnoozeResponse(actionId: snoozeActionId(60), payload: payload)!.minutes, 60);
+      expect(
+        parseSnoozeResponse(
+          actionId: snoozeActionId(60),
+          payload: payload,
+        )!.minutes,
+        60,
+      );
     });
 
     test('ignores taps, other actions, bad minutes and broken payloads', () {
-      expect(parseSnoozeResponse(actionId: null, payload: payload), isNull); // plain tap on the notification
+      expect(
+        parseSnoozeResponse(actionId: null, payload: payload),
+        isNull,
+      ); // plain tap on the notification
       expect(parseSnoozeResponse(actionId: 'done', payload: payload), isNull);
-      expect(parseSnoozeResponse(actionId: 'snooze:0', payload: payload), isNull);
-      expect(parseSnoozeResponse(actionId: 'snooze:99999', payload: payload), isNull);
-      expect(parseSnoozeResponse(actionId: 'snooze:x', payload: payload), isNull);
+      expect(
+        parseSnoozeResponse(actionId: 'snooze:0', payload: payload),
+        isNull,
+      );
+      expect(
+        parseSnoozeResponse(actionId: 'snooze:99999', payload: payload),
+        isNull,
+      );
+      expect(
+        parseSnoozeResponse(actionId: 'snooze:x', payload: payload),
+        isNull,
+      );
       expect(parseSnoozeResponse(actionId: 'snooze:10', payload: null), isNull);
-      expect(parseSnoozeResponse(actionId: 'snooze:10', payload: 'nope'), isNull);
-      expect(parseSnoozeResponse(actionId: 'snooze:10', payload: '{"title":"x"}'), isNull);
+      expect(
+        parseSnoozeResponse(actionId: 'snooze:10', payload: 'nope'),
+        isNull,
+      );
+      expect(
+        parseSnoozeResponse(actionId: 'snooze:10', payload: '{"title":"x"}'),
+        isNull,
+      );
     });
 
     test('labels', () {
@@ -216,33 +320,46 @@ void main() {
   });
 
   group('AppState.snooze', () {
-    test('optimistic update + per-task busy while in flight, then server value', () async {
-      final server = FakeServer()..snoozeGate = Completer<void>();
-      server.addTask('Overdue', due: DateTime.now().subtract(const Duration(hours: 1)));
-      await http.runWithClient(() async {
-        final s = await started();
-        final t = s.tasks.single;
-        expect(t.snoozedUntil, isNull);
+    test(
+      'optimistic update + per-task busy while in flight, then server value',
+      () async {
+        final server = FakeServer()..snoozeGate = Completer<void>();
+        server.addTask(
+          'Overdue',
+          due: DateTime.now().subtract(const Duration(hours: 1)),
+        );
+        await http.runWithClient(() async {
+          final s = await started();
+          final t = s.tasks.single;
+          expect(t.snoozedUntil, isNull);
 
-        final f = s.snooze(t, 10);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        expect(s.busyIds, contains(t.id), reason: 'only this task is busy');
-        final during = s.tasks.single.snoozedUntil!;
-        expect(during.difference(DateTime.now()).inMinutes, inInclusiveRange(9, 10), reason: 'applied before the server answered');
+          final f = s.snooze(t, 10);
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          expect(s.busyIds, contains(t.id), reason: 'only this task is busy');
+          final during = s.tasks.single.snoozedUntil!;
+          expect(
+            during.difference(DateTime.now()).inMinutes,
+            inInclusiveRange(9, 10),
+            reason: 'applied before the server answered',
+          );
 
-        server.snoozeGate!.complete();
-        expect(await f, isNull);
-        expect(s.busyIds, isEmpty);
-        expect(s.tasks.single.snoozedUntil, isNotNull);
-        expect(s.tasks.single.isMissed, isTrue, reason: 'deadline unchanged');
-        expect(server.requests, contains('POST /tasks/${t.id}/snooze'));
-        expect(server.bodies['POST /tasks/${t.id}/snooze']!['minutes'], 10);
-      }, () => server.client());
-    });
+          server.snoozeGate!.complete();
+          expect(await f, isNull);
+          expect(s.busyIds, isEmpty);
+          expect(s.tasks.single.snoozedUntil, isNotNull);
+          expect(s.tasks.single.isMissed, isTrue, reason: 'deadline unchanged');
+          expect(server.requests, contains('POST /tasks/${t.id}/snooze'));
+          expect(server.bodies['POST /tasks/${t.id}/snooze']!['minutes'], 10);
+        }, () => server.client());
+      },
+    );
 
     test('rolls back and returns the message when the server fails', () async {
       final server = FakeServer()..failSnooze = true;
-      server.addTask('X', due: DateTime.now().subtract(const Duration(minutes: 5)));
+      server.addTask(
+        'X',
+        due: DateTime.now().subtract(const Duration(minutes: 5)),
+      );
       await http.runWithClient(() async {
         final s = await started();
         final err = await s.snooze(s.tasks.single, 5);
@@ -265,34 +382,56 @@ void main() {
 
     test('a snooze done from a notification (local prefs) is merged on refresh; past entries are pruned', () async {
       final server = FakeServer();
-      final a = server.addTask('Snoozed from the shade', due: DateTime.now().subtract(const Duration(hours: 1)));
+      final a = server.addTask(
+        'Snoozed from the shade',
+        due: DateTime.now().subtract(const Duration(hours: 1)),
+      );
       final b = server.addTask('Other');
       final until = DateTime.now().add(const Duration(minutes: 20));
       SharedPreferences.setMockInitialValues({
         'notifAsked': true,
-        kLocalSnoozesKey: (SnoozeMap()
-              ..set(a['id'] as String, until)
-              ..set(b['id'] as String, DateTime.now().subtract(const Duration(minutes: 1))))
-            .encode(),
+        kLocalSnoozesKey:
+            (SnoozeMap()
+                  ..set(a['id'] as String, until)
+                  ..set(
+                    b['id'] as String,
+                    DateTime.now().subtract(const Duration(minutes: 1)),
+                  ))
+                .encode(),
       });
       await http.runWithClient(() async {
         final s = await started();
         final ta = s.tasks.firstWhere((t) => t.id == a['id']);
         final tb = s.tasks.firstWhere((t) => t.id == b['id']);
-        expect(ta.snoozedUntil!.millisecondsSinceEpoch, until.millisecondsSinceEpoch);
+        expect(
+          ta.snoozedUntil!.millisecondsSinceEpoch,
+          until.millisecondsSinceEpoch,
+        );
         expect(ta.ringAt, ta.snoozedUntil);
         expect(tb.snoozedUntil, isNull);
         final prefs = await SharedPreferences.getInstance();
-        expect(SnoozeMap.decode(prefs.getString(kLocalSnoozesKey)).length, 1, reason: 'the past entry was pruned');
+        expect(
+          SnoozeMap.decode(prefs.getString(kLocalSnoozesKey)).length,
+          1,
+          reason: 'the past entry was pruned',
+        );
       }, () => server.client());
     });
 
     test('completing a task forgets its local snooze', () async {
       final server = FakeServer();
-      final a = server.addTask('Finish me', due: DateTime.now().subtract(const Duration(minutes: 30)));
+      final a = server.addTask(
+        'Finish me',
+        due: DateTime.now().subtract(const Duration(minutes: 30)),
+      );
       SharedPreferences.setMockInitialValues({
         'notifAsked': true,
-        kLocalSnoozesKey: (SnoozeMap()..set(a['id'] as String, DateTime.now().add(const Duration(minutes: 20)))).encode(),
+        kLocalSnoozesKey:
+            (SnoozeMap()..set(
+                  a['id'] as String,
+                  DateTime.now().add(const Duration(minutes: 20)),
+                ))
+                .encode(),
       });
       await http.runWithClient(() async {
         final s = await started();
@@ -310,45 +449,81 @@ void main() {
 
   group('canSnooze', () {
     final now = DateTime(2026, 11, 29, 20, 0);
-    test('overdue and due-soon tasks yes; completed, future-day and far tasks no', () {
-      expect(canSnooze(task(due: now.subtract(const Duration(hours: 3))), now), isTrue);
-      expect(canSnooze(task(due: now.add(const Duration(hours: 2))), now), isTrue);
-      expect(canSnooze(task(due: now.add(const Duration(hours: 2)), completed: true), now), isFalse);
-      expect(canSnooze(task(due: DateTime(2026, 11, 30, 9)), now), isFalse, reason: 'tomorrow is locked');
-      expect(canSnooze(task(due: now.add(const Duration(days: 3))), now), isFalse);
-    });
+    test(
+      'overdue and due-soon tasks yes; completed, future-day and far tasks no',
+      () {
+        expect(
+          canSnooze(task(due: now.subtract(const Duration(hours: 3))), now),
+          isTrue,
+        );
+        expect(
+          canSnooze(task(due: now.add(const Duration(hours: 2))), now),
+          isTrue,
+        );
+        expect(
+          canSnooze(
+            task(due: now.add(const Duration(hours: 2)), completed: true),
+            now,
+          ),
+          isFalse,
+        );
+        expect(
+          canSnooze(task(due: DateTime(2026, 11, 30, 9)), now),
+          isFalse,
+          reason: 'tomorrow is locked',
+        );
+        expect(
+          canSnooze(task(due: now.add(const Duration(days: 3))), now),
+          isFalse,
+        );
+      },
+    );
   });
 
-  testWidgets('overdue task -> Snooze sheet -> pick 10 min -> "Snoozed until" chip', (tester) async {
-    tester.view.physicalSize = const Size(412, 915);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(() {
-      appState.stopTicker();
-      tester.view.reset();
-    });
-    final server = FakeServer();
-    server.addTask('Pay the rent', due: DateTime.now().subtract(const Duration(hours: 1)));
+  testWidgets(
+    'overdue task -> Snooze sheet -> pick 10 min -> "Snoozed until" chip',
+    (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        appState.stopTicker();
+        tester.view.reset();
+      });
+      final server = FakeServer();
+      server.addTask(
+        'Pay the rent',
+        due: DateTime.now().subtract(const Duration(hours: 1)),
+      );
 
-    await http.runWithClient(() async {
-      await tester.pumpWidget(const TodoApp());
-      appState.start();
-      await settle(tester, 2500);
-      expect(find.text('Pay the rent'), findsWidgets);
-      expect(find.textContaining('Snoozed until'), findsNothing);
+      await http.runWithClient(() async {
+        await tester.pumpWidget(const TodoApp());
+        appState.start();
+        await settle(tester, 2500);
+        expect(find.text('Pay the rent'), findsWidgets);
+        expect(find.textContaining('Snoozed until'), findsNothing);
 
-      await tester.tap(find.byKey(const ValueKey('snooze-btn-seed0')).first);
-      await settle(tester, 700);
-      expect(find.text('Snooze reminder'), findsOneWidget);
-      expect(find.text('5 min'), findsOneWidget);
-      expect(find.text('1 hour'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('snooze-btn-seed0')).first);
+        await settle(tester, 700);
+        expect(find.text('Snooze reminder'), findsOneWidget);
+        expect(find.text('5 min'), findsOneWidget);
+        expect(find.text('1 hour'), findsOneWidget);
 
-      await tester.tap(find.text('10 min'));
-      await settle(tester, 1500);
-      expect(find.text('Snooze reminder'), findsNothing, reason: 'sheet closed');
-      expect(find.textContaining('Snoozed until'), findsOneWidget);
-      expect(find.textContaining('Snoozed · rings at'), findsOneWidget, reason: 'snackbar');
-      expect(server.requests, contains('POST /tasks/seed0/snooze'));
-      expect(tester.takeException(), isNull);
-    }, () => server.client());
-  });
+        await tester.tap(find.text('10 min'));
+        await settle(tester, 1500);
+        expect(
+          find.text('Snooze reminder'),
+          findsNothing,
+          reason: 'sheet closed',
+        );
+        expect(find.textContaining('Snoozed until'), findsOneWidget);
+        expect(
+          find.textContaining('Snoozed · rings at'),
+          findsOneWidget,
+          reason: 'snackbar',
+        );
+        expect(server.requests, contains('POST /tasks/seed0/snooze'));
+        expect(tester.takeException(), isNull);
+      }, () => server.client());
+    },
+  );
 }

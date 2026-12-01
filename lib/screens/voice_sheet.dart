@@ -17,7 +17,10 @@ import '../utils/dates.dart' show dateTimeLabel;
 ///
 /// When the microphone can't be used the sheet offers **Type it instead**; [onTypeInstead] then runs once the sheet
 /// has closed (e.g. to focus the title field so the user can dictate with the keyboard's own microphone).
-Future<ParsedVoice?> showVoiceSheet(BuildContext context, {VoidCallback? onTypeInstead}) async {
+Future<ParsedVoice?> showVoiceSheet(
+  BuildContext context, {
+  VoidCallback? onTypeInstead,
+}) async {
   var typeInstead = false;
   final result = await showModalBottomSheet<ParsedVoice>(
     context: context,
@@ -56,17 +59,27 @@ List<VoiceChipData> voicePreviewChips(ParsedVoice p) => [
   if (p.dueAt != null)
     VoiceChipData(
       Icons.event_rounded,
-      isBn ? dateTimeLabel(p.dueAt!) : DateFormat('EEE, MMM d · h:mm a').format(p.dueAt!),
+      isBn
+          ? dateTimeLabel(p.dueAt!)
+          : DateFormat('EEE, MMM d · h:mm a').format(p.dueAt!),
     ),
   if (p.repeat != null && p.repeat != 'none')
     VoiceChipData(
       Icons.repeat_rounded,
-      tr('Repeats ${p.repeat}', switch (p.repeat) { 'daily' => 'প্রতিদিন', 'weekly' => 'প্রতি সপ্তাহে', 'monthly' => 'প্রতি মাসে', _ => 'পুনরাবৃত্তি' }),
+      tr('Repeats ${p.repeat}', switch (p.repeat) {
+        'daily' => 'প্রতিদিন',
+        'weekly' => 'প্রতি সপ্তাহে',
+        'monthly' => 'প্রতি মাসে',
+        _ => 'পুনরাবৃত্তি',
+      }),
     ),
   if (p.remindBefore != null)
     VoiceChipData(
       Icons.notifications_active_outlined,
-      tr('Reminder ${_remindLabel(p.remindBefore!)}', 'রিমাইন্ডার ${_remindLabel(p.remindBefore!)}'),
+      tr(
+        'Reminder ${_remindLabel(p.remindBefore!)}',
+        'রিমাইন্ডার ${_remindLabel(p.remindBefore!)}',
+      ),
     ),
   if (p.priority == 'high')
     VoiceChipData(
@@ -92,7 +105,12 @@ enum VoiceState {
 }
 
 class VoiceSheet extends StatefulWidget {
-  const VoiceSheet({super.key, this.service, this.onTypeInstead, @visibleForTesting this.clock});
+  const VoiceSheet({
+    super.key,
+    this.service,
+    this.onTypeInstead,
+    @visibleForTesting this.clock,
+  });
 
   /// Injected in tests; otherwise [speechServiceFactory] builds the real recogniser.
   final SpeechService? service;
@@ -206,7 +224,10 @@ class _VoiceSheetState extends State<VoiceSheet>
     _level.value = 0;
     if (!auto) HapticFeedback.lightImpact();
     if (!MediaQuery.disableAnimationsOf(context)) _breath.repeat(reverse: true);
-    _levelCheck = Timer.periodic(const Duration(milliseconds: 500), (_) => _checkSound());
+    _levelCheck = Timer.periodic(
+      const Duration(milliseconds: 500),
+      (_) => _checkSound(),
+    );
     try {
       await _service.startListening(
         localeId: id,
@@ -227,7 +248,10 @@ class _VoiceSheetState extends State<VoiceSheet>
   /// Runs twice a second while listening with no words yet: if the level has not moved for several seconds the
   /// microphone is not delivering sound, so say so instead of waiting for a pointless "didn't catch that".
   void _checkSound() {
-    if (!mounted || _state != VoiceState.listening || _heardWords || _transcript.isNotEmpty) {
+    if (!mounted ||
+        _state != VoiceState.listening ||
+        _heardWords ||
+        _transcript.isNotEmpty) {
       _levelCheck?.cancel();
       return;
     }
@@ -275,7 +299,13 @@ class _VoiceSheetState extends State<VoiceSheet>
     final elapsed = _now().difference(_startedAt);
     final dead = noSoundDetected(_samples, elapsed: elapsed);
     // a flat level means the mic delivers nothing: retrying would just fail again, so say it straight away
-    if (!dead && shouldAutoRetry(issue: RetryableIssue.noSpeech, heardWords: _heardWords, elapsed: elapsed, retriesUsed: _retries)) {
+    if (!dead &&
+        shouldAutoRetry(
+          issue: RetryableIssue.noSpeech,
+          heardWords: _heardWords,
+          elapsed: elapsed,
+          retriesUsed: _retries,
+        )) {
       _retries++;
       unawaited(_retrySilently());
       return;
@@ -303,12 +333,17 @@ class _VoiceSheetState extends State<VoiceSheet>
 
   void _onDone() {
     if (!mounted || _retrying) return;
-    if (_state != VoiceState.listening && _state != VoiceState.processing) return;
+    if (_state != VoiceState.listening && _state != VoiceState.processing) {
+      return;
+    }
     if (_transcript.isEmpty && _state == VoiceState.listening) {
       // the session ended without words and without an error: treat it like "no match"
       return _endedWithoutWords();
     }
-    setState(() => _state = _transcript.isEmpty ? VoiceState.noSpeech : VoiceState.heard);
+    setState(
+      () =>
+          _state = _transcript.isEmpty ? VoiceState.noSpeech : VoiceState.heard,
+    );
     _stopped();
   }
 
@@ -318,7 +353,12 @@ class _VoiceSheetState extends State<VoiceSheet>
     final elapsed = _now().difference(_startedAt);
     final heard = _heardWords || _transcript.isNotEmpty;
     if (_state == VoiceState.listening &&
-        shouldAutoRetry(issue: retryableFrom(issue), heardWords: heard, elapsed: elapsed, retriesUsed: _retries)) {
+        shouldAutoRetry(
+          issue: retryableFrom(issue),
+          heardWords: heard,
+          elapsed: elapsed,
+          retriesUsed: _retries,
+        )) {
       _retries++;
       unawaited(_retrySilently());
       return;
@@ -333,7 +373,10 @@ class _VoiceSheetState extends State<VoiceSheet>
             _state = VoiceState.noSound;
           } else if (issue == SpeechIssue.client) {
             _state = VoiceState.error;
-            _message = tr("The speech service didn't respond. Tap the mic to try again.", 'ভয়েস সার্ভিস সাড়া দেয়নি। আবার চেষ্টা করতে মাইকে চাপুন।');
+            _message = tr(
+              "The speech service didn't respond. Tap the mic to try again.",
+              'ভয়েস সার্ভিস সাড়া দেয়নি। আবার চেষ্টা করতে মাইকে চাপুন।',
+            );
           } else {
             _state = VoiceState.noSpeech;
           }
@@ -343,13 +386,22 @@ class _VoiceSheetState extends State<VoiceSheet>
           _state = VoiceState.languageUnavailable;
         case SpeechIssue.network:
           _state = VoiceState.error;
-          _message = tr('The speech service needs an internet connection. Check your connection and try again.', 'ভয়েস সার্ভিসের জন্য ইন্টারনেট লাগবে। সংযোগ দেখে আবার চেষ্টা করুন।');
+          _message = tr(
+            'The speech service needs an internet connection. Check your connection and try again.',
+            'ভয়েস সার্ভিসের জন্য ইন্টারনেট লাগবে। সংযোগ দেখে আবার চেষ্টা করুন।',
+          );
         case SpeechIssue.busy:
           _state = VoiceState.error;
-          _message = tr('The microphone is busy. Close other apps using it and try again.', 'মাইক্রোফোন অন্য কাজে ব্যস্ত। অন্য অ্যাপ বন্ধ করে আবার চেষ্টা করুন।');
+          _message = tr(
+            'The microphone is busy. Close other apps using it and try again.',
+            'মাইক্রোফোন অন্য কাজে ব্যস্ত। অন্য অ্যাপ বন্ধ করে আবার চেষ্টা করুন।',
+          );
         case SpeechIssue.audio:
           _state = VoiceState.error;
-          _message = tr("The microphone couldn't be opened. Close other apps using it and try again.", 'মাইক্রোফোন চালু করা গেল না। অন্য অ্যাপ বন্ধ করে আবার চেষ্টা করুন।');
+          _message = tr(
+            "The microphone couldn't be opened. Close other apps using it and try again.",
+            'মাইক্রোফোন চালু করা গেল না। অন্য অ্যাপ বন্ধ করে আবার চেষ্টা করুন।',
+          );
         case SpeechIssue.other:
           _state = VoiceState.error;
           _message = null;
@@ -395,7 +447,9 @@ class _VoiceSheetState extends State<VoiceSheet>
     await appState.setVoiceLanguage(lang);
     if (!mounted) return;
     setState(() => _lang = lang);
-    if (_state == VoiceState.starting || _state == VoiceState.permissionDenied || _state == VoiceState.unavailable) {
+    if (_state == VoiceState.starting ||
+        _state == VoiceState.permissionDenied ||
+        _state == VoiceState.unavailable) {
       return;
     }
     await _start();
@@ -408,82 +462,110 @@ class _VoiceSheetState extends State<VoiceSheet>
 
   /// States where speech can't be relied on right now — all of them offer the keyboard as a way out.
   bool get _offersTyping => switch (_state) {
-        VoiceState.noSpeech ||
-        VoiceState.noSound ||
-        VoiceState.permissionDenied ||
-        VoiceState.languageUnavailable ||
-        VoiceState.unavailable ||
-        VoiceState.error =>
-          true,
-        _ => false,
-      };
+    VoiceState.noSpeech ||
+    VoiceState.noSound ||
+    VoiceState.permissionDenied ||
+    VoiceState.languageUnavailable ||
+    VoiceState.unavailable ||
+    VoiceState.error => true,
+    _ => false,
+  };
 
   bool get _showsDetail => _offersTyping && (_detail?.isNotEmpty ?? false);
 
   Widget _detailLine(ColorScheme scheme) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: SelectableText(
-          tr('Details: $_detail', 'বিস্তারিত: $_detail'),
-          key: const ValueKey('voice-detail'),
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant.withValues(alpha: 0.8)),
-        ),
-      );
+    padding: const EdgeInsets.only(top: 8),
+    child: SelectableText(
+      tr('Details: $_detail', 'বিস্তারিত: $_detail'),
+      key: const ValueKey('voice-detail'),
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontSize: 12,
+        color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+      ),
+    ),
+  );
 
   Widget _typeInstead(ColorScheme scheme) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Column(
-          children: [
-            TextButton.icon(
-              key: const ValueKey('voice-type-instead'),
-              onPressed: () {
-                widget.onTypeInstead?.call();
-                Navigator.pop(context);
-              },
-              icon: const Icon(Icons.keyboard_alt_outlined),
-              label: Text(tr('Type it instead', 'লিখে দিন')),
-            ),
-            Text(
-              tr('Tip: tap the microphone on your keyboard', 'টিপ: কিবোর্ডের মাইক্রোফোনে চাপুন'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-            ),
-          ],
+    padding: const EdgeInsets.only(top: 8),
+    child: Column(
+      children: [
+        TextButton.icon(
+          key: const ValueKey('voice-type-instead'),
+          onPressed: () {
+            widget.onTypeInstead?.call();
+            Navigator.pop(context);
+          },
+          icon: const Icon(Icons.keyboard_alt_outlined),
+          label: Text(tr('Type it instead', 'লিখে দিন')),
         ),
-      );
+        Text(
+          tr(
+            'Tip: tap the microphone on your keyboard',
+            'টিপ: কিবোর্ডের মাইক্রোফোনে চাপুন',
+          ),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+        ),
+      ],
+    ),
+  );
 
   Widget _noSoundHelp(ColorScheme scheme) => _HelpCard(
-        scheme: scheme,
-        message:
-            tr(
-              'The microphone is on, but nothing is coming through.\n\n'
-              '• On an emulator: open Extended controls (…) → Microphone → turn ON “Virtual microphone uses host audio input”, '
-              'and allow the emulator to use the microphone in macOS System Settings → Privacy & Security → Microphone.\n'
-              '• On a phone: check the microphone isn’t muted or blocked, and that no other app is using it.',
-              'মাইক্রোফোন চালু আছে, কিন্তু কোনো শব্দ আসছে না।\n\n'
-              '• ফোনে: মাইক্রোফোন মিউট বা ব্লক করা আছে কি না, আর অন্য কোনো অ্যাপ এটা ব্যবহার করছে কি না দেখুন।\n'
-              '• এমুলেটরে: Extended controls (…) → Microphone → “Virtual microphone uses host audio input” চালু করুন।',
-            ),
-      );
+    scheme: scheme,
+    message: tr(
+      'The microphone is on, but nothing is coming through.\n\n'
+          '• On an emulator: open Extended controls (…) → Microphone → turn ON “Virtual microphone uses host audio input”, '
+          'and allow the emulator to use the microphone in macOS System Settings → Privacy & Security → Microphone.\n'
+          '• On a phone: check the microphone isn’t muted or blocked, and that no other app is using it.',
+      'মাইক্রোফোন চালু আছে, কিন্তু কোনো শব্দ আসছে না।\n\n'
+          '• ফোনে: মাইক্রোফোন মিউট বা ব্লক করা আছে কি না, আর অন্য কোনো অ্যাপ এটা ব্যবহার করছে কি না দেখুন।\n'
+          '• এমুলেটরে: Extended controls (…) → Microphone → “Virtual microphone uses host audio input” চালু করুন।',
+    ),
+  );
 
   bool get _canUse =>
       _state != VoiceState.starting && (_parsed?.title.isNotEmpty ?? false);
 
   // ------------------------------------------------------------------ UI
   String get _statusText => switch (_state) {
-    VoiceState.starting => tr('Getting the microphone ready…', 'মাইক্রোফোন প্রস্তুত হচ্ছে…'),
+    VoiceState.starting => tr(
+      'Getting the microphone ready…',
+      'মাইক্রোফোন প্রস্তুত হচ্ছে…',
+    ),
     VoiceState.listening =>
       (isBn || _lang == 'bn') ? 'শুনছি… বলুন' : 'Listening… go ahead',
     VoiceState.processing => tr('Processing…', 'বুঝে নিচ্ছি…'),
-    VoiceState.heard => tr('Got it — check the details below', 'বুঝেছি — নিচের তথ্যগুলো দেখে নিন'),
-    VoiceState.noSpeech => tr("Didn't catch that. Tap the mic and try again.", 'ঠিক বুঝতে পারিনি। মাইকে চেপে আবার বলুন।'),
-    VoiceState.noSound => tr('No sound is reaching the microphone.', 'মাইক্রোফোনে কোনো শব্দ পৌঁছাচ্ছে না।'),
-    VoiceState.permissionDenied => tr('Microphone permission needed', 'মাইক্রোফোনের অনুমতি দরকার'),
-    VoiceState.languageUnavailable =>
-      tr('Bangla voice isn’t available on this phone', 'এই ফোনে বাংলা ভয়েস নেই'),
-    VoiceState.unavailable => tr('Voice input isn’t available', 'ভয়েস ইনপুট পাওয়া যাচ্ছে না'),
+    VoiceState.heard => tr(
+      'Got it — check the details below',
+      'বুঝেছি — নিচের তথ্যগুলো দেখে নিন',
+    ),
+    VoiceState.noSpeech => tr(
+      "Didn't catch that. Tap the mic and try again.",
+      'ঠিক বুঝতে পারিনি। মাইকে চেপে আবার বলুন।',
+    ),
+    VoiceState.noSound => tr(
+      'No sound is reaching the microphone.',
+      'মাইক্রোফোনে কোনো শব্দ পৌঁছাচ্ছে না।',
+    ),
+    VoiceState.permissionDenied => tr(
+      'Microphone permission needed',
+      'মাইক্রোফোনের অনুমতি দরকার',
+    ),
+    VoiceState.languageUnavailable => tr(
+      'Bangla voice isn’t available on this phone',
+      'এই ফোনে বাংলা ভয়েস নেই',
+    ),
+    VoiceState.unavailable => tr(
+      'Voice input isn’t available',
+      'ভয়েস ইনপুট পাওয়া যাচ্ছে না',
+    ),
     VoiceState.error =>
-      _message ?? tr('Something went wrong with voice input. Please try again.', 'ভয়েস ইনপুটে সমস্যা হয়েছে। আবার চেষ্টা করুন।'),
+      _message ??
+          tr(
+            'Something went wrong with voice input. Please try again.',
+            'ভয়েস ইনপুটে সমস্যা হয়েছে। আবার চেষ্টা করুন।',
+          ),
   };
 
   @override
@@ -524,7 +606,10 @@ class _VoiceSheetState extends State<VoiceSheet>
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      tr('Say what and when — I’ll fill in the details. $example', 'কী আর কখন বলুন — বাকিটা আমি পূরণ করে দেব। $example'),
+                      tr(
+                        'Say what and when — I’ll fill in the details. $example',
+                        'কী আর কখন বলুন — বাকিটা আমি পূরণ করে দেব। $example',
+                      ),
                       style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
                     const SizedBox(height: 16),
@@ -575,7 +660,10 @@ class _VoiceSheetState extends State<VoiceSheet>
                     if (_state == VoiceState.unavailable)
                       _HelpCard(
                         scheme: scheme,
-                        message: tr('This phone can’t recognise speech right now. Use the microphone on your keyboard to dictate instead, or type the task.', 'এই ফোন এখন কথা চিনতে পারছে না। কিবোর্ডের মাইক্রোফোন দিয়ে বলুন, অথবা কাজটি লিখে দিন।'),
+                        message: tr(
+                          'This phone can’t recognise speech right now. Use the microphone on your keyboard to dictate instead, or type the task.',
+                          'এই ফোন এখন কথা চিনতে পারছে না। কিবোর্ডের মাইক্রোফোন দিয়ে বলুন, অথবা কাজটি লিখে দিন।',
+                        ),
                       ),
                     if (_state == VoiceState.noSound) _noSoundHelp(scheme),
                     if (_showsDetail) _detailLine(scheme),
@@ -596,7 +684,10 @@ class _VoiceSheetState extends State<VoiceSheet>
                       child: Text(
                         _transcript.isEmpty
                             ? (_state == VoiceState.listening
-                                  ? tr('Your words will appear here…', 'আপনার কথা এখানে দেখা যাবে…')
+                                  ? tr(
+                                      'Your words will appear here…',
+                                      'আপনার কথা এখানে দেখা যাবে…',
+                                    )
                                   : '—')
                             : _transcript,
                         key: const ValueKey('voice-transcript'),
@@ -672,7 +763,9 @@ class _VoiceSheetState extends State<VoiceSheet>
                           : Icons.refresh_rounded,
                     ),
                     label: Text(
-                      _state == VoiceState.listening ? tr('Stop', 'থামুন') : tr('Try again', 'আবার চেষ্টা করুন'),
+                      _state == VoiceState.listening
+                          ? tr('Stop', 'থামুন')
+                          : tr('Try again', 'আবার চেষ্টা করুন'),
                     ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -714,7 +807,8 @@ class _VoiceSheetState extends State<VoiceSheet>
   }
 
   Future<void> _tapMicOrRetry() async {
-    if (_state == VoiceState.permissionDenied || _state == VoiceState.unavailable) {
+    if (_state == VoiceState.permissionDenied ||
+        _state == VoiceState.unavailable) {
       return _boot();
     }
     return _tapMic();
@@ -722,15 +816,17 @@ class _VoiceSheetState extends State<VoiceSheet>
 
   Widget _permissionHelp(ColorScheme scheme) => _HelpCard(
     scheme: scheme,
-    message:
-        tr(
-          'Allow the microphone so Ghonta can hear you. If you chose “Don’t ask again”, turn it on in '
+    message: tr(
+      'Allow the microphone so Ghonta can hear you. If you chose “Don’t ask again”, turn it on in '
           'Settings → Apps → Ghonta → Permissions → Microphone.',
-          'ঘণ্টা যেন আপনার কথা শুনতে পারে, তাই মাইক্রোফোনের অনুমতি দিন। “আর জিজ্ঞেস করবেন না” বেছে থাকলে '
+      'ঘণ্টা যেন আপনার কথা শুনতে পারে, তাই মাইক্রোফোনের অনুমতি দিন। “আর জিজ্ঞেস করবেন না” বেছে থাকলে '
           'Settings → Apps → Ghonta → Permissions → Microphone থেকে চালু করুন।',
-        ),
+    ),
     actions: [
-      TextButton(onPressed: _boot, child: Text(tr('Allow microphone', 'মাইক্রোফোনের অনুমতি দিন'))),
+      TextButton(
+        onPressed: _boot,
+        child: Text(tr('Allow microphone', 'মাইক্রোফোনের অনুমতি দিন')),
+      ),
       if (_settingsFailed == false)
         TextButton(
           onPressed: _openSettings,
@@ -741,13 +837,12 @@ class _VoiceSheetState extends State<VoiceSheet>
 
   Widget _languageHelp(ColorScheme scheme) => _HelpCard(
     scheme: scheme,
-    message:
-        tr(
-          'To speak Bangla, install it in your phone’s voice settings (Settings → Google → Voice typing / Speech services → '
+    message: tr(
+      'To speak Bangla, install it in your phone’s voice settings (Settings → Google → Voice typing / Speech services → '
           'Languages → Bengali), or use the microphone on your keyboard. You can also speak English.',
-          'বাংলায় বলতে ফোনের ভয়েস সেটিংসে বাংলা ইনস্টল করুন (Settings → Google → Voice typing / Speech services → '
+      'বাংলায় বলতে ফোনের ভয়েস সেটিংসে বাংলা ইনস্টল করুন (Settings → Google → Voice typing / Speech services → '
           'Languages → Bengali), অথবা কিবোর্ডের মাইক্রোফোন ব্যবহার করুন। ইংরেজিতেও বলতে পারেন।',
-        ),
+    ),
     actions: [
       TextButton(
         onPressed: () => _setLanguage('en'),
@@ -849,7 +944,9 @@ class _MicButton extends StatelessWidget {
     final busy = state == VoiceState.starting || state == VoiceState.processing;
     return Semantics(
       button: true,
-      label: listening ? tr('Stop listening', 'শোনা বন্ধ করুন') : tr('Start listening', 'শোনা শুরু করুন'),
+      label: listening
+          ? tr('Stop listening', 'শোনা বন্ধ করুন')
+          : tr('Start listening', 'শোনা শুরু করুন'),
       child: GestureDetector(
         onTap: onTap,
         child: SizedBox(

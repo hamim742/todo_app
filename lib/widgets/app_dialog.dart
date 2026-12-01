@@ -10,27 +10,39 @@ import '../l10n/lang.dart';
 enum AppDialogTone { primary, danger, warning }
 
 /// Tile colours for [tone] (same mapping as the web dialogs).
-({Color bg, Color fg}) appDialogTileColors(ColorScheme scheme, AppDialogTone tone) {
+({Color bg, Color fg}) appDialogTileColors(
+  ColorScheme scheme,
+  AppDialogTone tone,
+) {
   final dark = scheme.brightness == Brightness.dark;
   return switch (tone) {
-    AppDialogTone.primary => (bg: scheme.primaryContainer, fg: scheme.onPrimaryContainer),
-    AppDialogTone.danger => (bg: scheme.errorContainer, fg: dark ? scheme.error : scheme.onErrorContainer),
+    AppDialogTone.primary => (
+      bg: scheme.primaryContainer,
+      fg: scheme.onPrimaryContainer,
+    ),
+    AppDialogTone.danger => (
+      bg: scheme.errorContainer,
+      fg: dark ? scheme.error : scheme.onErrorContainer,
+    ),
     AppDialogTone.warning => (
-        bg: AppColors.amber.withValues(alpha: dark ? 0.2 : 0.18),
-        fg: dark ? AppColors.amber : const Color(0xFF92400E),
-      ),
+      bg: AppColors.amber.withValues(alpha: dark ? 0.2 : 0.18),
+      fg: dark ? AppColors.amber : const Color(0xFF92400E),
+    ),
   };
 }
 
-String get _generic => tr('Something went wrong. Please try again.', 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+String get _generic => tr(
+  'Something went wrong. Please try again.',
+  'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।',
+);
 
 /// The English default labels ('Cancel', 'Confirm', 'OK') shown in the current UI language.
 String _defaultLabel(String s) => switch (s) {
-      'Cancel' => tr('Cancel', 'বাতিল'),
-      'Confirm' => tr('Confirm', 'নিশ্চিত করুন'),
-      'OK' => tr('OK', 'ঠিক আছে'),
-      _ => s,
-    };
+  'Cancel' => tr('Cancel', 'বাতিল'),
+  'Confirm' => tr('Confirm', 'নিশ্চিত করুন'),
+  'OK' => tr('OK', 'ঠিক আছে'),
+  _ => s,
+};
 
 /// Opens [builder] (normally an [AppDialog]) with the app's dialog motion: the card scales 0.94 → 1 while it fades
 /// in (~220 ms, easeOutCubic) over a softly dimmed + blurred barrier. Tapping the barrier / back dismisses it
@@ -46,8 +58,14 @@ Future<T?> showAppDialog<T>(
     barrierDismissible: barrierDismissible,
     barrierLabel: tr('Dismiss', 'বন্ধ করুন'),
     barrierColor: Colors.black.withValues(alpha: 0.5),
-    transitionDuration: reduce ? Duration.zero : const Duration(milliseconds: 220),
-    pageBuilder: (ctx, _, _) => Semantics(scopesRoute: true, explicitChildNodes: true, child: builder(ctx)),
+    transitionDuration: reduce
+        ? Duration.zero
+        : const Duration(milliseconds: 220),
+    pageBuilder: (ctx, _, _) => Semantics(
+      scopesRoute: true,
+      explicitChildNodes: true,
+      child: builder(ctx),
+    ),
     transitionBuilder: (ctx, animation, _, child) {
       final t = animation.drive(CurveTween(curve: Curves.easeOutCubic));
       return AnimatedBuilder(
@@ -57,7 +75,10 @@ Future<T?> showAppDialog<T>(
           filter: ImageFilter.blur(sigmaX: 3 * t.value, sigmaY: 3 * t.value),
           child: FadeTransition(
             opacity: t,
-            child: ScaleTransition(scale: Tween<double>(begin: 0.94, end: 1).animate(t), child: child),
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.94, end: 1).animate(t),
+              child: child,
+            ),
           ),
         ),
       );
@@ -127,12 +148,16 @@ class AppDialog extends StatelessWidget {
                             tween: Tween(begin: 0.7, end: 1),
                             duration: const Duration(milliseconds: 380),
                             curve: Curves.easeOutBack,
-                            builder: (context, v, child) => Transform.scale(scale: v, child: child),
+                            builder: (context, v, child) =>
+                                Transform.scale(scale: v, child: child),
                             child: Container(
                               key: const ValueKey('dialog-icon-tile'),
                               width: 56,
                               height: 56,
-                              decoration: BoxDecoration(color: tile.bg, borderRadius: BorderRadius.circular(18)),
+                              decoration: BoxDecoration(
+                                color: tile.bg,
+                                borderRadius: BorderRadius.circular(18),
+                              ),
                               child: Icon(icon, size: 28, color: tile.fg),
                             ),
                           ),
@@ -144,19 +169,42 @@ class AppDialog extends StatelessWidget {
                         child: Text(
                           title,
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.2),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.2,
+                              ),
                         ),
                       ),
                       if (message != null) ...[
                         const SizedBox(height: 8),
-                        Text(message!, textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant, height: 1.45, fontSize: 14.5)),
+                        Text(
+                          message!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            height: 1.45,
+                            fontSize: 14.5,
+                          ),
+                        ),
                       ],
-                      if (content != null) ...[const SizedBox(height: 18), content!],
+                      if (content != null) ...[
+                        const SizedBox(height: 18),
+                        content!,
+                      ],
                     ],
                   ),
                 ),
               ),
-              Padding(padding: EdgeInsets.fromLTRB(24, actions == null ? 0 : 22, 24, 24), child: actions),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  actions == null ? 0 : 22,
+                  24,
+                  24,
+                ),
+                child: actions,
+              ),
             ],
           ),
         ),
@@ -193,7 +241,9 @@ class AppDialogActions extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final bg = destructive ? scheme.error : scheme.primary;
     final fg = destructive ? scheme.onError : scheme.onPrimary;
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+    );
     const size = Size.fromHeight(50);
 
     final confirm = FilledButton(
@@ -211,15 +261,27 @@ class AppDialogActions extends StatelessWidget {
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 150),
         child: busy
-            ? SizedBox(key: const ValueKey('busy'), height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: fg))
-            : Text(_defaultLabel(confirmLabel), key: const ValueKey('label'), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ? SizedBox(
+                key: const ValueKey('busy'),
+                height: 20,
+                width: 20,
+                child: CircularProgressIndicator(strokeWidth: 2.4, color: fg),
+              )
+            : Text(
+                _defaultLabel(confirmLabel),
+                key: const ValueKey('label'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
       ),
     );
 
     if (cancelLabel == null) return confirm;
 
     final cancel = OutlinedButton(
-      onPressed: busy ? null : (onCancel ?? () => Navigator.pop(context, false)),
+      onPressed: busy
+          ? null
+          : (onCancel ?? () => Navigator.pop(context, false)),
       style: OutlinedButton.styleFrom(
         foregroundColor: scheme.onSurface,
         side: BorderSide(color: scheme.outlineVariant),
@@ -227,13 +289,27 @@ class AppDialogActions extends StatelessWidget {
         shape: shape,
         textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
       ),
-      child: Text(_defaultLabel(cancelLabel!), maxLines: 1, overflow: TextOverflow.ellipsis),
+      child: Text(
+        _defaultLabel(cancelLabel!),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
 
     return LayoutBuilder(
       builder: (context, c) => c.maxWidth < 280
-          ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [confirm, const SizedBox(height: 10), cancel])
-          : Row(children: [Expanded(child: cancel), const SizedBox(width: 12), Expanded(child: confirm)]),
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [confirm, const SizedBox(height: 10), cancel],
+            )
+          : Row(
+              children: [
+                Expanded(child: cancel),
+                const SizedBox(width: 12),
+                Expanded(child: confirm),
+              ],
+            ),
     );
   }
 }
@@ -257,12 +333,31 @@ class AppDialogError extends StatelessWidget {
               width: double.infinity,
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: scheme.errorContainer, borderRadius: BorderRadius.circular(14)),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(Icons.error_outline_rounded, size: 18, color: scheme.onErrorContainer),
-                const SizedBox(width: 8),
-                Expanded(child: Text(message!, style: TextStyle(color: scheme.onErrorContainer, fontSize: 13.5, height: 1.35))),
-              ]),
+              decoration: BoxDecoration(
+                color: scheme.errorContainer,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.error_outline_rounded,
+                    size: 18,
+                    color: scheme.onErrorContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      message!,
+                      style: TextStyle(
+                        color: scheme.onErrorContainer,
+                        fontSize: 13.5,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
     );
   }
@@ -394,7 +489,11 @@ Future<void> showInfoDialog(
       icon: icon,
       tone: tone,
       content: content,
-      actions: AppDialogActions(confirmLabel: buttonLabel, cancelLabel: null, onConfirm: () => Navigator.pop(ctx)),
+      actions: AppDialogActions(
+        confirmLabel: buttonLabel,
+        cancelLabel: null,
+        onConfirm: () => Navigator.pop(ctx),
+      ),
     ),
   );
 }
@@ -410,17 +509,38 @@ class AppDialogStep extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 26,
-          height: 26,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: scheme.primaryContainer, shape: BoxShape.circle),
-          child: Text('$number', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: scheme.onPrimaryContainer)),
-        ),
-        const SizedBox(width: 12),
-        Expanded(child: Padding(padding: const EdgeInsets.only(top: 3), child: Text(text, style: const TextStyle(height: 1.4, fontSize: 14)))),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '$number',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: scheme.onPrimaryContainer,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(
+                text,
+                style: const TextStyle(height: 1.4, fontSize: 14),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -463,7 +583,8 @@ class AppFormDialog<C> extends StatefulWidget {
   final AppDialogTone tone;
   final C Function() create;
   final void Function(C form)? dispose;
-  final Widget Function(BuildContext context, C form, AppFormScope scope) builder;
+  final Widget Function(BuildContext context, C form, AppFormScope scope)
+  builder;
 
   /// Returns an error message to show (and not submit), or null when the form is valid.
   final String? Function(C form)? validate;
@@ -532,10 +653,14 @@ class _AppFormDialogState<C> extends State<AppFormDialog<C>> {
       icon: widget.icon,
       tone: widget.tone,
       canPop: !_busy,
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        widget.builder(context, _form, AppFormScope._(this)),
-        AppDialogError(_error),
-      ]),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          widget.builder(context, _form, AppFormScope._(this)),
+          AppDialogError(_error),
+        ],
+      ),
       actions: AppDialogActions(
         confirmLabel: widget.confirmLabel,
         cancelLabel: widget.cancelLabel,

@@ -6,7 +6,8 @@ import '../utils/dates.dart';
 const kPlanPayload = 'plan:tomorrow';
 
 /// True for a plain tap on a planning notification (not an action button).
-bool isPlanTap({String? payload, String? actionId}) => payload == kPlanPayload && (actionId == null || actionId.isEmpty);
+bool isPlanTap({String? payload, String? actionId}) =>
+    payload == kPlanPayload && (actionId == null || actionId.isEmpty);
 
 /// Notification ids reserved for planning (task alarms are kept below [kPlanningIdBase], see `notificationIdFor`).
 const kPlanningIdBase = 2000000000;
@@ -16,7 +17,14 @@ enum PlanKind { start, lastCall }
 
 /// One notification the scheduler wants on the device.
 class PlannedNotification {
-  const PlannedNotification({required this.id, required this.at, required this.title, required this.body, required this.kind, required this.forDay});
+  const PlannedNotification({
+    required this.id,
+    required this.at,
+    required this.title,
+    required this.body,
+    required this.kind,
+    required this.forDay,
+  });
 
   final int id;
   final DateTime at;
@@ -32,17 +40,37 @@ class PlannedNotification {
 
 /// Stable, collision-free id: one per (day, kind) inside the reserved range.
 int planningNotificationId(DateTime day, PlanKind kind) {
-  final n = DateTime.utc(day.year, day.month, day.day).difference(DateTime.utc(2020)).inDays;
+  final n = DateTime.utc(
+    day.year,
+    day.month,
+    day.day,
+  ).difference(DateTime.utc(2020)).inDays;
   return kPlanningIdBase + (n % _idSlots) * 2 + kind.index;
 }
 
 /// The wording (English, or Bangla when the phone's language is Bangla).
-({String title, String body}) planningText(PlanKind kind, {required bool bangla}) => switch ((kind, bangla)) {
-      (PlanKind.start, false) => (title: 'Plan tomorrow', body: "Add tomorrow's tasks — tap to speak or type them."),
-      (PlanKind.lastCall, false) => (title: 'Last call to plan tomorrow', body: "Add tomorrow's tasks before the day ends — tap to speak or type them."),
-      (PlanKind.start, true) => (title: 'আগামীকালের পরিকল্পনা করুন', body: 'আগামীকালের কাজগুলো যোগ করুন — বলুন বা লিখুন।'),
-      (PlanKind.lastCall, true) => (title: 'আগামীকালের পরিকল্পনার শেষ সুযোগ', body: 'দিন শেষ হওয়ার আগে আগামীকালের কাজগুলো যোগ করুন — বলুন বা লিখুন।'),
-    };
+({String title, String body}) planningText(
+  PlanKind kind, {
+  required bool bangla,
+}) => switch ((kind, bangla)) {
+  (PlanKind.start, false) => (
+    title: 'Plan tomorrow',
+    body: "Add tomorrow's tasks — tap to speak or type them.",
+  ),
+  (PlanKind.lastCall, false) => (
+    title: 'Last call to plan tomorrow',
+    body:
+        "Add tomorrow's tasks before the day ends — tap to speak or type them.",
+  ),
+  (PlanKind.start, true) => (
+    title: 'আগামীকালের পরিকল্পনা করুন',
+    body: 'আগামীকালের কাজগুলো যোগ করুন — বলুন বা লিখুন।',
+  ),
+  (PlanKind.lastCall, true) => (
+    title: 'আগামীকালের পরিকল্পনার শেষ সুযোগ',
+    body: 'দিন শেষ হওয়ার আগে আগামীকালের কাজগুলো যোগ করুন — বলুন বা লিখুন।',
+  ),
+};
 
 /// Which "plan tomorrow" notifications should exist right now (pure — unit-tested).
 ///
@@ -71,14 +99,16 @@ List<PlannedNotification> planPlanningNotifications({
     final start = settings.startOn(day);
     if (start.isAfter(now)) {
       final t = planningText(PlanKind.start, bangla: bangla);
-      out.add(PlannedNotification(
-        id: planningNotificationId(day, PlanKind.start),
-        at: start,
-        title: t.title,
-        body: t.body,
-        kind: PlanKind.start,
-        forDay: target,
-      ));
+      out.add(
+        PlannedNotification(
+          id: planningNotificationId(day, PlanKind.start),
+          at: start,
+          title: t.title,
+          body: t.body,
+          kind: PlanKind.start,
+          forDay: target,
+        ),
+      );
     }
 
     var last = settings.endOn(day);
@@ -86,14 +116,16 @@ List<PlannedNotification> planPlanningNotifications({
     if (last.isAfter(endOfDay)) last = endOfDay;
     if (last.isAfter(start) && last.isAfter(now)) {
       final t = planningText(PlanKind.lastCall, bangla: bangla);
-      out.add(PlannedNotification(
-        id: planningNotificationId(day, PlanKind.lastCall),
-        at: last,
-        title: t.title,
-        body: t.body,
-        kind: PlanKind.lastCall,
-        forDay: target,
-      ));
+      out.add(
+        PlannedNotification(
+          id: planningNotificationId(day, PlanKind.lastCall),
+          at: last,
+          title: t.title,
+          body: t.body,
+          kind: PlanKind.lastCall,
+          forDay: target,
+        ),
+      );
     }
   }
   out.sort((a, b) => a.at.compareTo(b.at));
@@ -102,5 +134,11 @@ List<PlannedNotification> planPlanningNotifications({
 
 /// Should the Today tab show its "Plan tomorrow" card? Planning is on, tomorrow is empty, and today's planning time
 /// has arrived (during the window and for the rest of the evening).
-bool showPlanCard({required DateTime now, required PlanningSettings settings, required int tomorrowCount}) =>
-    settings.enabled && tomorrowCount == 0 && now.hour * 60 + now.minute >= settings.startMinutes;
+bool showPlanCard({
+  required DateTime now,
+  required PlanningSettings settings,
+  required int tomorrowCount,
+}) =>
+    settings.enabled &&
+    tomorrowCount == 0 &&
+    now.hour * 60 + now.minute >= settings.startMinutes;

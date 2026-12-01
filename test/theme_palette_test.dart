@@ -4,8 +4,10 @@ import 'package:app/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-double _lin(double c) => c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
-double _lum(Color c) => 0.2126 * _lin(c.r) + 0.7152 * _lin(c.g) + 0.0722 * _lin(c.b);
+double _lin(double c) =>
+    c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+double _lum(Color c) =>
+    0.2126 * _lin(c.r) + 0.7152 * _lin(c.g) + 0.0722 * _lin(c.b);
 double contrast(Color a, Color b) {
   final l1 = _lum(a), l2 = _lum(b);
   return (math.max(l1, l2) + 0.05) / (math.min(l1, l2) + 0.05);
@@ -42,29 +44,81 @@ void main() {
 
   test('text contrast >= 4.5 on key pairs', () {
     for (final s in [lightScheme, darkScheme]) {
-      expect(contrast(s.primary, s.onPrimary), greaterThanOrEqualTo(4.5), reason: '${s.brightness} primary/onPrimary');
-      expect(contrast(s.onSurface, s.surface), greaterThanOrEqualTo(4.5), reason: '${s.brightness} onSurface/surface');
-      expect(contrast(s.onSurfaceVariant, s.surface), greaterThanOrEqualTo(4.5), reason: '${s.brightness} onSurfaceVariant/surface');
-      expect(contrast(s.onPrimaryContainer, s.primaryContainer), greaterThanOrEqualTo(4.5), reason: '${s.brightness} container');
-      expect(contrast(s.onSurface, s.surfaceContainerLow), greaterThanOrEqualTo(4.5), reason: '${s.brightness} card');
-      expect(contrast(s.primary, s.surface), greaterThanOrEqualTo(4.5), reason: '${s.brightness} primary text on surface');
+      expect(
+        contrast(s.primary, s.onPrimary),
+        greaterThanOrEqualTo(4.5),
+        reason: '${s.brightness} primary/onPrimary',
+      );
+      expect(
+        contrast(s.onSurface, s.surface),
+        greaterThanOrEqualTo(4.5),
+        reason: '${s.brightness} onSurface/surface',
+      );
+      expect(
+        contrast(s.onSurfaceVariant, s.surface),
+        greaterThanOrEqualTo(4.5),
+        reason: '${s.brightness} onSurfaceVariant/surface',
+      );
+      expect(
+        contrast(s.onPrimaryContainer, s.primaryContainer),
+        greaterThanOrEqualTo(4.5),
+        reason: '${s.brightness} container',
+      );
+      expect(
+        contrast(s.onSurface, s.surfaceContainerLow),
+        greaterThanOrEqualTo(4.5),
+        reason: '${s.brightness} card',
+      );
+      expect(
+        contrast(s.primary, s.surface),
+        greaterThanOrEqualTo(4.5),
+        reason: '${s.brightness} primary text on surface',
+      );
     }
   });
 
   test('section accents readable on their background', () {
-    expect(contrast(AppColors.today(Brightness.light), lightScheme.surface), greaterThanOrEqualTo(4.5));
-    expect(contrast(AppColors.tomorrow(Brightness.light), lightScheme.surface), greaterThanOrEqualTo(4.5));
-    expect(contrast(AppColors.today(Brightness.dark), darkScheme.surface), greaterThanOrEqualTo(4.5));
-    expect(contrast(AppColors.tomorrow(Brightness.dark), darkScheme.surface), greaterThanOrEqualTo(4.5));
-    expect(contrast(AppColors.later(Brightness.light), lightScheme.surface), greaterThanOrEqualTo(4.5));
-    expect(contrast(AppColors.later(Brightness.dark), darkScheme.surface), greaterThanOrEqualTo(4.5));
+    expect(
+      contrast(AppColors.today(Brightness.light), lightScheme.surface),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      contrast(AppColors.tomorrow(Brightness.light), lightScheme.surface),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      contrast(AppColors.today(Brightness.dark), darkScheme.surface),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      contrast(AppColors.tomorrow(Brightness.dark), darkScheme.surface),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      contrast(AppColors.later(Brightness.light), lightScheme.surface),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      contrast(AppColors.later(Brightness.dark), darkScheme.surface),
+      greaterThanOrEqualTo(4.5),
+    );
   });
 
   test('white text on hero gradient start/mid is readable; onAccent picks a readable colour', () {
     expect(contrast(Colors.white, AppColors.navy), greaterThanOrEqualTo(4.5));
     expect(contrast(Colors.white, AppColors.blue), greaterThanOrEqualTo(4.5));
-    for (final f in [AppColors.sky, AppColors.aqua, AppColors.skyDeep, AppColors.blue, AppColors.rose]) {
-      expect(contrast(AppColors.onAccent(f), f), greaterThanOrEqualTo(4.5), reason: '$f');
+    for (final f in [
+      AppColors.sky,
+      AppColors.aqua,
+      AppColors.skyDeep,
+      AppColors.blue,
+      AppColors.rose,
+    ]) {
+      expect(
+        contrast(AppColors.onAccent(f), f),
+        greaterThanOrEqualTo(4.5),
+        reason: '$f',
+      );
     }
   });
 }

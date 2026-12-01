@@ -27,8 +27,10 @@ class SpeechPausePolicy {
 
   /// The pause to apply now: `null` means "keep the current one". Returns [afterWordsPause] exactly once, as soon as
   /// the first non-empty words arrive.
-  static Duration? pauseAfterResult({required bool alreadyShortened, required String words}) =>
-      !alreadyShortened && words.trim().isNotEmpty ? afterWordsPause : null;
+  static Duration? pauseAfterResult({
+    required bool alreadyShortened,
+    required String words,
+  }) => !alreadyShortened && words.trim().isNotEmpty ? afterWordsPause : null;
 }
 
 /// Engine failures that are often just a first-attempt hiccup on Android (`error_no_match`, `error_client`,
@@ -45,7 +47,10 @@ bool shouldAutoRetry({
   Duration window = const Duration(seconds: 6),
   int maxRetries = 1,
 }) =>
-    issue != null && !heardWords && retriesUsed < maxRetries && elapsed <= window;
+    issue != null &&
+    !heardWords &&
+    retriesUsed < maxRetries &&
+    elapsed <= window;
 
 /// "No sound is reaching the microphone": over a whole session (at least [minDuration]) the raw level never moved
 /// more than [minRange] — typical of an emulator whose virtual microphone is off, or a muted/blocked mic.
@@ -60,7 +65,9 @@ bool noSoundDetected(
 }) {
   if (elapsed < minDuration || samples.length < 3) return false;
   final span = samples.last.at - samples.first.at;
-  if (span < minDuration - const Duration(milliseconds: 1500)) return false; // too short a stretch of readings
+  if (span < minDuration - const Duration(milliseconds: 1500)) {
+    return false; // too short a stretch of readings
+  }
   var lo = samples.first.raw, hi = samples.first.raw;
   for (final s in samples) {
     if (s.raw < lo) lo = s.raw;

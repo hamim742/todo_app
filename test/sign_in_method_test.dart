@@ -23,40 +23,95 @@ void main() {
   group('signInPillFor (hero pill)', () {
     test('a known method wins over the account type', () {
       // an account with a password AND Google, signed in with Google this time
-      expect(signInPillFor(method: 'google', provider: 'password', hasGoogle: true), SignInPill.google);
+      expect(
+        signInPillFor(method: 'google', provider: 'password', hasGoogle: true),
+        SignInPill.google,
+      );
       // ...and signed in with email this time
-      expect(signInPillFor(method: 'email', provider: 'password', hasGoogle: true), SignInPill.email);
-      expect(signInPillFor(method: 'email', provider: 'google', hasGoogle: true), SignInPill.email);
-      expect(signInPillFor(method: 'google', provider: 'google', hasGoogle: true), SignInPill.google);
-      expect(signInPillFor(method: 'email', provider: 'password', hasGoogle: false), SignInPill.email);
+      expect(
+        signInPillFor(method: 'email', provider: 'password', hasGoogle: true),
+        SignInPill.email,
+      );
+      expect(
+        signInPillFor(method: 'email', provider: 'google', hasGoogle: true),
+        SignInPill.email,
+      );
+      expect(
+        signInPillFor(method: 'google', provider: 'google', hasGoogle: true),
+        SignInPill.google,
+      );
+      expect(
+        signInPillFor(method: 'email', provider: 'password', hasGoogle: false),
+        SignInPill.email,
+      );
     });
 
-    test('an unknown method (old saved session) is derived from the account', () {
-      expect(signInPillFor(method: null, provider: 'google', hasGoogle: true), SignInPill.google);
-      expect(signInPillFor(method: null, provider: 'password', hasGoogle: true), SignInPill.both);
-      expect(signInPillFor(method: null, provider: 'password', hasGoogle: false), SignInPill.email);
-      expect(signInPillFor(method: '', provider: 'password', hasGoogle: false), SignInPill.email);
-      expect(signInPillFor(method: 'weird', provider: 'password', hasGoogle: true), SignInPill.both);
-    });
+    test(
+      'an unknown method (old saved session) is derived from the account',
+      () {
+        expect(
+          signInPillFor(method: null, provider: 'google', hasGoogle: true),
+          SignInPill.google,
+        );
+        expect(
+          signInPillFor(method: null, provider: 'password', hasGoogle: true),
+          SignInPill.both,
+        );
+        expect(
+          signInPillFor(method: null, provider: 'password', hasGoogle: false),
+          SignInPill.email,
+        );
+        expect(
+          signInPillFor(method: '', provider: 'password', hasGoogle: false),
+          SignInPill.email,
+        );
+        expect(
+          signInPillFor(method: 'weird', provider: 'password', hasGoogle: true),
+          SignInPill.both,
+        );
+      },
+    );
   });
 
   group('accountNoteFor (info line)', () {
     test('google-only, both, and nothing to say', () {
-      expect(accountNoteFor(provider: 'google', hasGoogle: true), AccountNote.googleOnly);
-      expect(accountNoteFor(provider: 'password', hasGoogle: true), AccountNote.passwordAndGoogle);
+      expect(
+        accountNoteFor(provider: 'google', hasGoogle: true),
+        AccountNote.googleOnly,
+      );
+      expect(
+        accountNoteFor(provider: 'password', hasGoogle: true),
+        AccountNote.passwordAndGoogle,
+      );
       expect(accountNoteFor(provider: 'password', hasGoogle: false), isNull);
       expect(accountNoteFor(provider: 'guest', hasGoogle: false), isNull);
     });
     test('texts match the web wording', () {
-      expect(accountNoteText(AccountNote.googleOnly), "You sign in with Google — there's no separate password to manage.");
-      expect(accountNoteText(AccountNote.passwordAndGoogle), 'This account has both a password and Google sign-in — you can use either.');
+      expect(
+        accountNoteText(AccountNote.googleOnly),
+        "You sign in with Google — there's no separate password to manage.",
+      );
+      expect(
+        accountNoteText(AccountNote.passwordAndGoogle),
+        'This account has both a password and Google sign-in — you can use either.',
+      );
     });
   });
 
   group('SessionUser.hasGoogle', () {
     test('parsed, persisted, defaults to false, survives copyWith', () {
-      expect(SessionUser.fromJson({'id': '1', 'name': 'n', 'email': 'a@b.c'}).hasGoogle, isFalse);
-      final u = SessionUser.fromJson({'id': '1', 'name': 'n', 'email': 'a@b.c', 'provider': 'password', 'hasGoogle': true});
+      expect(
+        SessionUser.fromJson({'id': '1', 'name': 'n', 'email': 'a@b.c'})
+            .hasGoogle,
+        isFalse,
+      );
+      final u = SessionUser.fromJson({
+        'id': '1',
+        'name': 'n',
+        'email': 'a@b.c',
+        'provider': 'password',
+        'hasGoogle': true,
+      });
       expect(u.hasGoogle, isTrue);
       expect(u.toJson()['hasGoogle'], true);
       expect(SessionUser.fromJson(u.toJson()).hasGoogle, isTrue);
@@ -74,7 +129,8 @@ void main() {
       return s;
     }
 
-    Future<String?> stored() async => (await SharedPreferences.getInstance()).getString(kSignInMethodKey);
+    Future<String?> stored() async =>
+        (await SharedPreferences.getInstance()).getString(kSignInMethodKey);
 
     test('a guest has no method', () async {
       final server = FakeServer();
@@ -103,7 +159,11 @@ void main() {
       final server = FakeServer();
       await http.runWithClient(() async {
         final s = await started(server);
-        await s.createAccount(name: 'Hamim', email: 'new@example.com', password: 'secret12');
+        await s.createAccount(
+          name: 'Hamim',
+          email: 'new@example.com',
+          password: 'secret12',
+        );
         expect(s.signInMethod, 'email');
         expect(await stored(), 'email');
       }, server.client);
@@ -128,10 +188,22 @@ void main() {
         SharedPreferences.setMockInitialValues({
           'notifAsked': true,
           'token': 'account-token',
-          'user': jsonEncode({'id': 'u1', 'name': 'Hamim', 'email': 'me@example.com', 'provider': 'password', 'hasGoogle': true}),
+          'user': jsonEncode({
+            'id': 'u1',
+            'name': 'Hamim',
+            'email': 'me@example.com',
+            'provider': 'password',
+            'hasGoogle': true,
+          }),
           kSignInMethodKey: 'google',
         });
-        server.user = {'id': 'u1', 'name': 'Hamim', 'email': 'me@example.com', 'provider': 'password', 'hasGoogle': true};
+        server.user = {
+          'id': 'u1',
+          'name': 'Hamim',
+          'email': 'me@example.com',
+          'provider': 'password',
+          'hasGoogle': true,
+        };
         final s = AppState();
         await s.start();
         s.stopTicker();
@@ -180,7 +252,10 @@ void main() {
     test('cleared when a fresh guest session starts', () async {
       final server = FakeServer();
       await http.runWithClient(() async {
-        SharedPreferences.setMockInitialValues({'notifAsked': true, kSignInMethodKey: 'google'});
+        SharedPreferences.setMockInitialValues({
+          'notifAsked': true,
+          kSignInMethodKey: 'google',
+        });
         final s = AppState();
         await s.start(); // no token -> new guest
         s.stopTicker();
@@ -192,7 +267,11 @@ void main() {
   });
 
   group('Settings UI (password + Google account)', () {
-    void setup(WidgetTester tester, Map<String, dynamic> saved, {String? method}) {
+    void setup(
+      WidgetTester tester,
+      Map<String, dynamic> saved, {
+      String? method,
+    }) {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
       appState.resetForTest();
@@ -216,81 +295,140 @@ void main() {
       await settle(tester, 1200);
     }
 
-    final dual = {'id': 'u1', 'name': 'Hamim', 'email': 'me@example.com', 'provider': 'password', 'hasGoogle': true, 'picture': 'https://example.com/pic.png'};
+    final dual = {
+      'id': 'u1',
+      'name': 'Hamim',
+      'email': 'me@example.com',
+      'provider': 'password',
+      'hasGoogle': true,
+      'picture': 'https://example.com/pic.png',
+    };
 
-    testWidgets('both methods, signed in via Google: Google pill, both-methods note, Change password stays', (tester) async {
-      setup(tester, dual, method: 'google');
-      final server = FakeServer()..user = dual;
-      await http.runWithClient(() async {
-        await openSettings(tester);
-        expect(find.text('Signed in with Google'), findsOneWidget);
-        expect(find.text('Signed in with email'), findsNothing);
-        expect(find.text('This account has both a password and Google sign-in — you can use either.'), findsOneWidget);
-        expect(find.text('Change password'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      }, server.client);
-    });
+    testWidgets(
+      'both methods, signed in via Google: Google pill, both-methods note, Change password stays',
+      (tester) async {
+        setup(tester, dual, method: 'google');
+        final server = FakeServer()..user = dual;
+        await http.runWithClient(() async {
+          await openSettings(tester);
+          expect(find.text('Signed in with Google'), findsOneWidget);
+          expect(find.text('Signed in with email'), findsNothing);
+          expect(
+            find.text(
+              'This account has both a password and Google sign-in — you can use either.',
+            ),
+            findsOneWidget,
+          );
+          expect(find.text('Change password'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }, server.client);
+      },
+    );
 
-    testWidgets('both methods, signed in with email: e-mail pill, note and Change password', (tester) async {
-      setup(tester, dual, method: 'email');
-      final server = FakeServer()..user = dual;
-      await http.runWithClient(() async {
-        await openSettings(tester);
-        expect(find.text('Signed in with email'), findsOneWidget);
-        expect(find.text('This account has both a password and Google sign-in — you can use either.'), findsOneWidget);
-        expect(find.text('Change password'), findsOneWidget);
-      }, server.client);
-    });
+    testWidgets(
+      'both methods, signed in with email: e-mail pill, note and Change password',
+      (tester) async {
+        setup(tester, dual, method: 'email');
+        final server = FakeServer()..user = dual;
+        await http.runWithClient(() async {
+          await openSettings(tester);
+          expect(find.text('Signed in with email'), findsOneWidget);
+          expect(
+            find.text(
+              'This account has both a password and Google sign-in — you can use either.',
+            ),
+            findsOneWidget,
+          );
+          expect(find.text('Change password'), findsOneWidget);
+        }, server.client);
+      },
+    );
 
-    testWidgets('both methods, old session without a recorded method: neutral "Email + Google" pill', (tester) async {
-      setup(tester, dual);
-      final server = FakeServer()..user = dual;
-      await http.runWithClient(() async {
-        await openSettings(tester);
-        expect(find.text('Email + Google'), findsOneWidget);
-        expect(find.text('Change password'), findsOneWidget);
-      }, server.client);
-    });
+    testWidgets(
+      'both methods, old session without a recorded method: neutral "Email + Google" pill',
+      (tester) async {
+        setup(tester, dual);
+        final server = FakeServer()..user = dual;
+        await http.runWithClient(() async {
+          await openSettings(tester);
+          expect(find.text('Email + Google'), findsOneWidget);
+          expect(find.text('Change password'), findsOneWidget);
+        }, server.client);
+      },
+    );
 
     testWidgets('google-only account hides Change password', (tester) async {
-      final g = {'id': 'u1', 'name': 'Goo', 'email': 'g@gmail.com', 'provider': 'google', 'hasGoogle': true};
+      final g = {
+        'id': 'u1',
+        'name': 'Goo',
+        'email': 'g@gmail.com',
+        'provider': 'google',
+        'hasGoogle': true,
+      };
       setup(tester, g, method: 'google');
       final server = FakeServer()..user = g;
       await http.runWithClient(() async {
         await openSettings(tester);
         expect(find.text('Signed in with Google'), findsOneWidget);
-        expect(find.text("You sign in with Google — there's no separate password to manage."), findsOneWidget);
+        expect(
+          find.text(
+            "You sign in with Google — there's no separate password to manage.",
+          ),
+          findsOneWidget,
+        );
         expect(find.text('Change password'), findsNothing);
       }, server.client);
     });
 
-    testWidgets('email-only account is unchanged: e-mail pill, Change password, no note', (tester) async {
-      final e = {'id': 'u1', 'name': 'Hamim', 'email': 'me@example.com', 'provider': 'password', 'hasGoogle': false};
-      setup(tester, e, method: 'email');
-      final server = FakeServer()..user = e;
-      await http.runWithClient(() async {
-        await openSettings(tester);
-        expect(find.text('Signed in with email'), findsOneWidget);
-        expect(find.text('Change password'), findsOneWidget);
-        expect(find.textContaining('both a password'), findsNothing);
-        expect(find.textContaining('no separate password'), findsNothing);
-      }, server.client);
-    });
+    testWidgets(
+      'email-only account is unchanged: e-mail pill, Change password, no note',
+      (tester) async {
+        final e = {
+          'id': 'u1',
+          'name': 'Hamim',
+          'email': 'me@example.com',
+          'provider': 'password',
+          'hasGoogle': false,
+        };
+        setup(tester, e, method: 'email');
+        final server = FakeServer()..user = e;
+        await http.runWithClient(() async {
+          await openSettings(tester);
+          expect(find.text('Signed in with email'), findsOneWidget);
+          expect(find.text('Change password'), findsOneWidget);
+          expect(find.textContaining('both a password'), findsNothing);
+          expect(find.textContaining('no separate password'), findsNothing);
+        }, server.client);
+      },
+    );
 
-    testWidgets('signing in with Google on a dual account updates the pill to "Signed in with Google"', (tester) async {
-      setup(tester, {'id': 'g1', 'name': 'Guest', 'email': 'g@guest.local', 'provider': 'guest'});
-      final server = FakeServer()
-        ..dualAccount = true
-        ..user = {'id': 'g1', 'name': 'Guest', 'email': 'g@guest.local', 'provider': 'guest'};
-      await http.runWithClient(() async {
-        await openSettings(tester);
-        appState.googleAuth = FakeGoogle();
-        await appState.signInWithGoogle();
-        await settle(tester, 600);
-        expect(appState.signInMethod, 'google');
-        expect(find.text('Signed in with Google'), findsOneWidget);
-        expect(find.text('Change password'), findsOneWidget);
-      }, server.client);
-    });
+    testWidgets(
+      'signing in with Google on a dual account updates the pill to "Signed in with Google"',
+      (tester) async {
+        setup(tester, {
+          'id': 'g1',
+          'name': 'Guest',
+          'email': 'g@guest.local',
+          'provider': 'guest',
+        });
+        final server = FakeServer()
+          ..dualAccount = true
+          ..user = {
+            'id': 'g1',
+            'name': 'Guest',
+            'email': 'g@guest.local',
+            'provider': 'guest',
+          };
+        await http.runWithClient(() async {
+          await openSettings(tester);
+          appState.googleAuth = FakeGoogle();
+          await appState.signInWithGoogle();
+          await settle(tester, 600);
+          expect(appState.signInMethod, 'google');
+          expect(find.text('Signed in with Google'), findsOneWidget);
+          expect(find.text('Change password'), findsOneWidget);
+        }, server.client);
+      },
+    );
   });
 }

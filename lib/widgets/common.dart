@@ -8,7 +8,12 @@ import '../l10n/lang.dart';
 
 /// Fades + slides its child in; [index] staggers siblings (capped so long lists don't lag).
 class FadeSlideIn extends StatefulWidget {
-  const FadeSlideIn({super.key, required this.child, this.index = 0, this.offset = 14});
+  const FadeSlideIn({
+    super.key,
+    required this.child,
+    this.index = 0,
+    this.offset = 14,
+  });
   final Widget child;
   final int index;
   final double offset;
@@ -17,9 +22,16 @@ class FadeSlideIn extends StatefulWidget {
   State<FadeSlideIn> createState() => _FadeSlideInState();
 }
 
-class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
-  late final Animation<double> _a = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+class _FadeSlideInState extends State<FadeSlideIn>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 380),
+  );
+  late final Animation<double> _a = CurvedAnimation(
+    parent: _c,
+    curve: Curves.easeOutCubic,
+  );
   Timer? _t;
 
   @override
@@ -49,7 +61,10 @@ class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStat
       child: widget.child,
       builder: (context, child) => Opacity(
         opacity: _a.value,
-        child: Transform.translate(offset: Offset(0, (1 - _a.value) * widget.offset), child: child),
+        child: Transform.translate(
+          offset: Offset(0, (1 - _a.value) * widget.offset),
+          child: child,
+        ),
       ),
     );
   }
@@ -85,15 +100,23 @@ class SectionHeader extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(10),
+              ),
               child: Icon(icon, size: 16, color: color),
             ),
             const SizedBox(width: 10),
             Flexible(
-              child: Text(title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: color)),
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
+              ),
             ),
             if (chip != null) ...[
               const SizedBox(width: 8),
@@ -120,18 +143,30 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        decoration: BoxDecoration(
-          color: filled ? color : color.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(label,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: filled ? AppColors.onAccent(color) : color)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    decoration: BoxDecoration(
+      color: filled ? color : color.withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w800,
+        color: filled ? AppColors.onAccent(color) : color,
+      ),
+    ),
+  );
 }
 
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.icon, required this.title, required this.message, this.action});
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.action,
+  });
   final IconData icon;
   final String title;
   final String message;
@@ -144,8 +179,10 @@ class EmptyState extends StatelessWidget {
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 500),
       curve: Curves.easeOutBack,
-      builder: (context, t, child) =>
-          Opacity(opacity: t.clamp(0.0, 1.0), child: Transform.scale(scale: 0.85 + 0.15 * t, child: child)),
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.scale(scale: 0.85 + 0.15 * t, child: child),
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(32, 48, 32, 24),
         child: Column(
@@ -154,15 +191,25 @@ class EmptyState extends StatelessWidget {
             Container(
               width: 84,
               height: 84,
-              decoration: BoxDecoration(color: scheme.primaryContainer.withValues(alpha: 0.7), shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer.withValues(alpha: 0.7),
+                shape: BoxShape.circle,
+              ),
               child: Icon(icon, size: 40, color: scheme.primary),
             ),
             const SizedBox(height: 18),
-            Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 6),
-            Text(message,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
             if (action != null) ...[const SizedBox(height: 18), action!],
           ],
         ),
@@ -173,7 +220,13 @@ class EmptyState extends StatelessWidget {
 
 /// Circular progress with a number in the middle; animates whenever [value] changes.
 class ProgressRing extends StatelessWidget {
-  const ProgressRing({super.key, required this.value, required this.label, this.size = 76, this.color = Colors.white});
+  const ProgressRing({
+    super.key,
+    required this.value,
+    required this.label,
+    this.size = 76,
+    this.color = Colors.white,
+  });
   final double value; // 0..1
   final String label;
   final double size;
@@ -190,7 +243,16 @@ class ProgressRing extends StatelessWidget {
         height: size,
         child: CustomPaint(
           painter: _RingPainter(v, color),
-          child: Center(child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 18))),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -217,11 +279,14 @@ class _RingPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..color = color;
     canvas.drawArc(r, 0, math.pi * 2, false, track);
-    if (value > 0) canvas.drawArc(r, -math.pi / 2, math.pi * 2 * value, false, arc);
+    if (value > 0) {
+      canvas.drawArc(r, -math.pi / 2, math.pi * 2 * value, false, arc);
+    }
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.value != value || old.color != color;
+  bool shouldRepaint(_RingPainter old) =>
+      old.value != value || old.color != color;
 }
 
 // ---------------------------------------------------------------- skeleton / shimmer
@@ -234,8 +299,10 @@ class Shimmer extends StatefulWidget {
 }
 
 class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))
-    ..repeat();
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat();
 
   @override
   void dispose() {
@@ -279,8 +346,14 @@ class SkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget bar(double w, double h) =>
-        Container(width: w, height: h, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)));
+    Widget bar(double w, double h) => Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+      ),
+    );
     return Shimmer(
       child: ListView(
         primary: false,
@@ -290,22 +363,39 @@ class SkeletonList extends StatelessWidget {
           Container(
             height: 110,
             margin: const EdgeInsets.only(bottom: 18),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+            ),
           ),
           for (var i = 0; i < count; i++)
             Container(
               height: 78,
               margin: const EdgeInsets.symmetric(vertical: 6),
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(20),
+              ),
               child: Row(
                 children: [
-                  Container(width: 28, height: 28, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
                   const SizedBox(width: 14),
                   Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [bar(150 + (i % 3) * 30, 14), const SizedBox(height: 10), bar(90, 10)],
+                    children: [
+                      bar(150 + (i % 3) * 30, 14),
+                      const SizedBox(height: 10),
+                      bar(90, 10),
+                    ],
                   ),
                 ],
               ),

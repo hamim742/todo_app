@@ -9,13 +9,20 @@ enum DaySection { overdue, today, tomorrow, later }
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
 /// Whole calendar days from [now]'s date to [d]'s date (DST-safe).
-int dayDiff(DateTime d, DateTime now) =>
-    DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+int dayDiff(DateTime d, DateTime now) => DateTime.utc(
+  d.year,
+  d.month,
+  d.day,
+).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
 
 /// A task may only be ticked off on its own day (or later) — never days in advance.
 bool isFutureDay(DateTime due, DateTime now) => dayDiff(due, now) > 0;
 
-DaySection sectionFor(DateTime due, {required bool missed, required DateTime now}) {
+DaySection sectionFor(
+  DateTime due, {
+  required bool missed,
+  required DateTime now,
+}) {
   if (missed) return DaySection.overdue;
   final diff = dayDiff(due, now);
   if (diff <= 0) return DaySection.today;
@@ -33,24 +40,34 @@ String relativeDay(DateTime d, DateTime now) => isBn
       };
 
 /// "5:00 PM" / "বিকাল ৫:০০"
-String timeLabel(DateTime d) => isBn ? banglaTime(d) : DateFormat('h:mm a').format(d);
+String timeLabel(DateTime d) =>
+    isBn ? banglaTime(d) : DateFormat('h:mm a').format(d);
 
 /// "Fri, Dec 4" / "শুক্রবার, ৪ ডিসেম্বর"
-String shortDate(DateTime d) => isBn ? banglaDate(d) : DateFormat('EEE, MMM d').format(d);
+String shortDate(DateTime d) =>
+    isBn ? banglaDate(d) : DateFormat('EEE, MMM d').format(d);
 
 /// "Friday, December 4" / "শুক্রবার, ৪ ডিসেম্বর"
-String longDate(DateTime d) => isBn ? banglaDate(d) : DateFormat('EEEE, MMMM d').format(d);
+String longDate(DateTime d) =>
+    isBn ? banglaDate(d) : DateFormat('EEEE, MMMM d').format(d);
 
 /// "Dec 4, 2026" / "৪ ডিসেম্বর ২০২৬"
-String fullDate(DateTime d) => isBn ? banglaDateWithYear(d) : DateFormat.yMMMd().format(d);
+String fullDate(DateTime d) =>
+    isBn ? banglaDateWithYear(d) : DateFormat.yMMMd().format(d);
 
 /// "Friday, Dec 4 · 5:00 PM" / "শুক্রবার, ৪ ডিসেম্বর · বিকাল ৫:০০"
-String dateTimeLabel(DateTime d) => isBn ? '${banglaDate(d)} · ${banglaTime(d)}' : DateFormat('EEEE, MMM d · h:mm a').format(d);
+String dateTimeLabel(DateTime d) => isBn
+    ? '${banglaDate(d)} · ${banglaTime(d)}'
+    : DateFormat('EEEE, MMM d · h:mm a').format(d);
 
 /// "Today · 5:00 PM", "Tomorrow · 9:00 AM", "Mon, Dec 2 · 9:00 AM"
-String dueLabel(DateTime d, DateTime now) => '${relativeDay(d, now)} · ${timeLabel(d)}';
+String dueLabel(DateTime d, DateTime now) =>
+    '${relativeDay(d, now)} · ${timeLabel(d)}';
 
-String completeOnLabel(DateTime due) => tr('You can complete this on ${shortDate(due)}', '${shortDate(due)} তারিখে এটা সম্পন্ন করা যাবে');
+String completeOnLabel(DateTime due) => tr(
+  'You can complete this on ${shortDate(due)}',
+  '${shortDate(due)} তারিখে এটা সম্পন্ন করা যাবে',
+);
 
 String greeting(DateTime now) {
   if (now.hour < 5) return tr('Good night', 'শুভ রাত্রি');

@@ -42,13 +42,26 @@ class _CompletedViewState extends State<CompletedView> {
 
         return _scroll([
           FadeSlideIn(child: _Hero(stats: stats)),
-          FadeSlideIn(index: 1, child: _FilterRow(selected: _filter, counts: counts, onSelect: (f) => setState(() => _filter = f))),
+          FadeSlideIn(
+            index: 1,
+            child: _FilterRow(
+              selected: _filter,
+              counts: counts,
+              onSelect: (f) => setState(() => _filter = f),
+            ),
+          ),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 280),
             switchInCurve: Curves.easeOutCubic,
             transitionBuilder: (child, anim) => FadeTransition(
               opacity: anim,
-              child: SlideTransition(position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(anim), child: child),
+              child: SlideTransition(
+                position: Tween(
+                  begin: const Offset(0, 0.02),
+                  end: Offset.zero,
+                ).animate(anim),
+                child: child,
+              ),
             ),
             layoutBuilder: (current, previous) => Stack(
               alignment: Alignment.topCenter,
@@ -61,18 +74,36 @@ class _CompletedViewState extends State<CompletedView> {
                 if (groups.isEmpty)
                   EmptyState(
                     icon: Icons.filter_alt_off_rounded,
-                    title: tr('Nothing here for this filter', 'এই ফিল্টারে কিছু নেই'),
-                    message: tr('No completed tasks match "${_filter.label}".', '"${_filter.label}" ফিল্টারে কোনো সম্পন্ন কাজ নেই।'),
+                    title: tr(
+                      'Nothing here for this filter',
+                      'এই ফিল্টারে কিছু নেই',
+                    ),
+                    message: tr(
+                      'No completed tasks match "${_filter.label}".',
+                      '"${_filter.label}" ফিল্টারে কোনো সম্পন্ন কাজ নেই।',
+                    ),
                     action: FilledButton.tonalIcon(
-                      onPressed: () => setState(() => _filter = CompletedFilter.all),
+                      onPressed: () =>
+                          setState(() => _filter = CompletedFilter.all),
                       icon: const Icon(Icons.done_all_rounded),
                       label: Text(tr('Show all', 'সব দেখুন')),
                     ),
                   ),
                 for (final g in groups) ...[
-                  SectionHeader(title: g.label, color: AppColors.done(Theme.of(context).brightness), icon: Icons.event_available_rounded, count: g.count),
+                  SectionHeader(
+                    title: g.label,
+                    color: AppColors.done(Theme.of(context).brightness),
+                    icon: Icons.event_available_rounded,
+                    count: g.count,
+                  ),
                   for (final t in g.tasks)
-                    TaskCard(key: ValueKey('c-${t.id}'), task: t, busy: appState.busyIds.contains(t.id), index: idx++, completedStyle: true),
+                    TaskCard(
+                      key: ValueKey('c-${t.id}'),
+                      task: t,
+                      busy: appState.busyIds.contains(t.id),
+                      index: idx++,
+                      completedStyle: true,
+                    ),
                 ],
               ],
             ),
@@ -83,15 +114,15 @@ class _CompletedViewState extends State<CompletedView> {
   }
 
   Widget _scroll(List<Widget> children) => RefreshIndicator(
-        onRefresh: appState.refresh,
-        child: ListView(
-          primary: false,
-          physics: const AlwaysScrollableScrollPhysics(),
-          // room so the floating "New task" button never covers the last card
-          padding: const EdgeInsets.only(top: 4, bottom: 120),
-          children: children,
-        ),
-      );
+    onRefresh: appState.refresh,
+    child: ListView(
+      primary: false,
+      physics: const AlwaysScrollableScrollPhysics(),
+      // room so the floating "New task" button never covers the last card
+      padding: const EdgeInsets.only(top: 4, bottom: 120),
+      children: children,
+    ),
+  );
 }
 
 // ---------------------------------------------------------------- hero
@@ -109,7 +140,13 @@ class _Hero extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(26),
-        boxShadow: [BoxShadow(color: AppColors.blue.withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 10))],
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.blue.withValues(alpha: 0.35),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,17 +163,41 @@ class _Hero extends StatelessWidget {
                       duration: const Duration(milliseconds: 900),
                       curve: Curves.easeOutCubic,
                       builder: (context, v, _) => Text.rich(
-                        TextSpan(children: [
-                          TextSpan(text: n(v.round()), style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, height: 1.05)),
-                          TextSpan(
-                              text: tr(stats.doneTotal == 1 ? '  task completed' : '  tasks completed', 'টি কাজ সম্পন্ন'),
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                        ]),
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: n(v.round()),
+                              style: const TextStyle(
+                                fontSize: 40,
+                                fontWeight: FontWeight.w900,
+                                height: 1.05,
+                              ),
+                            ),
+                            TextSpan(
+                              text: tr(
+                                stats.doneTotal == 1
+                                    ? '  task completed'
+                                    : '  tasks completed',
+                                'টি কাজ সম্পন্ন',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
                         style: const TextStyle(color: Colors.white),
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(tr('${stats.doneToday} today · ${stats.doneThisWeek} this week', 'আজ ${n(stats.doneToday)} · এই সপ্তাহে ${n(stats.doneThisWeek)}'), style: TextStyle(color: white70, fontSize: 13.5)),
+                    Text(
+                      tr(
+                        '${stats.doneToday} today · ${stats.doneThisWeek} this week',
+                        'আজ ${n(stats.doneToday)} · এই সপ্তাহে ${n(stats.doneThisWeek)}',
+                      ),
+                      style: TextStyle(color: white70, fontSize: 13.5),
+                    ),
                     if (stats.streak >= 1) ...[
                       const SizedBox(height: 12),
                       _StreakPill(days: stats.streak),
@@ -148,9 +209,20 @@ class _Hero extends StatelessWidget {
                 const SizedBox(width: 12),
                 Column(
                   children: [
-                    ProgressRing(value: rate / 100, label: '${n(rate)}%', size: 78),
+                    ProgressRing(
+                      value: rate / 100,
+                      label: '${n(rate)}%',
+                      size: 78,
+                    ),
                     const SizedBox(height: 4),
-                    Text(tr('on time', 'সময়মতো'), style: TextStyle(color: white70, fontSize: 12, fontWeight: FontWeight.w700)),
+                    Text(
+                      tr('on time', 'সময়মতো'),
+                      style: TextStyle(
+                        color: white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -170,17 +242,31 @@ class _StreakPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.local_fire_department_rounded, size: 18, color: Color(0xFFFFD166)),
-            const SizedBox(width: 4),
-            Text(tr('$days-day streak', 'টানা ${n(days)} দিন'), style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
-          ],
+    padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.2),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(
+          Icons.local_fire_department_rounded,
+          size: 18,
+          color: Color(0xFFFFD166),
         ),
-      );
+        const SizedBox(width: 4),
+        Text(
+          tr('$days-day streak', 'টানা ${n(days)} দিন'),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Seven rounded bars that grow from zero on first paint; today's bar is solid white.
@@ -208,7 +294,9 @@ class _WeekChart extends StatelessWidget {
                 builder: (context, t, _) {
                   final d = days[i];
                   final isToday = i == days.length - 1;
-                  final h = d.count == 0 ? 4.0 : 8 + (_maxBar - 8) * d.count / maxCount;
+                  final h = d.count == 0
+                      ? 4.0
+                      : 8 + (_maxBar - 8) * d.count / maxCount;
                   return Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -217,8 +305,14 @@ class _WeekChart extends StatelessWidget {
                         child: d.count > 0
                             ? Opacity(
                                 opacity: t,
-                                child: Text(n(d.count),
-                                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                                child: Text(
+                                  n(d.count),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               )
                             : null,
                       ),
@@ -226,16 +320,25 @@ class _WeekChart extends StatelessWidget {
                         width: 22,
                         height: h * t,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: isToday ? 1 : (d.count == 0 ? 0.22 : 0.5)),
+                          color: Colors.white.withValues(
+                            alpha: isToday ? 1 : (d.count == 0 ? 0.22 : 0.5),
+                          ),
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(d.label,
-                          style: TextStyle(
-                              color: Colors.white.withValues(alpha: isToday ? 1 : 0.75),
-                              fontSize: 11.5,
-                              fontWeight: isToday ? FontWeight.w900 : FontWeight.w600)),
+                      Text(
+                        d.label,
+                        style: TextStyle(
+                          color: Colors.white.withValues(
+                            alpha: isToday ? 1 : 0.75,
+                          ),
+                          fontSize: 11.5,
+                          fontWeight: isToday
+                              ? FontWeight.w900
+                              : FontWeight.w600,
+                        ),
+                      ),
                     ],
                   );
                 },
@@ -249,7 +352,11 @@ class _WeekChart extends StatelessWidget {
 
 // ---------------------------------------------------------------- filters
 class _FilterRow extends StatelessWidget {
-  const _FilterRow({required this.selected, required this.counts, required this.onSelect});
+  const _FilterRow({
+    required this.selected,
+    required this.counts,
+    required this.onSelect,
+  });
   final CompletedFilter selected;
   final Map<CompletedFilter, int> counts;
   final ValueChanged<CompletedFilter> onSelect;
@@ -267,13 +374,18 @@ class _FilterRow extends StatelessWidget {
               child: ChoiceChip(
                 key: ValueKey('filter-${f.name}'),
                 label: Text('${f.label} ${n(counts[f] ?? 0)}'),
-                labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                labelStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 selected: f == selected,
                 showCheckmark: false,
                 onSelected: (_) => onSelect(f),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
             ),
         ],
@@ -290,18 +402,24 @@ class _AchievementEmpty extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     Widget badge(IconData icon, Color color, double size, Alignment a) => Align(
-          alignment: a,
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.16), shape: BoxShape.circle),
-            child: Icon(icon, size: size, color: color),
-          ),
-        );
+      alignment: a,
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.16),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, size: size, color: color),
+      ),
+    );
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 650),
       curve: Curves.easeOutBack,
-      builder: (context, t, child) => Opacity(opacity: t.clamp(0.0, 1.0), child: Transform.scale(scale: 0.85 + 0.15 * t, child: child)),
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.scale(scale: 0.85 + 0.15 * t, child: child),
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(32, 40, 32, 24),
         child: Column(
@@ -319,23 +437,55 @@ class _AchievementEmpty extends StatelessWidget {
                         shape: BoxShape.circle,
                         gradient: AppColors.heroGradient,
                       ),
-                      child: const Icon(Icons.emoji_events_rounded, size: 58, color: Colors.white),
+                      child: const Icon(
+                        Icons.emoji_events_rounded,
+                        size: 58,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
-                  badge(Icons.check_rounded, AppColors.sky, 20, const Alignment(-0.95, -0.55)),
-                  badge(Icons.star_rounded, AppColors.amber, 22, const Alignment(0.95, -0.7)),
-                  badge(Icons.local_fire_department_rounded, AppColors.rose, 20, const Alignment(0.85, 0.75)),
-                  badge(Icons.bolt_rounded, AppColors.blue, 18, const Alignment(-0.8, 0.8)),
+                  badge(
+                    Icons.check_rounded,
+                    AppColors.sky,
+                    20,
+                    const Alignment(-0.95, -0.55),
+                  ),
+                  badge(
+                    Icons.star_rounded,
+                    AppColors.amber,
+                    22,
+                    const Alignment(0.95, -0.7),
+                  ),
+                  badge(
+                    Icons.local_fire_department_rounded,
+                    AppColors.rose,
+                    20,
+                    const Alignment(0.85, 0.75),
+                  ),
+                  badge(
+                    Icons.bolt_rounded,
+                    AppColors.blue,
+                    18,
+                    const Alignment(-0.8, 0.8),
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 20),
-            Text(tr('No completed tasks yet', 'এখনো কোনো কাজ সম্পন্ন হয়নি'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              tr('No completed tasks yet', 'এখনো কোনো কাজ সম্পন্ন হয়নি'),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 6),
             Text(
-              tr('Finish a task and it lands here — with your streak, your weekly chart and how often you hit the deadline.', 'কাজ শেষ করলে এখানে আসবে — সাথে আপনার টানা দিনের হিসাব, সাপ্তাহিক চার্ট আর কতবার সময়মতো শেষ করেছেন।'),
+              tr(
+                'Finish a task and it lands here — with your streak, your weekly chart and how often you hit the deadline.',
+                'কাজ শেষ করলে এখানে আসবে — সাথে আপনার টানা দিনের হিসাব, সাপ্তাহিক চার্ট আর কতবার সময়মতো শেষ করেছেন।',
+              ),
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
         ),

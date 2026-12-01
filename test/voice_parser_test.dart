@@ -11,9 +11,20 @@ String? _fmt(DateTime? d) {
 }
 
 void main() {
-  final fx = jsonDecode(File('test/fixtures/voice-fixtures.json').readAsStringSync()) as Map<String, dynamic>;
-  final nowParts = (fx['now'] as String).split(RegExp('[-T:]')).map(int.parse).toList();
-  final now = DateTime(nowParts[0], nowParts[1], nowParts[2], nowParts[3], nowParts[4]);
+  final fx = jsonDecode(
+    File('test/fixtures/voice-fixtures.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
+  final nowParts = (fx['now'] as String)
+      .split(RegExp('[-T:]'))
+      .map(int.parse)
+      .toList();
+  final now = DateTime(
+    nowParts[0],
+    nowParts[1],
+    nowParts[2],
+    nowParts[3],
+    nowParts[4],
+  );
   final cases = (fx['cases'] as List).cast<Map<String, dynamic>>();
 
   group('shared fixtures (identical to the website)', () {
@@ -81,18 +92,27 @@ void main() {
     });
 
     test('a weekday said on that weekday means next week', () {
-      final r = parseVoiceTask('Gym on Tuesday at 7 am', now: now); // now is a Tuesday
+      final r = parseVoiceTask(
+        'Gym on Tuesday at 7 am',
+        now: now,
+      ); // now is a Tuesday
       expect(_fmt(r.dueAt), '2026-12-08T07:00');
     });
 
     test('crossing a month end', () {
-      final r = parseVoiceTask('Pay rent tomorrow at 9 am', now: DateTime(2026, 12, 31, 8, 0));
+      final r = parseVoiceTask(
+        'Pay rent tomorrow at 9 am',
+        now: DateTime(2026, 12, 31, 8, 0),
+      );
       expect(_fmt(r.dueAt), '2027-01-01T09:00');
     });
 
-    test('hasDetails is true only when something besides the title was heard', () {
-      expect(parseVoiceTask('Buy milk', now: now).hasDetails, isFalse);
-      expect(parseVoiceTask('Buy milk urgent', now: now).hasDetails, isTrue);
-    });
+    test(
+      'hasDetails is true only when something besides the title was heard',
+      () {
+        expect(parseVoiceTask('Buy milk', now: now).hasDetails, isFalse);
+        expect(parseVoiceTask('Buy milk urgent', now: now).hasDetails, isTrue);
+      },
+    );
   });
 }

@@ -4,7 +4,12 @@ import '../l10n/lang.dart';
 
 /// What typing (or dictating with the keyboard's microphone) into the title could fill in.
 class SmartFillSuggestion {
-  const SmartFillSuggestion({required this.source, required this.parsed, required this.summary, required this.titleEmpty});
+  const SmartFillSuggestion({
+    required this.source,
+    required this.parsed,
+    required this.summary,
+    required this.titleEmpty,
+  });
 
   /// The exact text this was computed for — a dismissed suggestion stays hidden for the same text.
   final String source;
@@ -22,8 +27,17 @@ String smartFillSummary(ParsedVoice p, DateTime now) {
   final parts = <String>[
     if (p.dueAt != null) dueLabel(p.dueAt!, now),
     if (p.repeat != null && p.repeat != 'none')
-      tr('Repeats ${p.repeat}', switch (p.repeat) { 'daily' => 'প্রতিদিন', 'weekly' => 'প্রতি সপ্তাহে', 'monthly' => 'প্রতি মাসে', _ => 'পুনরাবৃত্তি' }),
-    if (p.remindBefore != null) tr('Reminder ${_remind(p.remindBefore!)}', 'রিমাইন্ডার ${_remind(p.remindBefore!)}'),
+      tr('Repeats ${p.repeat}', switch (p.repeat) {
+        'daily' => 'প্রতিদিন',
+        'weekly' => 'প্রতি সপ্তাহে',
+        'monthly' => 'প্রতি মাসে',
+        _ => 'পুনরাবৃত্তি',
+      }),
+    if (p.remindBefore != null)
+      tr(
+        'Reminder ${_remind(p.remindBefore!)}',
+        'রিমাইন্ডার ${_remind(p.remindBefore!)}',
+      ),
     if (p.priority == 'high') tr('High priority', 'বেশি গুরুত্ব'),
   ];
   return parts.join(' · ');
@@ -50,6 +64,13 @@ SmartFillSuggestion? smartFillFor(String text, {DateTime? now}) {
   final at = now ?? DateTime.now();
   final p = parseVoiceTask(raw, now: at);
   if (!p.hasDetails) return null;
-  final titleEmpty = p.title.toLowerCase() == raw.toLowerCase(); // the parser fell back to the whole text
-  return SmartFillSuggestion(source: raw, parsed: p, summary: smartFillSummary(p, at), titleEmpty: titleEmpty);
+  final titleEmpty =
+      p.title.toLowerCase() ==
+      raw.toLowerCase(); // the parser fell back to the whole text
+  return SmartFillSuggestion(
+    source: raw,
+    parsed: p,
+    summary: smartFillSummary(p, at),
+    titleEmpty: titleEmpty,
+  );
 }

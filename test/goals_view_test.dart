@@ -14,8 +14,15 @@ Future<void> settle(WidgetTester t, [int ms = 1500]) async {
 }
 
 /// Boots the real app against a fake server and opens the Goals tab.
-Future<void> openGoals(WidgetTester tester, FakeServer server, Future<void> Function() body) async {
-  tester.view.physicalSize = const Size(412, 1800); // tall, so the lazy list builds every card
+Future<void> openGoals(
+  WidgetTester tester,
+  FakeServer server,
+  Future<void> Function() body,
+) async {
+  tester.view.physicalSize = const Size(
+    412,
+    1800,
+  ); // tall, so the lazy list builds every card
   tester.view.devicePixelRatio = 1;
   addTearDown(() {
     appState.stopTicker();
@@ -33,9 +40,20 @@ Future<void> openGoals(WidgetTester tester, FakeServer server, Future<void> Func
   }, server.client);
 }
 
-Future<void> openMenu(WidgetTester tester, String goalTitle, String item) async {
-  final card = find.ancestor(of: find.text(goalTitle), matching: find.byType(Container)).first;
-  final menu = find.descendant(of: find.ancestor(of: card, matching: find.byType(Column)).first, matching: find.byTooltip('Goal options')).first;
+Future<void> openMenu(
+  WidgetTester tester,
+  String goalTitle,
+  String item,
+) async {
+  final card = find
+      .ancestor(of: find.text(goalTitle), matching: find.byType(Container))
+      .first;
+  final menu = find
+      .descendant(
+        of: find.ancestor(of: card, matching: find.byType(Column)).first,
+        matching: find.byTooltip('Goal options'),
+      )
+      .first;
   await tester.ensureVisible(menu);
   await tester.tap(menu);
   await settle(tester, 500);
@@ -47,15 +65,28 @@ void main() {
   final now = DateTime.now();
   DateTime inDays(int d) => DateTime(now.year, now.month, now.day + d, 12);
 
-  testWidgets('hero numbers, sections, deadline chips and stats', (tester) async {
+  testWidgets('hero numbers, sections, deadline chips and stats', (
+    tester,
+  ) async {
     final server = FakeServer()
-      ..addGoal('Learn Flutter', target: inDays(30), completed: 2, pending: 2) // 50%
+      ..addGoal(
+        'Learn Flutter',
+        target: inDays(30),
+        completed: 2,
+        pending: 2,
+      ) // 50%
       ..addGoal('Ship the app', target: inDays(-2), missed: 1) // 0%, overdue
       ..addGoal('Read 12 books', completed: 2); // achieved
     await openGoals(tester, server, () async {
       // hero: 3 goals, 2 in progress, average of (50 + 0) / 2 = 25
       expect(find.text('3 goals · 2 in progress'), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const ValueKey('hero-ring')), matching: find.text('25%')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('hero-ring')),
+          matching: find.text('25%'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('4 tasks done'), findsOneWidget); // 2 + 0 + 2
       expect(find.text('2 pending'), findsWidgets);
       expect(find.text('1 missed'), findsWidgets);
@@ -63,19 +94,31 @@ void main() {
       // sections: In progress comes before Achieved
       expect(find.text('In progress'), findsOneWidget);
       expect(find.text('Achieved'), findsWidgets);
-      expect(tester.getTopLeft(find.text('In progress')).dy, lessThan(tester.getTopLeft(find.text('Read 12 books')).dy));
+      expect(
+        tester.getTopLeft(find.text('In progress')).dy,
+        lessThan(tester.getTopLeft(find.text('Read 12 books')).dy),
+      );
 
       // in progress sorted by nearest target first: the overdue one before the 30-day one
-      expect(tester.getTopLeft(find.text('Ship the app')).dy, lessThan(tester.getTopLeft(find.text('Learn Flutter')).dy));
+      expect(
+        tester.getTopLeft(find.text('Ship the app')).dy,
+        lessThan(tester.getTopLeft(find.text('Learn Flutter')).dy),
+      );
 
       expect(find.textContaining('30 days left'), findsOneWidget);
       expect(find.textContaining('Overdue by 2 days'), findsOneWidget);
-      expect(find.text('No target date'), findsNothing, reason: 'the achieved goal shows its Achieved chip instead');
+      expect(
+        find.text('No target date'),
+        findsNothing,
+        reason: 'the achieved goal shows its Achieved chip instead',
+      );
       expect(tester.takeException(), isNull);
     });
   });
 
-  testWidgets('hero hides the missed chip when nothing is missed', (tester) async {
+  testWidgets('hero hides the missed chip when nothing is missed', (
+    tester,
+  ) async {
     final server = FakeServer()..addGoal('Only goal', completed: 1, pending: 1);
     await openGoals(tester, server, () async {
       expect(find.text('1 goal · 1 in progress'), findsOneWidget);
@@ -86,30 +129,41 @@ void main() {
     });
   });
 
-  testWidgets('empty state: example chips open the New goal dialog prefilled, and saving adds the goal', (tester) async {
-    final server = FakeServer();
-    await openGoals(tester, server, () async {
-      expect(find.text('Set your first goal'), findsOneWidget);
-      expect(find.text('Set a goal you care about'), findsOneWidget);
-      for (final e in ['Finish my course', 'Read 12 books', 'Launch my app', 'Exercise 3×/week']) {
-        expect(find.text(e), findsOneWidget, reason: e);
-      }
+  testWidgets(
+    'empty state: example chips open the New goal dialog prefilled, and saving adds the goal',
+    (tester) async {
+      final server = FakeServer();
+      await openGoals(tester, server, () async {
+        expect(find.text('Set your first goal'), findsOneWidget);
+        expect(find.text('Set a goal you care about'), findsOneWidget);
+        for (final e in [
+          'Finish my course',
+          'Read 12 books',
+          'Launch my app',
+          'Exercise 3×/week',
+        ]) {
+          expect(find.text(e), findsOneWidget, reason: e);
+        }
 
-      await tester.tap(find.text('Read 12 books'));
-      await settle(tester, 800);
-      expect(find.text('New goal'), findsWidgets); // dialog title (the FAB label is another)
-      final field = tester.widget<TextField>(find.byType(TextField).first);
-      expect(field.controller!.text, 'Read 12 books');
+        await tester.tap(find.text('Read 12 books'));
+        await settle(tester, 800);
+        expect(
+          find.text('New goal'),
+          findsWidgets,
+        ); // dialog title (the FAB label is another)
+        final field = tester.widget<TextField>(find.byType(TextField).first);
+        expect(field.controller!.text, 'Read 12 books');
 
-      await tester.tap(find.text('Add goal'));
-      await settle(tester, 1500);
-      expect(server.requests, contains('POST /goals'));
-      expect(server.bodies['POST /goals']!['title'], 'Read 12 books');
-      expect(find.text('Read 12 books'), findsOneWidget);
-      expect(find.text('Set a goal you care about'), findsNothing);
-      expect(find.text('1 goal · 1 in progress'), findsOneWidget);
-    });
-  });
+        await tester.tap(find.text('Add goal'));
+        await settle(tester, 1500);
+        expect(server.requests, contains('POST /goals'));
+        expect(server.bodies['POST /goals']!['title'], 'Read 12 books');
+        expect(find.text('Read 12 books'), findsOneWidget);
+        expect(find.text('Set a goal you care about'), findsNothing);
+        expect(find.text('1 goal · 1 in progress'), findsOneWidget);
+      });
+    },
+  );
 
   testWidgets('the New goal button still opens the dialog', (tester) async {
     final server = FakeServer()..addGoal('Existing', pending: 1);
@@ -129,46 +183,62 @@ void main() {
     });
   });
 
-  testWidgets('edit: prefilled dialog, saves name + target date, shows it at once', (tester) async {
-    final server = FakeServer()..addGoal('Dream', target: inDays(30), completed: 1, pending: 1);
-    await openGoals(tester, server, () async {
-      await openMenu(tester, 'Dream', 'Edit goal');
-      expect(find.text('Edit goal'), findsOneWidget);
-      expect(find.text('Save changes'), findsOneWidget);
-      final field = tester.widget<TextField>(find.byType(TextField).first);
-      expect(field.controller!.text, 'Dream');
+  testWidgets(
+    'edit: prefilled dialog, saves name + target date, shows it at once',
+    (tester) async {
+      final server = FakeServer()
+        ..addGoal('Dream', target: inDays(30), completed: 1, pending: 1);
+      await openGoals(tester, server, () async {
+        await openMenu(tester, 'Dream', 'Edit goal');
+        expect(find.text('Edit goal'), findsOneWidget);
+        expect(find.text('Save changes'), findsOneWidget);
+        final field = tester.widget<TextField>(find.byType(TextField).first);
+        expect(field.controller!.text, 'Dream');
 
-      await tester.enterText(find.byType(TextField).first, 'Big Dream');
-      await tester.tap(find.text('No date'));
-      await settle(tester, 300);
-      await tester.tap(find.text('Save changes'));
-      await settle(tester, 1500);
+        await tester.enterText(find.byType(TextField).first, 'Big Dream');
+        await tester.tap(find.text('No date'));
+        await settle(tester, 300);
+        await tester.tap(find.text('Save changes'));
+        await settle(tester, 1500);
 
-      expect(server.requests, contains('PATCH /goals/goal0'));
-      expect(server.bodies['PATCH /goals/goal0'], {'title': 'Big Dream', 'targetDate': null});
-      expect(find.text('Big Dream'), findsOneWidget);
-      expect(find.text('Dream'), findsNothing);
-      expect(find.text('No target date'), findsOneWidget);
-      expect(find.text('Goal updated'), findsOneWidget);
-    });
-  });
+        expect(server.requests, contains('PATCH /goals/goal0'));
+        expect(server.bodies['PATCH /goals/goal0'], {
+          'title': 'Big Dream',
+          'targetDate': null,
+        });
+        expect(find.text('Big Dream'), findsOneWidget);
+        expect(find.text('Dream'), findsNothing);
+        expect(find.text('No target date'), findsOneWidget);
+        expect(find.text('Goal updated'), findsOneWidget);
+      });
+    },
+  );
 
-  testWidgets('edit that the server refuses: error stays in the dialog and the list keeps the old name', (tester) async {
-    final server = FakeServer()
-      ..failGoalPatch = true
-      ..addGoal('Dream', pending: 1);
-    await openGoals(tester, server, () async {
-      await openMenu(tester, 'Dream', 'Edit goal');
-      await tester.enterText(find.byType(TextField).first, 'Renamed');
-      await tester.tap(find.text('Save changes'));
-      await settle(tester, 1500);
-      expect(find.text('Could not save the goal'), findsOneWidget);
-      expect(find.text('Save changes'), findsOneWidget, reason: 'dialog stays open');
-      expect(appState.goals.single.title, 'Dream', reason: 'rolled back');
-    });
-  });
+  testWidgets(
+    'edit that the server refuses: error stays in the dialog and the list keeps the old name',
+    (tester) async {
+      final server = FakeServer()
+        ..failGoalPatch = true
+        ..addGoal('Dream', pending: 1);
+      await openGoals(tester, server, () async {
+        await openMenu(tester, 'Dream', 'Edit goal');
+        await tester.enterText(find.byType(TextField).first, 'Renamed');
+        await tester.tap(find.text('Save changes'));
+        await settle(tester, 1500);
+        expect(find.text('Could not save the goal'), findsOneWidget);
+        expect(
+          find.text('Save changes'),
+          findsOneWidget,
+          reason: 'dialog stays open',
+        );
+        expect(appState.goals.single.title, 'Dream', reason: 'rolled back');
+      });
+    },
+  );
 
-  testWidgets('delete asks first: cancel keeps the goal, confirm removes it', (tester) async {
+  testWidgets('delete asks first: cancel keeps the goal, confirm removes it', (
+    tester,
+  ) async {
     final server = FakeServer()..addGoal('Dream', pending: 1);
     await openGoals(tester, server, () async {
       await openMenu(tester, 'Dream', 'Delete goal');
@@ -187,28 +257,43 @@ void main() {
     });
   });
 
-  testWidgets('"Add task" opens the New-task sheet with this goal preselected', (tester) async {
-    final server = FakeServer()
-      ..addGoal('Other goal', pending: 1)
-      ..addGoal('Dream', pending: 1);
-    await openGoals(tester, server, () async {
-      final addButtons = find.text('Add task');
-      expect(addButtons, findsNWidgets(2));
-      // the second card is 'Dream'
-      await tester.ensureVisible(addButtons.last);
-      await tester.tap(addButtons.last);
-      await settle(tester, 900);
-      expect(find.text('New task'), findsWidgets);
-      final dropdown = find.byType(DropdownButtonFormField<String?>);
-      await tester.ensureVisible(dropdown);
-      expect(find.descendant(of: dropdown, matching: find.text('Dream')), findsOneWidget);
-      expect(find.descendant(of: dropdown, matching: find.text('Other goal')), findsNothing);
-    });
-  });
+  testWidgets(
+    '"Add task" opens the New-task sheet with this goal preselected',
+    (tester) async {
+      final server = FakeServer()
+        ..addGoal('Other goal', pending: 1)
+        ..addGoal('Dream', pending: 1);
+      await openGoals(tester, server, () async {
+        final addButtons = find.text('Add task');
+        expect(addButtons, findsNWidgets(2));
+        // the second card is 'Dream'
+        await tester.ensureVisible(addButtons.last);
+        await tester.tap(addButtons.last);
+        await settle(tester, 900);
+        expect(find.text('New task'), findsWidgets);
+        final dropdown = find.byType(DropdownButtonFormField<String?>);
+        await tester.ensureVisible(dropdown);
+        expect(
+          find.descendant(of: dropdown, matching: find.text('Dream')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: dropdown, matching: find.text('Other goal')),
+          findsNothing,
+        );
+      });
+    },
+  );
 
   testWidgets('works in dark mode without overflow at 360 dp', (tester) async {
     final server = FakeServer()
-      ..addGoal('A rather long goal title that should wrap onto two lines and then cut off nicely', target: inDays(1), completed: 3, pending: 4, missed: 2)
+      ..addGoal(
+        'A rather long goal title that should wrap onto two lines and then cut off nicely',
+        target: inDays(1),
+        completed: 3,
+        pending: 4,
+        missed: 2,
+      )
       ..addGoal('Done one', completed: 2);
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
@@ -227,7 +312,10 @@ void main() {
       await settle(tester, 1500);
       expect(tester.takeException(), isNull);
       expect(find.textContaining('Due tomorrow'), findsOneWidget);
-      expect(Theme.of(tester.element(find.byType(Scaffold).first)).brightness, Brightness.dark);
+      expect(
+        Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
+        Brightness.dark,
+      );
     }, server.client);
   });
 

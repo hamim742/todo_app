@@ -53,7 +53,8 @@ class FakeSpeech implements SpeechService {
   Future<void> cancel() async => cancels++;
 
   // ---- what the test makes the recogniser do
-  void hear(String text, {bool isFinal = false}) => _onResult?.call(text, isFinal);
+  void hear(String text, {bool isFinal = false}) =>
+      _onResult?.call(text, isFinal);
   void level(double v, {double? raw}) => _onLevel?.call(v, raw ?? v);
   void issue(SpeechIssue i, [String raw = '']) => _onIssue?.call(i, raw);
   void done() => _onDone?.call();

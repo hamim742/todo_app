@@ -31,18 +31,18 @@ class Task {
 
   /// The same shape the server sends, so a cached task parses back with [Task.fromJson].
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'description': description,
-        'dueAt': dueAt.toUtc().toIso8601String(),
-        'remindBefore': remindBefore,
-        'priority': priority,
-        'status': completed ? 'completed' : 'pending',
-        'repeat': repeat,
-        'goalId': goalId,
-        'snoozedUntil': snoozedUntil?.toUtc().toIso8601String(),
-        'completedAt': completedAt?.toUtc().toIso8601String(),
-      };
+    'id': id,
+    'title': title,
+    'description': description,
+    'dueAt': dueAt.toUtc().toIso8601String(),
+    'remindBefore': remindBefore,
+    'priority': priority,
+    'status': completed ? 'completed' : 'pending',
+    'repeat': repeat,
+    'goalId': goalId,
+    'snoozedUntil': snoozedUntil?.toUtc().toIso8601String(),
+    'completedAt': completedAt?.toUtc().toIso8601String(),
+  };
 
   Task copyWith({
     String? id,
@@ -60,23 +60,23 @@ class Task {
     bool clearSnooze = false,
     DateTime? completedAt,
     bool clearCompletedAt = false,
-  }) =>
-      Task(
-        id: id ?? this.id,
-        title: title ?? this.title,
-        description: clearDescription ? null : (description ?? this.description),
-        dueAt: dueAt ?? this.dueAt,
-        remindBefore: remindBefore ?? this.remindBefore,
-        priority: priority ?? this.priority,
-        completed: completed ?? this.completed,
-        repeat: repeat ?? this.repeat,
-        goalId: clearGoal ? null : (goalId ?? this.goalId),
-        snoozedUntil: clearSnooze ? null : (snoozedUntil ?? this.snoozedUntil),
-        completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
-      );
+  }) => Task(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    description: clearDescription ? null : (description ?? this.description),
+    dueAt: dueAt ?? this.dueAt,
+    remindBefore: remindBefore ?? this.remindBefore,
+    priority: priority ?? this.priority,
+    completed: completed ?? this.completed,
+    repeat: repeat ?? this.repeat,
+    goalId: clearGoal ? null : (goalId ?? this.goalId),
+    snoozedUntil: clearSnooze ? null : (snoozedUntil ?? this.snoozedUntil),
+    completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
+  );
 
   /// "Missed" is derived: not completed and the time has already passed.
   bool get isMissed => !completed && dueAt.isBefore(DateTime.now());
+
   /// When the alarm rings: the snooze time while a snooze is pending, otherwise `dueAt - remindBefore`.
   DateTime get ringAt => ringAtFor(DateTime.now());
   DateTime ringAtFor(DateTime now) {
@@ -85,21 +85,26 @@ class Task {
     return dueAt.subtract(Duration(minutes: remindBefore));
   }
 
-  bool isSnoozed(DateTime now) => !completed && snoozedUntil != null && snoozedUntil!.isAfter(now);
+  bool isSnoozed(DateTime now) =>
+      !completed && snoozedUntil != null && snoozedUntil!.isAfter(now);
 
   factory Task.fromJson(Map<String, dynamic> j) => Task(
-        id: j['id'] as String,
-        title: j['title'] as String,
-        description: j['description'] as String?,
-        dueAt: DateTime.parse(j['dueAt'] as String).toLocal(),
-        remindBefore: (j['remindBefore'] as num?)?.toInt() ?? 0,
-        priority: j['priority'] as String? ?? 'medium',
-        completed: j['status'] == 'completed',
-        repeat: j['repeat'] as String? ?? 'none',
-        goalId: j['goalId'] as String?,
-        snoozedUntil: j['snoozedUntil'] == null ? null : DateTime.parse(j['snoozedUntil'] as String).toLocal(),
-        completedAt: j['completedAt'] == null ? null : DateTime.parse(j['completedAt'] as String).toLocal(),
-      );
+    id: j['id'] as String,
+    title: j['title'] as String,
+    description: j['description'] as String?,
+    dueAt: DateTime.parse(j['dueAt'] as String).toLocal(),
+    remindBefore: (j['remindBefore'] as num?)?.toInt() ?? 0,
+    priority: j['priority'] as String? ?? 'medium',
+    completed: j['status'] == 'completed',
+    repeat: j['repeat'] as String? ?? 'none',
+    goalId: j['goalId'] as String?,
+    snoozedUntil: j['snoozedUntil'] == null
+        ? null
+        : DateTime.parse(j['snoozedUntil'] as String).toLocal(),
+    completedAt: j['completedAt'] == null
+        ? null
+        : DateTime.parse(j['completedAt'] as String).toLocal(),
+  );
 }
 
 class Goal {
@@ -120,16 +125,21 @@ class Goal {
   final int total, completed, missed, pending, progress;
 
   /// [clearTarget] removes the target date (a plain `targetDate: null` means "keep it").
-  Goal copyWith({String? id, String? title, DateTime? targetDate, bool clearTarget = false}) => Goal(
-        id: id ?? this.id,
-        title: title ?? this.title,
-        targetDate: clearTarget ? null : (targetDate ?? this.targetDate),
-        total: total,
-        completed: completed,
-        missed: missed,
-        pending: pending,
-        progress: progress,
-      );
+  Goal copyWith({
+    String? id,
+    String? title,
+    DateTime? targetDate,
+    bool clearTarget = false,
+  }) => Goal(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    targetDate: clearTarget ? null : (targetDate ?? this.targetDate),
+    total: total,
+    completed: completed,
+    missed: missed,
+    pending: pending,
+    progress: progress,
+  );
 
   /// This goal with its numbers re-counted from [tasks] (used offline, where the server can't do it).
   Goal withStatsFrom(Iterable<Task> tasks, DateTime now) {
@@ -157,11 +167,17 @@ class Goal {
 
   /// The same shape the server sends, so a cached goal parses back with [Goal.fromJson].
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'targetDate': targetDate?.toUtc().toIso8601String(),
-        'stats': {'total': total, 'completed': completed, 'missed': missed, 'pending': pending, 'progress': progress},
-      };
+    'id': id,
+    'title': title,
+    'targetDate': targetDate?.toUtc().toIso8601String(),
+    'stats': {
+      'total': total,
+      'completed': completed,
+      'missed': missed,
+      'pending': pending,
+      'progress': progress,
+    },
+  };
 
   factory Goal.fromJson(Map<String, dynamic> j) {
     final s = j['stats'] as Map<String, dynamic>;
@@ -212,30 +228,41 @@ class SessionUser {
   bool get isGoogle => provider == 'google';
 
   /// An e-mail + password account whose address is known to be unconfirmed (unknown → no nagging).
-  bool get needsEmailVerification => isVerified == false && provider == 'password' && !isGuest;
+  bool get needsEmailVerification =>
+      isVerified == false && provider == 'password' && !isGuest;
 
-  SessionUser copyWith({String? name}) =>
-      SessionUser(id: id, name: name ?? this.name, email: email, picture: picture, provider: rawProvider, hasGoogle: hasGoogle, isVerified: isVerified);
+  SessionUser copyWith({String? name}) => SessionUser(
+    id: id,
+    name: name ?? this.name,
+    email: email,
+    picture: picture,
+    provider: rawProvider,
+    hasGoogle: hasGoogle,
+    isVerified: isVerified,
+  );
 
   factory SessionUser.fromJson(Map<String, dynamic> j) => SessionUser(
-        id: j['id'] as String? ?? '',
-        name: j['name'] as String? ?? '',
-        email: j['email'] as String? ?? '',
-        picture: j['picture'] as String?,
-        provider: (j['provider'] is String && (j['provider'] as String).isNotEmpty) ? j['provider'] as String : null,
-        hasGoogle: j['hasGoogle'] == true,
-        isVerified: j['isVerified'] is bool ? j['isVerified'] as bool : null,
-      );
+    id: j['id'] as String? ?? '',
+    name: j['name'] as String? ?? '',
+    email: j['email'] as String? ?? '',
+    picture: j['picture'] as String?,
+    provider: (j['provider'] is String && (j['provider'] as String).isNotEmpty)
+        ? j['provider'] as String
+        : null,
+    hasGoogle: j['hasGoogle'] == true,
+    isVerified: j['isVerified'] is bool ? j['isVerified'] as bool : null,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'email': email,
-        'picture': picture,
-        if (rawProvider != null) 'provider': rawProvider,
-        'hasGoogle': hasGoogle,
-        if (isVerified != null) 'isVerified': isVerified,
-      };
+    'id': id,
+    'name': name,
+    'email': email,
+    'picture': picture,
+    if (rawProvider != null) 'provider': rawProvider,
+    'hasGoogle': hasGoogle,
+    if (isVerified != null) 'isVerified': isVerified,
+  };
 }
 
-bool isGuestEmail(String email) => email.toLowerCase().endsWith(SessionUser.guestSuffix);
+bool isGuestEmail(String email) =>
+    email.toLowerCase().endsWith(SessionUser.guestSuffix);

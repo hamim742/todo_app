@@ -39,7 +39,10 @@ class TaskCard extends StatelessWidget {
 
   void _onDismissed() {
     appState.deleteWithUndo(task, onError: (m) => showToast(m, error: true));
-    showUndo(tr('Deleted "${task.title}"', '"${task.title}" মুছে ফেলা হয়েছে'), () => appState.undoDelete(task));
+    showUndo(
+      tr('Deleted "${task.title}"', '"${task.title}" মুছে ফেলা হয়েছে'),
+      () => appState.undoDelete(task),
+    );
   }
 
   @override
@@ -186,8 +189,8 @@ class TaskCard extends StatelessWidget {
                                               completedStyle
                                                   ? Icons.task_alt_rounded
                                                   : missed
-                                                      ? Icons.warning_amber_rounded
-                                                      : Icons.schedule_rounded,
+                                                  ? Icons.warning_amber_rounded
+                                                  : Icons.schedule_rounded,
                                               size: 14,
                                               color: done
                                                   ? scheme.onSurfaceVariant
@@ -220,7 +223,9 @@ class TaskCard extends StatelessWidget {
                                           ),
                                         if (completedStyle)
                                           _DoneChip(
-                                            key: ValueKey('done-chip-${task.id}'),
+                                            key: ValueKey(
+                                              'done-chip-${task.id}',
+                                            ),
                                             late: lateBy(task),
                                           ),
                                         if (!done && task.remindBefore >= 0)
@@ -230,17 +235,27 @@ class TaskCard extends StatelessWidget {
                                             color: scheme.onSurfaceVariant,
                                           ),
                                         AnimatedSwitcher(
-                                          duration: const Duration(milliseconds: 250),
-                                          transitionBuilder: (c, a) => FadeTransition(
-                                            opacity: a,
-                                            child: ScaleTransition(scale: a, child: c),
+                                          duration: const Duration(
+                                            milliseconds: 250,
                                           ),
+                                          transitionBuilder: (c, a) =>
+                                              FadeTransition(
+                                                opacity: a,
+                                                child: ScaleTransition(
+                                                  scale: a,
+                                                  child: c,
+                                                ),
+                                              ),
                                           child: snoozed
                                               ? _SnoozeChip(
-                                                  key: const ValueKey('snooze-chip'),
+                                                  key: const ValueKey(
+                                                    'snooze-chip',
+                                                  ),
                                                   until: task.snoozedUntil!,
                                                 )
-                                              : const SizedBox.shrink(key: ValueKey('no-chip')),
+                                              : const SizedBox.shrink(
+                                                  key: ValueKey('no-chip'),
+                                                ),
                                         ),
                                       ],
                                     ),
@@ -251,12 +266,26 @@ class TaskCard extends StatelessWidget {
                             if (showSnooze)
                               IconButton(
                                 key: ValueKey('snooze-btn-${task.id}'),
-                                tooltip: tr('Snooze reminder', 'রিমাইন্ডার স্নুজ করুন'),
+                                tooltip: tr(
+                                  'Snooze reminder',
+                                  'রিমাইন্ডার স্নুজ করুন',
+                                ),
                                 visualDensity: VisualDensity.compact,
-                                constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 36,
+                                  height: 36,
+                                ),
                                 padding: EdgeInsets.zero,
-                                icon: Icon(Icons.snooze_rounded, size: 22, color: snoozed ? scheme.primary : scheme.onSurfaceVariant),
-                                onPressed: busy ? null : () => showSnoozeSheet(context, task),
+                                icon: Icon(
+                                  Icons.snooze_rounded,
+                                  size: 22,
+                                  color: snoozed
+                                      ? scheme.primary
+                                      : scheme.onSurfaceVariant,
+                                ),
+                                onPressed: busy
+                                    ? null
+                                    : () => showSnoozeSheet(context, task),
                               ),
                             if (tomorrow)
                               Padding(
@@ -270,13 +299,19 @@ class TaskCard extends StatelessWidget {
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.tomorrowFill(Theme.of(context).brightness),
+                                    color: AppColors.tomorrowFill(
+                                      Theme.of(context).brightness,
+                                    ),
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
                                     tr('Tomorrow', 'আগামীকাল'),
                                     style: TextStyle(
-                                      color: AppColors.onAccent(AppColors.tomorrowFill(Theme.of(context).brightness)),
+                                      color: AppColors.onAccent(
+                                        AppColors.tomorrowFill(
+                                          Theme.of(context).brightness,
+                                        ),
+                                      ),
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -308,17 +343,32 @@ class _DoneChip extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final isLate = late != null;
     final (softBg, softFg) = AppColors.softPill(Theme.of(context).brightness);
-    final color = isLate ? (dark ? AppColors.amber : const Color(0xFFB45309)) : softFg;
+    final color = isLate
+        ? (dark ? AppColors.amber : const Color(0xFFB45309))
+        : softFg;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: isLate ? color.withValues(alpha: 0.14) : softBg, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(
+        color: isLate ? color.withValues(alpha: 0.14) : softBg,
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(isLate ? Icons.hourglass_bottom_rounded : Icons.bolt_rounded, size: 12, color: color),
+          Icon(
+            isLate ? Icons.hourglass_bottom_rounded : Icons.bolt_rounded,
+            size: 12,
+            color: color,
+          ),
           const SizedBox(width: 3),
-          Text(isLate ? lateLabel(late!) : tr('On time', 'সময়মতো'),
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color)),
+          Text(
+            isLate ? lateLabel(late!) : tr('On time', 'সময়মতো'),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
         ],
       ),
     );
@@ -346,10 +396,17 @@ class _SnoozeChip extends StatelessWidget {
           const SizedBox(width: 4),
           Flexible(
             child: Text(
-              tr('Snoozed until ${timeLabel(until)}', '${timeLabel(until)} পর্যন্ত স্নুজ'),
+              tr(
+                'Snoozed until ${timeLabel(until)}',
+                '${timeLabel(until)} পর্যন্ত স্নুজ',
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: primary),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: primary,
+              ),
             ),
           ),
         ],
@@ -378,7 +435,9 @@ class _CheckButton extends StatelessWidget {
             Icons.check_circle_rounded,
             key: const ValueKey('done'),
             size: 30,
-            color: AppColors.done(Theme.of(context).brightness), // solid BLUE (SKY in dark) with the check cut out
+            color: AppColors.done(
+              Theme.of(context).brightness,
+            ), // solid BLUE (SKY in dark) with the check cut out
           )
         : locked
         ? Icon(
@@ -397,7 +456,9 @@ class _CheckButton extends StatelessWidget {
     return Tooltip(
       message: locked
           ? tr('Available on its day', 'নির্ধারিত দিনে সম্পন্ন করা যাবে')
-          : (done ? tr('Mark as not done', 'অসম্পন্ন করুন') : tr('Mark as done', 'সম্পন্ন করুন')),
+          : (done
+                ? tr('Mark as not done', 'অসম্পন্ন করুন')
+                : tr('Mark as done', 'সম্পন্ন করুন')),
       child: InkResponse(
         onTap: onTap,
         radius: 28,
@@ -422,7 +483,9 @@ class _CheckButton extends StatelessWidget {
                   height: 36,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.2,
-                    color: done ? AppColors.done(Theme.of(context).brightness) : scheme.primary,
+                    color: done
+                        ? AppColors.done(Theme.of(context).brightness)
+                        : scheme.primary,
                   ),
                 ),
             ],

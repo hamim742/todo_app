@@ -32,33 +32,44 @@ class Rig {
     tester.view.physicalSize = const Size(360, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      theme: buildTheme(Brightness.light),
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => Center(
-            child: ElevatedButton(
-              onPressed: () async {
-                result = await showModalBottomSheet<ParsedVoice>(
-                  context: context,
-                  isScrollControlled: true,
-                  showDragHandle: true,
-                  useSafeArea: true,
-                  builder: (_) => VoiceSheet(service: fake, clock: now, onTypeInstead: () => typeInsteadTapped = true),
-                );
-              },
-              child: const Text('open'),
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.light),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: ElevatedButton(
+                onPressed: () async {
+                  result = await showModalBottomSheet<ParsedVoice>(
+                    context: context,
+                    isScrollControlled: true,
+                    showDragHandle: true,
+                    useSafeArea: true,
+                    builder: (_) => VoiceSheet(
+                      service: fake,
+                      clock: now,
+                      onTypeInstead: () => typeInsteadTapped = true,
+                    ),
+                  );
+                },
+                child: const Text('open'),
+              ),
             ),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('open'));
     await pumpFor(tester, 600);
   }
 
   /// Advances the fake clock by [ms] and lets the sheet's own timers run, feeding the level meter.
-  Future<void> elapse(int ms, {double? level, List<double>? levels, int everyMs = 500}) async {
+  Future<void> elapse(
+    int ms, {
+    double? level,
+    List<double>? levels,
+    int everyMs = 500,
+  }) async {
     var i = 0;
     for (var spent = 0; spent < ms; spent += everyMs) {
       t = t.add(Duration(milliseconds: everyMs));
@@ -81,32 +92,45 @@ void main() {
     appState.resetForTest();
   });
 
-  testWidgets('listens with a generous first pause, a short one after words, and a 45 s cap', (tester) async {
-    final fake = FakeSpeech();
-    await Rig(tester, fake).open();
-    expect(fake.lastPauseFor, SpeechPausePolicy.initialPause);
-    expect(fake.lastPauseFor, greaterThanOrEqualTo(const Duration(seconds: 8)));
-    expect(fake.lastPauseAfterWords, SpeechPausePolicy.afterWordsPause);
-    expect(fake.lastListenFor, const Duration(seconds: 45));
-  });
+  testWidgets(
+    'listens with a generous first pause, a short one after words, and a 45 s cap',
+    (tester) async {
+      final fake = FakeSpeech();
+      await Rig(tester, fake).open();
+      expect(fake.lastPauseFor, SpeechPausePolicy.initialPause);
+      expect(
+        fake.lastPauseFor,
+        greaterThanOrEqualTo(const Duration(seconds: 8)),
+      );
+      expect(fake.lastPauseAfterWords, SpeechPausePolicy.afterWordsPause);
+      expect(fake.lastListenFor, const Duration(seconds: 45));
+    },
+  );
 
   group('silent retry', () {
-    testWidgets('a first-attempt no-match is retried quietly and the retry works', (tester) async {
-      final fake = FakeSpeech();
-      final rig = Rig(tester, fake);
-      await rig.open();
+    testWidgets(
+      'a first-attempt no-match is retried quietly and the retry works',
+      (tester) async {
+        final fake = FakeSpeech();
+        final rig = Rig(tester, fake);
+        await rig.open();
 
-      fake.issue(SpeechIssue.noSpeech, noMatch);
-      await rig.elapse(500);
-      expect(fake.starts, 2, reason: 'restarted by itself');
-      expect(find.text(didntCatch), findsNothing, reason: 'the user never saw an error');
-      expect(find.text('Listening… go ahead'), findsOneWidget);
+        fake.issue(SpeechIssue.noSpeech, noMatch);
+        await rig.elapse(500);
+        expect(fake.starts, 2, reason: 'restarted by itself');
+        expect(
+          find.text(didntCatch),
+          findsNothing,
+          reason: 'the user never saw an error',
+        );
+        expect(find.text('Listening… go ahead'), findsOneWidget);
 
-      fake.hear('Call mom tomorrow at 5 pm', isFinal: true);
-      await pumpFor(tester, 400);
-      expect(find.text('Got it — check the details below'), findsOneWidget);
-      expect(find.text(didntCatch), findsNothing);
-    });
+        fake.hear('Call mom tomorrow at 5 pm', isFinal: true);
+        await pumpFor(tester, 400);
+        expect(find.text('Got it — check the details below'), findsOneWidget);
+        expect(find.text(didntCatch), findsNothing);
+      },
+    );
 
     testWidgets('error_client is retried too', (tester) async {
       final fake = FakeSpeech();
@@ -118,25 +142,47 @@ void main() {
       expect(find.text('Listening… go ahead'), findsOneWidget);
     });
 
-    testWidgets('when the retry fails too: the message, the raw code and the fallbacks', (tester) async {
-      final fake = FakeSpeech();
-      final rig = Rig(tester, fake);
-      await rig.open();
-      fake.issue(SpeechIssue.noSpeech, noMatch);
-      await rig.elapse(500);
-      fake.issue(SpeechIssue.noSpeech, noMatch);
-      await pumpFor(tester, 300);
+    testWidgets(
+      'when the retry fails too: the message, the raw code and the fallbacks',
+      (tester) async {
+        final fake = FakeSpeech();
+        final rig = Rig(tester, fake);
+        await rig.open();
+        fake.issue(SpeechIssue.noSpeech, noMatch);
+        await rig.elapse(500);
+        fake.issue(SpeechIssue.noSpeech, noMatch);
+        await pumpFor(tester, 300);
 
-      expect(fake.starts, 2, reason: 'only ONE automatic retry');
-      expect(find.text(didntCatch), findsOneWidget);
-      expect(find.byKey(const ValueKey('voice-detail')), findsOneWidget);
-      expect(tester.widget<SelectableText>(find.byKey(const ValueKey('voice-detail'))).data, 'Details: error_no_match');
-      expect(find.text('Type it instead'), findsOneWidget);
-      expect(find.text('Tip: tap the microphone on your keyboard'), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Use this')).onPressed, isNull);
-    });
+        expect(fake.starts, 2, reason: 'only ONE automatic retry');
+        expect(find.text(didntCatch), findsOneWidget);
+        expect(find.byKey(const ValueKey('voice-detail')), findsOneWidget);
+        expect(
+          tester
+              .widget<SelectableText>(
+                find.byKey(const ValueKey('voice-detail')),
+              )
+              .data,
+          'Details: error_no_match',
+        );
+        expect(find.text('Type it instead'), findsOneWidget);
+        expect(
+          find.text('Tip: tap the microphone on your keyboard'),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Use this'),
+              )
+              .onPressed,
+          isNull,
+        );
+      },
+    );
 
-    testWidgets('no retry once words were heard, or after the 6 s window', (tester) async {
+    testWidgets('no retry once words were heard, or after the 6 s window', (
+      tester,
+    ) async {
       final fake = FakeSpeech();
       final rig = Rig(tester, fake);
       await rig.open();
@@ -157,7 +203,9 @@ void main() {
       expect(find.text(didntCatch), findsOneWidget);
     });
 
-    testWidgets('a "done" with no words is also retried once, then reported', (tester) async {
+    testWidgets('a "done" with no words is also retried once, then reported', (
+      tester,
+    ) async {
       final fake = FakeSpeech();
       final rig = Rig(tester, fake);
       await rig.open();
@@ -169,39 +217,62 @@ void main() {
       expect(find.text(didntCatch), findsOneWidget);
     });
 
-    testWidgets('a late "done" from the cancelled session cannot end the retry', (tester) async {
-      final fake = FakeSpeech();
-      final rig = Rig(tester, fake);
-      await rig.open();
-      fake.issue(SpeechIssue.noSpeech, noMatch);
-      fake.done(); // Android flushes the old session's "done" right after its error
-      await rig.elapse(500);
-      expect(fake.starts, 2);
-      expect(find.text('Listening… go ahead'), findsOneWidget);
-      expect(find.text(didntCatch), findsNothing);
-    });
+    testWidgets(
+      'a late "done" from the cancelled session cannot end the retry',
+      (tester) async {
+        final fake = FakeSpeech();
+        final rig = Rig(tester, fake);
+        await rig.open();
+        fake.issue(SpeechIssue.noSpeech, noMatch);
+        fake.done(); // Android flushes the old session's "done" right after its error
+        await rig.elapse(500);
+        expect(fake.starts, 2);
+        expect(find.text('Listening… go ahead'), findsOneWidget);
+        expect(find.text(didntCatch), findsNothing);
+      },
+    );
   });
 
   group('no sound reaching the microphone', () {
-    testWidgets('a flat level for 2+ seconds shows the specific help (emulator + phone tips)', (tester) async {
-      final fake = FakeSpeech();
-      final rig = Rig(tester, fake);
-      await rig.open();
-      await rig.elapse(5000, level: -2.0);
-      await pumpFor(tester, 300);
+    testWidgets(
+      'a flat level for 2+ seconds shows the specific help (emulator + phone tips)',
+      (tester) async {
+        final fake = FakeSpeech();
+        final rig = Rig(tester, fake);
+        await rig.open();
+        await rig.elapse(5000, level: -2.0);
+        await pumpFor(tester, 300);
 
-      expect(find.text('No sound is reaching the microphone.'), findsOneWidget);
-      expect(find.textContaining('Virtual microphone uses host audio input'), findsOneWidget);
-      expect(find.textContaining('Extended controls'), findsOneWidget);
-      expect(find.textContaining('isn’t muted or blocked'), findsOneWidget);
-      expect(find.text('Type it instead'), findsOneWidget);
-      expect(fake.cancels, greaterThanOrEqualTo(2), reason: 'the recogniser was stopped');
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Use this')).onPressed, isNull);
+        expect(
+          find.text('No sound is reaching the microphone.'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Virtual microphone uses host audio input'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Extended controls'), findsOneWidget);
+        expect(find.textContaining('isn’t muted or blocked'), findsOneWidget);
+        expect(find.text('Type it instead'), findsOneWidget);
+        expect(
+          fake.cancels,
+          greaterThanOrEqualTo(2),
+          reason: 'the recogniser was stopped',
+        );
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Use this'),
+              )
+              .onPressed,
+          isNull,
+        );
 
-      await tester.tap(find.text('Try again'));
-      await pumpFor(tester, 400);
-      expect(find.text('Listening… go ahead'), findsOneWidget);
-    });
+        await tester.tap(find.text('Try again'));
+        await pumpFor(tester, 400);
+        expect(find.text('Listening… go ahead'), findsOneWidget);
+      },
+    );
 
     testWidgets('a moving level never triggers it', (tester) async {
       final fake = FakeSpeech();
@@ -212,7 +283,9 @@ void main() {
       expect(find.text('Listening… go ahead'), findsOneWidget);
     });
 
-    testWidgets('once words arrive the check stops, whatever the level does', (tester) async {
+    testWidgets('once words arrive the check stops, whatever the level does', (
+      tester,
+    ) async {
       final fake = FakeSpeech();
       final rig = Rig(tester, fake);
       await rig.open();
@@ -222,49 +295,95 @@ void main() {
       expect(find.text('No sound is reaching the microphone.'), findsNothing);
     });
 
-    testWidgets('a dead microphone is reported promptly (≈2 s) instead of looping retries / "didn\'t catch that"', (tester) async {
-      final fake = FakeSpeech();
-      final rig = Rig(tester, fake);
-      await rig.open();
-      await rig.elapse(3000, level: -2.0);
-      expect(find.text('No sound is reaching the microphone.'), findsOneWidget);
-      expect(fake.starts, 1, reason: 'no pointless retry when the level is flat');
-    });
+    testWidgets(
+      'a dead microphone is reported promptly (≈2 s) instead of looping retries / "didn\'t catch that"',
+      (tester) async {
+        final fake = FakeSpeech();
+        final rig = Rig(tester, fake);
+        await rig.open();
+        await rig.elapse(3000, level: -2.0);
+        expect(
+          find.text('No sound is reaching the microphone.'),
+          findsOneWidget,
+        );
+        expect(
+          fake.starts,
+          1,
+          reason: 'no pointless retry when the level is flat',
+        );
+      },
+    );
 
-    testWidgets('an EMPTY FINAL result (what Android sends after a silent session) is checked too', (tester) async {
-      final fake = FakeSpeech();
-      final rig = Rig(tester, fake);
-      await rig.open();
-      await rig.elapse(1200, level: -2.0); // flat, but not long enough for the live check yet
-      rig.t = rig.t.add(const Duration(milliseconds: 1000)); // 2.2 s in
-      fake.hear('', isFinal: true);
-      await pumpFor(tester, 300);
-      expect(find.text('No sound is reaching the microphone.'), findsOneWidget);
-      expect(find.text("Didn't catch that. Tap the mic and try again."), findsNothing);
-      expect(fake.starts, 1, reason: 'a dead mic is not retried');
-    });
+    testWidgets(
+      'an EMPTY FINAL result (what Android sends after a silent session) is checked too',
+      (tester) async {
+        final fake = FakeSpeech();
+        final rig = Rig(tester, fake);
+        await rig.open();
+        await rig.elapse(
+          1200,
+          level: -2.0,
+        ); // flat, but not long enough for the live check yet
+        rig.t = rig.t.add(const Duration(milliseconds: 1000)); // 2.2 s in
+        fake.hear('', isFinal: true);
+        await pumpFor(tester, 300);
+        expect(
+          find.text('No sound is reaching the microphone.'),
+          findsOneWidget,
+        );
+        expect(
+          find.text("Didn't catch that. Tap the mic and try again."),
+          findsNothing,
+        );
+        expect(fake.starts, 1, reason: 'a dead mic is not retried');
+      },
+    );
   });
 
   group('Details line + every error offers typing', () {
     for (final c in [
-      (SpeechIssue.network, 'error_network', 'The speech service needs an internet connection. Check your connection and try again.'),
-      (SpeechIssue.busy, 'error_recognizer_busy', 'The microphone is busy. Close other apps using it and try again.'),
-      (SpeechIssue.audio, 'error_audio', "The microphone couldn't be opened. Close other apps using it and try again."),
+      (
+        SpeechIssue.network,
+        'error_network',
+        'The speech service needs an internet connection. Check your connection and try again.',
+      ),
+      (
+        SpeechIssue.busy,
+        'error_recognizer_busy',
+        'The microphone is busy. Close other apps using it and try again.',
+      ),
+      (
+        SpeechIssue.audio,
+        'error_audio',
+        "The microphone couldn't be opened. Close other apps using it and try again.",
+      ),
     ]) {
-      testWidgets('${c.$2}: friendly message, the raw code (selectable), typing offered, no retry', (tester) async {
-        final fake = FakeSpeech();
-        final rig = Rig(tester, fake);
-        await rig.open();
-        fake.issue(c.$1, c.$2);
-        await pumpFor(tester, 300);
-        expect(find.text(c.$3), findsOneWidget);
-        expect(tester.widget<SelectableText>(find.byKey(const ValueKey('voice-detail'))).data, 'Details: ${c.$2}');
-        expect(find.text('Type it instead'), findsOneWidget);
-        expect(fake.starts, 1, reason: '${c.$2} is not retried');
-      });
+      testWidgets(
+        '${c.$2}: friendly message, the raw code (selectable), typing offered, no retry',
+        (tester) async {
+          final fake = FakeSpeech();
+          final rig = Rig(tester, fake);
+          await rig.open();
+          fake.issue(c.$1, c.$2);
+          await pumpFor(tester, 300);
+          expect(find.text(c.$3), findsOneWidget);
+          expect(
+            tester
+                .widget<SelectableText>(
+                  find.byKey(const ValueKey('voice-detail')),
+                )
+                .data,
+            'Details: ${c.$2}',
+          );
+          expect(find.text('Type it instead'), findsOneWidget);
+          expect(fake.starts, 1, reason: '${c.$2} is not retried');
+        },
+      );
     }
 
-    testWidgets('client error after the retry: friendly message', (tester) async {
+    testWidgets('client error after the retry: friendly message', (
+      tester,
+    ) async {
       final fake = FakeSpeech();
       final rig = Rig(tester, fake);
       await rig.open();
@@ -272,7 +391,12 @@ void main() {
       await rig.elapse(500);
       fake.issue(SpeechIssue.client, 'error_client');
       await pumpFor(tester, 300);
-      expect(find.text("The speech service didn't respond. Tap the mic to try again."), findsOneWidget);
+      expect(
+        find.text(
+          "The speech service didn't respond. Tap the mic to try again.",
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Type it instead'), findsOneWidget);
     });
 
@@ -290,16 +414,23 @@ void main() {
       expect(find.text('Type it instead'), findsOneWidget);
     });
 
-    testWidgets('Bangla not installed offers typing (and English)', (tester) async {
+    testWidgets('Bangla not installed offers typing (and English)', (
+      tester,
+    ) async {
       await appState.setVoiceLanguage('bn');
       final fake = FakeSpeech()..locales = ['en_US'];
       await Rig(tester, fake).open();
-      expect(find.text('Bangla voice isn’t available on this phone'), findsOneWidget);
+      expect(
+        find.text('Bangla voice isn’t available on this phone'),
+        findsOneWidget,
+      );
       expect(find.text('Type it instead'), findsOneWidget);
       expect(find.text('Use English'), findsOneWidget);
     });
 
-    testWidgets('the button is absent while listening or after a good result', (tester) async {
+    testWidgets('the button is absent while listening or after a good result', (
+      tester,
+    ) async {
       final fake = FakeSpeech();
       final rig = Rig(tester, fake);
       await rig.open();
@@ -309,7 +440,9 @@ void main() {
       expect(find.text('Type it instead'), findsNothing);
     });
 
-    testWidgets('Type it instead closes the sheet and reports the choice', (tester) async {
+    testWidgets('Type it instead closes the sheet and reports the choice', (
+      tester,
+    ) async {
       final fake = FakeSpeech();
       final rig = Rig(tester, fake);
       await rig.open();
@@ -331,32 +464,59 @@ void main() {
       tester.view.physicalSize = const Size(412, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(MaterialApp(
-        theme: buildTheme(Brightness.light),
-        home: Scaffold(body: Builder(builder: (c) => Center(child: ElevatedButton(onPressed: () => showTaskForm(c), child: const Text('open'))))),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Scaffold(
+            body: Builder(
+              builder: (c) => Center(
+                child: ElevatedButton(
+                  onPressed: () => showTaskForm(c),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
       await tester.tap(find.text('open'));
       await pumpFor(tester, 800);
     }
 
-    testWidgets('Type it instead from the mic in the form focuses the title field', (tester) async {
-      final fake = FakeSpeech()..init = SpeechInit.unavailable;
-      speechServiceFactory = () => fake;
-      await openForm(tester);
-      // move the focus away from the title first
-      await tester.tap(find.widgetWithText(TextField, 'Notes (optional)'));
-      await pumpFor(tester, 200);
-      expect(tester.widget<TextField>(find.byType(TextField).first).focusNode!.hasFocus, isFalse);
+    testWidgets(
+      'Type it instead from the mic in the form focuses the title field',
+      (tester) async {
+        final fake = FakeSpeech()..init = SpeechInit.unavailable;
+        speechServiceFactory = () => fake;
+        await openForm(tester);
+        // move the focus away from the title first
+        await tester.tap(find.widgetWithText(TextField, 'Notes (optional)'));
+        await pumpFor(tester, 200);
+        expect(
+          tester
+              .widget<TextField>(find.byType(TextField).first)
+              .focusNode!
+              .hasFocus,
+          isFalse,
+        );
 
-      await tester.tap(find.byKey(const ValueKey('voice-mic')));
-      await pumpFor(tester, 700);
-      expect(find.text('Voice input isn’t available'), findsOneWidget);
-      await tester.tap(find.text('Type it instead'));
-      await pumpFor(tester, 900);
+        await tester.tap(find.byKey(const ValueKey('voice-mic')));
+        await pumpFor(tester, 700);
+        expect(find.text('Voice input isn’t available'), findsOneWidget);
+        await tester.tap(find.text('Type it instead'));
+        await pumpFor(tester, 900);
 
-      expect(find.text('Speak your task'), findsNothing);
-      expect(tester.widget<TextField>(find.byType(TextField).first).focusNode!.hasFocus, isTrue, reason: 'ready for the keyboard mic');
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.text('Speak your task'), findsNothing);
+        expect(
+          tester
+              .widget<TextField>(find.byType(TextField).first)
+              .focusNode!
+              .hasFocus,
+          isTrue,
+          reason: 'ready for the keyboard mic',
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }
