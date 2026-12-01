@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +13,7 @@ import '../services/links.dart';
 import '../services/notification_service.dart';
 import '../services/snooze.dart';
 import '../theme.dart';
+import '../utils/bangla_calendar.dart';
 import '../utils/dates.dart' show timeLabel;
 import '../utils/sign_in_method.dart';
 import '../widgets/app_dialog.dart';
@@ -19,6 +22,7 @@ import '../widgets/legal_links.dart';
 import '../widgets/settings_widgets.dart';
 import 'auth_sheet.dart';
 import 'task_form.dart' show remindOptions;
+import '../l10n/lang.dart';
 
 class SettingsView extends StatefulWidget {
   const SettingsView({super.key});
@@ -29,13 +33,15 @@ class SettingsView extends StatefulWidget {
 
 class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver {
   ({bool? notifications, bool? exactAlarms}) _perm = (notifications: null, exactAlarms: null);
-  bool _googleBusy = false, _signOutBusy = false, _exportBusy = false, _refreshBusy = false;
+  bool _googleBusy = false, _signOutBusy = false, _exportBusy = false, _refreshBusy = false, _verifyBusy = false;
+  Timer? _verifyCooldownTimer; // re-enables "send again" when the cooldown ends
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadPerm();
+    _armVerifyCooldownTimer(); // came back to Settings while a resend cooldown is still running
     AppInfo.load().then((_) {
       if (mounted) setState(() {});
     });
@@ -43,6 +49,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
 
   @override
   void dispose() {
+    _verifyCooldownTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -58,6 +65,33 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
   }
 
   // ------------------------------------------------------------------ actions
+  void _armVerifyCooldownTimer() {
+    _verifyCooldownTimer?.cancel();
+    final left = appState.verificationCooldownLeft;
+    if (left == Duration.zero) return;
+    _verifyCooldownTimer = Timer(left + const Duration(milliseconds: 50), () {
+      if (mounted) setState(() {});
+    });
+  }
+
+  Future<void> _resendVerification() async {
+    if (_verifyBusy || appState.verificationCooldownLeft > Duration.zero) return;
+    setState(() => _verifyBusy = true);
+    final err = await appState.sendVerificationEmail();
+    if (!mounted) return;
+    setState(() => _verifyBusy = false);
+    if (err != null) {
+      showToast(err, error: true);
+      return;
+    }
+    if (appState.user?.needsEmailVerification ?? false) {
+      showToast(tr('Confirmation email sent · check your inbox (and Spam)', 'যাচাইয়ের ইমেইল পাঠানো হয়েছে · ইনবক্স (ও স্প্যাম) দেখুন'));
+      _armVerifyCooldownTimer();
+    } else {
+      showToast(tr('Your email is already confirmed', 'আপনার ইমেইল আগেই যাচাই করা হয়েছে'));
+    }
+  }
+
   Future<void> _google() async {
     setState(() => _googleBusy = true);
     final o = await appState.signInWithGoogle();
@@ -68,16 +102,16 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     } else if (o.error != null) {
       showToast(o.error!, error: true);
     } else if (o.ok) {
-      showToast(o.merged > 0 ? 'Signed in with Google · ${o.merged} task${o.merged == 1 ? '' : 's'} moved' : 'Signed in with Google');
+      showToast(o.merged > 0 ? tr('Signed in with Google · ${o.merged} task${o.merged == 1 ? '' : 's'} moved', 'Google দিয়ে সাইন ইন হয়েছে · ${n(o.merged)}টি কাজ যুক্ত হয়েছে') : tr('Signed in with Google', 'Google দিয়ে সাইন ইন হয়েছে'));
     }
   }
 
   Future<void> _signOut() async {
     final yes = await showConfirmDialog(
       context,
-      title: 'Sign out?',
-      message: 'Your tasks stay safe in your account. This phone goes back to an empty guest session until you sign in again.',
-      confirmLabel: 'Sign out',
+      title: tr('Sign out?', 'সাইন আউট করবেন?'),
+      message: tr('Your tasks stay safe in your account. This phone goes back to an empty guest session until you sign in again.', 'আপনার কাজগুলো অ্যাকাউন্টে নিরাপদে থাকবে। আবার সাইন ইন না করা পর্যন্ত এই ফোন খালি অতিথি সেশনে ফিরে যাবে।'),
+      confirmLabel: tr('Sign out', 'সাইন আউট'),
       icon: Icons.logout_rounded,
     );
     if (yes != true || !mounted) return;
@@ -85,7 +119,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     await appState.signOut();
     if (!mounted) return;
     setState(() => _signOutBusy = false);
-    showToast('Signed out');
+    showToast(tr('Signed out', 'সাইন আউট হয়েছে'));
   }
 
   Future<void> _refresh() async {
@@ -93,7 +127,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     await appState.refresh();
     if (!mounted) return;
     setState(() => _refreshBusy = false);
-    showToast(appState.error == null ? 'Up to date' : appState.error!, error: appState.error != null);
+    showToast(appState.error == null ? tr('Up to date', 'সব আপডেট আছে') : appState.error!, error: appState.error != null);
   }
 
   Future<void> _openNotifications() async {
@@ -110,10 +144,10 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
   Future<void> _pickRemind() async {
     final v = await showOptionSheet<int>(
       context,
-      title: 'Default reminder',
+      title: tr('Default reminder', 'ডিফল্ট রিমাইন্ডার'),
       options: remindOptions,
       selected: remindOptions.containsKey(appState.defaultRemind) ? appState.defaultRemind : 0,
-      footer: 'Used as the starting value whenever you add a new task.',
+      footer: tr('Used as the starting value whenever you add a new task.', 'নতুন কাজ যোগ করলে শুরুতে এটাই বসানো থাকবে।'),
     );
     if (v != null) {
       HapticFeedback.selectionClick();
@@ -124,10 +158,10 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
   Future<void> _pickSnooze() async {
     final v = await showOptionSheet<int>(
       context,
-      title: 'Snooze length',
-      options: {for (final m in snoozeLengthOptions) m: '$m minutes'},
+      title: tr('Snooze length', 'স্নুজের সময়'),
+      options: {for (final m in snoozeLengthOptions) m: tr('$m minutes', '${n(m)} মিনিট')},
       selected: snoozeLengthOptions.contains(appState.snoozeMinutes) ? appState.snoozeMinutes : defaultSnoozeMinutes,
-      footer: 'The first “Snooze” button on an alarm. A “Snooze 1 hour” button is always there too.',
+      footer: tr('The first “Snooze” button on an alarm. A “Snooze 1 hour” button is always there too.', 'অ্যালার্মের প্রথম “স্নুজ” বোতাম। “১ ঘণ্টা স্নুজ” বোতামটাও সবসময় থাকবে।'),
     );
     if (v != null) {
       HapticFeedback.selectionClick();
@@ -140,7 +174,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     HapticFeedback.selectionClick();
     final err = await appState.setPlanning(next);
     if (!mounted || err == null) return;
-    showToast('Saved on this phone — it will sync to your account when you’re back online', error: true);
+    showToast(tr('Saved on this phone — it will sync to your account when you’re back online', 'এই ফোনে সংরক্ষিত — অনলাইনে ফিরলে আপনার অ্যাকাউন্টে সিঙ্ক হবে'), error: true);
   }
 
   Future<void> _pickPlanningTime() async {
@@ -148,7 +182,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     final t = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: p.hour, minute: p.minute),
-      helpText: 'When should I remind you?',
+      helpText: tr('When should I remind you?', 'কখন মনে করাব?'),
     );
     if (t == null || !mounted) return;
     await _setPlanning(p.copyWith(hour: t.hour, minute: t.minute));
@@ -158,10 +192,10 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     final p = appState.planning;
     final v = await showOptionSheet<int>(
       context,
-      title: 'Planning window',
-      options: {for (final m in planningWindowOptions) m: '$m minutes'},
+      title: tr('Planning window', 'পরিকল্পনার সময়সীমা'),
+      options: {for (final m in planningWindowOptions) m: tr('$m minutes', '${n(m)} মিনিট')},
       selected: planningWindowOptions.contains(p.windowMinutes) ? p.windowMinutes : PlanningSettings.defaults.windowMinutes,
-      footer: 'How long the planning time stays open. If tomorrow is still empty at the end you get a “last call”.',
+      footer: tr('How long the planning time stays open. If tomorrow is still empty at the end you get a “last call”.', 'পরিকল্পনার সময় কতক্ষণ খোলা থাকবে। শেষে আগামীকাল তখনো খালি থাকলে একটা “শেষ রিমাইন্ডার” পাবেন।'),
     );
     if (v != null && mounted) await _setPlanning(p.copyWith(windowMinutes: v));
   }
@@ -171,14 +205,14 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     final scheme = Theme.of(context).colorScheme;
     final p = appState.planning;
     return SettingsGroup(
-      caption: 'Planning',
+      caption: tr('Planning', 'পরিকল্পনা'),
       index: index,
       children: [
         SettingsRow(
           key: const ValueKey('planning-toggle'),
           icon: Icons.edit_calendar_rounded,
-          title: 'Daily planning reminder',
-          subtitle: p.enabled ? '${p.summary} · reminds you to add tomorrow’s tasks' : 'A nudge each evening to add tomorrow’s tasks',
+          title: tr('Daily planning reminder', 'প্রতিদিনের পরিকল্পনা রিমাইন্ডার'),
+          subtitle: p.enabled ? tr('${p.summary} · reminds you to add tomorrow’s tasks', '${p.summary} · আগামীকালের কাজ যোগ করতে মনে করাবে') : tr('A nudge each evening to add tomorrow’s tasks', 'প্রতি সন্ধ্যায় আগামীকালের কাজ যোগ করার কথা মনে করাবে'),
           color: AppColors.tomorrow(b),
           showChevron: false,
           trailing: Switch(value: p.enabled, onChanged: (v) => _setPlanning(p.copyWith(enabled: v))),
@@ -197,7 +231,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
                     SettingsRow(
                       key: const ValueKey('planning-time'),
                       icon: Icons.schedule_rounded,
-                      title: 'Start time',
+                      title: tr('Start time', 'শুরুর সময়'),
                       color: AppColors.tomorrow(b),
                       value: timeLabel(DateTime(2000, 1, 1, p.hour, p.minute)),
                       onTap: _pickPlanningTime,
@@ -206,9 +240,9 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
                     SettingsRow(
                       key: const ValueKey('planning-window'),
                       icon: Icons.timelapse_rounded,
-                      title: 'Window',
+                      title: tr('Window', 'সময়সীমা'),
                       color: AppColors.tomorrow(b),
-                      value: '${p.windowMinutes} min',
+                      value: tr('${p.windowMinutes} min', '${n(p.windowMinutes)} মিনিট'),
                       onTap: _pickPlanningWindow,
                     ),
                   ],
@@ -218,13 +252,39 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     );
   }
 
+  String _hijriAdjustLabel(int d) {
+    final days = d == 0 ? '0' : (d > 0 ? '+$d' : '−${-d}');
+    return isBn ? '${bnDigits(days)} দিন' : '$days day${d.abs() == 1 ? '' : 's'}';
+  }
+
+  Future<void> _pickHijriAdjust() async {
+    final now = DateTime.now();
+    final v = await showOptionSheet<int>(
+      context,
+      title: tr('Hijri date adjustment', 'হিজরি তারিখ সমন্বয়'),
+      options: {
+        for (var d = -2; d <= 2; d++)
+          d: '${_hijriAdjustLabel(d)} · ${isBn ? toHijriDate(now, adjustDays: d).bangla : toHijriDate(now, adjustDays: d).latin}',
+      },
+      selected: appState.hijriAdjust,
+      footer: tr(
+        'Hijri dates are calculated (Umm al-Qura) and can differ by a day from the moon sighting in Bangladesh. Adjust to match your local calendar.',
+        'হিজরি তারিখ হিসাব করে বের করা (উম্মুল কুরা), তাই বাংলাদেশের চাঁদ দেখার সাথে এক দিন এদিক-ওদিক হতে পারে। স্থানীয় ক্যালেন্ডারের সাথে মিলিয়ে নিন।',
+      ),
+    );
+    if (v != null) {
+      HapticFeedback.selectionClick();
+      appState.setHijriAdjust(v);
+    }
+  }
+
   Future<void> _pickVoiceLanguage() async {
     final v = await showOptionSheet<String>(
       context,
-      title: 'Voice language',
+      title: tr('Voice language', 'ভয়েসের ভাষা'),
       options: const {'bn': 'বাংলা (Bangla)', 'en': 'English'},
       selected: appState.voiceLanguage,
-      footer: 'The language the microphone listens for when you add a task by voice. You can also switch it on the voice screen.',
+      footer: tr('The language the microphone listens for when you add a task by voice. You can also switch it on the voice screen.', 'বলে কাজ যোগ করার সময় মাইক্রোফোন এই ভাষা শুনবে। ভয়েস স্ক্রিন থেকেও বদলাতে পারবেন।'),
     );
     if (v != null) {
       HapticFeedback.selectionClick();
@@ -252,11 +312,11 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
 
   Future<void> _delete() async {
     final done = await showAppDialog<bool>(context, barrierDismissible: false, builder: (_) => DeleteAccountDialog(isGuest: appState.isGuest));
-    if (done == true) showToast('Account deleted');
+    if (done == true) showToast(tr('Account deleted', 'অ্যাকাউন্ট মুছে ফেলা হয়েছে'));
   }
 
   Future<void> _link(Future<bool> Function() opener) async {
-    if (!await opener()) showToast("Couldn't open that — please try again", error: true);
+    if (!await opener()) showToast(tr("Couldn't open that — please try again", 'খোলা গেল না — আবার চেষ্টা করুন'), error: true);
   }
 
   Future<void> _rate() async {
@@ -265,14 +325,14 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     await showInfoDialog(
       context,
       icon: Icons.star_rounded,
-      title: "Remindly isn't on the store yet",
-      message: 'Once it is published you will be able to rate it here. Thank you for the support!',
-      buttonLabel: 'OK',
+      title: tr("Ghonta isn't on the store yet", 'ঘণ্টা এখনো স্টোরে আসেনি'),
+      message: tr('Once it is published you will be able to rate it here. Thank you for the support!', 'প্রকাশিত হলে এখান থেকেই রেটিং দিতে পারবেন। পাশে থাকার জন্য ধন্যবাদ!'),
+      buttonLabel: tr('OK', 'ঠিক আছে'),
     );
   }
 
   Future<void> _share() async {
-    if (!await shareApp()) showToast("Couldn't open the share sheet", error: true);
+    if (!await shareApp()) showToast(tr("Couldn't open the share sheet", 'শেয়ার করার অপশন খোলা গেল না'), error: true);
   }
 
   // ------------------------------------------------------------------ hero
@@ -282,7 +342,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
         onPressed: () => showAuthSheet(context, signUp: true),
         style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.navy, padding: const EdgeInsets.symmetric(vertical: 14)),
         icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: const Text('Create account', style: TextStyle(fontWeight: FontWeight.w800)),
+        label: Text(tr('Create account', 'অ্যাকাউন্ট খুলুন'), style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       const SizedBox(height: 8),
       Row(children: [
@@ -291,7 +351,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
             onPressed: () => showAuthSheet(context, signUp: false),
             style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white60), padding: const EdgeInsets.symmetric(vertical: 12)),
             icon: const Icon(Icons.login_rounded, size: 18),
-            label: const Text('Sign in'),
+            label: Text(tr('Sign in', 'সাইন ইন')),
           ),
         ),
         const SizedBox(width: 8),
@@ -313,7 +373,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
       ]),
       const SizedBox(height: 12),
       LegalLinksText(
-        prefix: 'By continuing you agree to our ',
+        prefix: tr('By continuing you agree to our ', 'চালিয়ে গেলে আপনি আমাদের '),
         style: TextStyle(fontSize: 11.5, color: Colors.white.withValues(alpha: 0.8), height: 1.35),
         linkColor: Colors.white,
       ),
@@ -339,14 +399,14 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
               child: const Icon(Icons.person_outline_rounded, color: Colors.white),
             ),
             const SizedBox(width: 12),
-            const Expanded(
-              child: Text("You're using Remindly as a guest",
+            Expanded(
+              child: Text(tr("You're using Ghonta as a guest", 'আপনি অতিথি হিসেবে ঘণ্টা ব্যবহার করছেন'),
                   style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, height: 1.2)),
             ),
           ]),
           const SizedBox(height: 10),
           Text(
-            'Your tasks are saved on this phone only. Create an account to sync them across all your devices.',
+            tr('Your tasks are saved on this phone only. Create an account to sync them across all your devices.', 'আপনার কাজগুলো শুধু এই ফোনে আছে। সব ডিভাইসে সিঙ্ক করতে একটি অ্যাকাউন্ট খুলুন।'),
             style: TextStyle(color: Colors.white.withValues(alpha: 0.9), height: 1.4),
           ),
           const SizedBox(height: 16),
@@ -369,10 +429,10 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
             Text(u?.email ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withValues(alpha: 0.88))),
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [
-              const _HeroPill(
+              _HeroPill(
                 key: ValueKey('pill-synced'),
                 leading: StatusDot(color: AppColors.aqua),
-                label: 'Synced',
+                label: tr('Synced', 'সিঙ্ক হয়েছে'),
               ),
               ..._methodPill(u),
             ]),
@@ -405,20 +465,20 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     final kind = signInPillFor(method: appState.signInMethod, provider: u?.provider ?? 'password', hasGoogle: u?.hasGoogle ?? false);
     return [
       switch (kind) {
-        SignInPill.google => const _HeroPill(key: ValueKey('pill-google'), leading: _GoogleG(), label: 'Signed in with Google'),
-        SignInPill.both => const _HeroPill(
+        SignInPill.google => _HeroPill(key: ValueKey('pill-google'), leading: _GoogleG(), label: tr('Signed in with Google', 'Google দিয়ে সাইন ইন')),
+        SignInPill.both => _HeroPill(
             key: ValueKey('pill-both'),
             leading: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.mail_outline_rounded, size: 14, color: Colors.white),
               SizedBox(width: 3),
               _GoogleG(),
             ]),
-            label: 'Email + Google',
+            label: tr('Email + Google', 'ইমেইল + Google'),
           ),
-        SignInPill.email => const _HeroPill(
+        SignInPill.email => _HeroPill(
             key: ValueKey('pill-email'),
             leading: Icon(Icons.mail_outline_rounded, size: 14, color: Colors.white),
-            label: 'Signed in with email',
+            label: tr('Signed in with email', 'ইমেইল দিয়ে সাইন ইন'),
           ),
       },
     ];
@@ -430,16 +490,17 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     final google = u?.isGoogle ?? false;
     final note = u == null ? null : accountNoteFor(provider: u.provider, hasGoogle: u.hasGoogle);
     return SettingsGroup(
-      caption: 'Account',
+      caption: tr('Account', 'অ্যাকাউন্ট'),
       index: 1,
       children: [
+        if (u != null && u.needsEmailVerification) _verifyRow(),
         SettingsRow(
           icon: Icons.edit_outlined,
-          title: 'Change name',
+          title: tr('Change name', 'নাম বদলান'),
           value: appState.user?.name,
           onTap: () async {
             final ok = await showAppDialog<bool>(context, builder: (_) => const _NameDialog());
-            if (ok == true) showToast('Name updated');
+            if (ok == true) showToast(tr('Name updated', 'নাম বদলানো হয়েছে'));
           },
         ),
         if (note != null)
@@ -461,27 +522,48 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
         if (!google)
           SettingsRow(
             icon: Icons.key_rounded,
-            title: 'Change password',
+            title: tr('Change password', 'পাসওয়ার্ড বদলান'),
             onTap: () async {
               final ok = await showAppDialog<bool>(context, builder: (_) => const _PasswordDialog());
-              if (ok == true) showToast('Password changed');
+              if (ok == true) showToast(tr('Password changed', 'পাসওয়ার্ড বদলানো হয়েছে'));
             },
           ),
-        SettingsRow(icon: Icons.logout_rounded, title: 'Sign out', destructive: true, busy: _signOutBusy, showChevron: false, onTap: _signOut),
+        SettingsRow(icon: Icons.logout_rounded, title: tr('Sign out', 'সাইন আউট'), destructive: true, busy: _signOutBusy, showChevron: false, onTap: _signOut),
       ],
+    );
+  }
+
+  /// "Email not confirmed — send again", with a one-minute cooldown after each send.
+  Widget _verifyRow() {
+    final waiting = appState.verificationCooldownLeft > Duration.zero;
+    return SettingsRow(
+      key: const ValueKey('verify-email-row'),
+      icon: Icons.mark_email_unread_outlined,
+      color: AppColors.amber,
+      title: tr('Email not confirmed', 'ইমেইল যাচাই করা হয়নি'),
+      subtitle: waiting
+          ? tr('Link sent · check your inbox (and Spam)', 'লিংক পাঠানো হয়েছে · ইনবক্স (ও স্প্যাম) দেখুন')
+          : tr('Tap to send the confirmation email again', 'যাচাইয়ের ইমেইল আবার পাঠাতে চাপুন'),
+      trailing: waiting
+          ? null
+          : Text(tr('Send again', 'আবার পাঠান'),
+              style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 13.5)),
+      showChevron: false,
+      busy: _verifyBusy,
+      onTap: waiting ? null : _resendVerification,
     );
   }
 
   Widget _notificationsRow() {
     final scheme = Theme.of(context).colorScheme;
-    final n = _perm.notifications, e = _perm.exactAlarms;
-    final bad = n == false || e == false;
-    final unknown = n == null && e == null;
+    final nt = _perm.notifications, e = _perm.exactAlarms;
+    final bad = nt == false || e == false;
+    final unknown = nt == null && e == null;
     final color = unknown ? scheme.outline : (bad ? scheme.error : AppColors.done(Theme.of(context).brightness));
-    final text = unknown ? 'Managed by the system' : (bad ? 'Needs permission' : 'All set — alarms will ring');
+    final text = unknown ? tr('Managed by the system', 'সিস্টেম নিয়ন্ত্রণ করছে') : (bad ? tr('Needs permission', 'অনুমতি দরকার') : tr('All set — alarms will ring', 'সব ঠিক আছে — অ্যালার্ম বাজবে'));
     return SettingsRow(
       icon: Icons.notifications_active_outlined,
-      title: 'Notifications & alarms',
+      title: tr('Notifications & alarms', 'নোটিফিকেশন ও অ্যালার্ম'),
       color: AppColors.tomorrow(Theme.of(context).brightness),
       onTap: _openNotifications,
       subtitleWidget: Row(children: [
@@ -494,22 +576,42 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
   Widget _preferencesGroup(int index) {
     final b = Theme.of(context).brightness;
     return SettingsGroup(
-      caption: 'Preferences',
+      caption: tr('Preferences', 'পছন্দসমূহ'),
       index: index,
       children: [
         SettingsControlRow(
+          key: const ValueKey('language-row'),
+          icon: Icons.translate_rounded,
+          title: 'Language / ভাষা',
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<AppLang>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: AppLang.bn, label: Text('বাংলা', key: ValueKey('lang-bn'))),
+                ButtonSegment(value: AppLang.en, label: Text('English', key: ValueKey('lang-en'))),
+              ],
+              selected: {appLang.value},
+              onSelectionChanged: (s) {
+                HapticFeedback.selectionClick();
+                appState.setUiLanguage(s.first);
+              },
+            ),
+          ),
+        ),
+        SettingsControlRow(
           icon: Icons.palette_outlined,
-          title: 'Appearance',
+          title: tr('Appearance', 'চেহারা'),
           child: ValueListenableBuilder<ThemeMode>(
             valueListenable: appState.themeMode,
             builder: (context, mode, _) => SizedBox(
               width: double.infinity,
               child: SegmentedButton<ThemeMode>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_rounded, size: 18), label: Text('System')),
-                  ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_rounded, size: 18), label: Text('Light')),
-                  ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_rounded, size: 18), label: Text('Dark')),
+                segments: [
+                  ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_rounded, size: 18), label: Text(tr('System', 'সিস্টেম'))),
+                  ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_rounded, size: 18), label: Text(tr('Light', 'লাইট'))),
+                  ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_rounded, size: 18), label: Text(tr('Dark', 'ডার্ক'))),
                 ],
                 selected: {mode},
                 onSelectionChanged: (s) {
@@ -523,40 +625,49 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
         _notificationsRow(),
         SettingsRow(
           icon: Icons.alarm_rounded,
-          title: 'Default reminder',
+          title: tr('Default reminder', 'ডিফল্ট রিমাইন্ডার'),
           color: AppColors.today(b),
           value: remindOptions[appState.defaultRemind] ?? remindOptions[0],
           onTap: _pickRemind,
         ),
         SettingsRow(
           icon: Icons.snooze_rounded,
-          title: 'Snooze length',
+          title: tr('Snooze length', 'স্নুজের সময়'),
           color: AppColors.tomorrow(b),
-          value: '${appState.snoozeMinutes} min',
+          value: tr('${appState.snoozeMinutes} min', '${n(appState.snoozeMinutes)} মিনিট'),
           onTap: _pickSnooze,
         ),
         SettingsRow(
           icon: Icons.mic_rounded,
-          title: 'Voice language',
+          title: tr('Voice language', 'ভয়েসের ভাষা'),
           color: AppColors.today(b),
           value: appState.voiceLanguage == 'bn' ? 'বাংলা' : 'English',
           onTap: _pickVoiceLanguage,
+        ),
+        SettingsRow(
+          key: const ValueKey('calendar-row'),
+          icon: Icons.calendar_month_rounded,
+          title: tr('Calendar', 'ক্যালেন্ডার'),
+          subtitle: tr('Hijri date adjustment', 'হিজরি তারিখ সমন্বয়'),
+          color: AppColors.tomorrow(b),
+          value: _hijriAdjustLabel(appState.hijriAdjust),
+          onTap: _pickHijriAdjust,
         ),
       ],
     );
   }
 
   Widget _privacyGroup(int index) => SettingsGroup(
-        caption: 'Data & privacy',
+        caption: tr('Data & privacy', 'ডাটা ও গোপনীয়তা'),
         index: index,
         children: [
-          SettingsRow(icon: Icons.ios_share_rounded, title: 'Export my data', subtitle: 'A JSON copy of your tasks and goals', busy: _exportBusy, onTap: _export),
-          SettingsRow(icon: Icons.privacy_tip_outlined, title: 'Privacy Policy', onTap: () => _link(openPrivacy)),
-          SettingsRow(icon: Icons.description_outlined, title: 'Terms of Service', onTap: () => _link(openTerms)),
+          SettingsRow(icon: Icons.ios_share_rounded, title: tr('Export my data', 'আমার ডাটা ডাউনলোড'), subtitle: tr('A JSON copy of your tasks and goals', 'আপনার কাজ ও লক্ষ্যের একটি JSON কপি'), busy: _exportBusy, onTap: _export),
+          SettingsRow(icon: Icons.privacy_tip_outlined, title: tr('Privacy Policy', 'গোপনীয়তা নীতি'), onTap: () => _link(openPrivacy)),
+          SettingsRow(icon: Icons.description_outlined, title: tr('Terms of Service', 'ব্যবহারের শর্তাবলি'), onTap: () => _link(openTerms)),
           SettingsRow(
             icon: Icons.delete_forever_rounded,
-            title: appState.isGuest ? 'Delete all my data' : 'Delete account',
-            subtitle: 'Permanent — this cannot be undone',
+            title: appState.isGuest ? tr('Delete all my data', 'আমার সব ডাটা মুছুন') : tr('Delete account', 'অ্যাকাউন্ট মুছুন'),
+            subtitle: tr('Permanent — this cannot be undone', 'স্থায়ী — এটা আর ফেরানো যাবে না'),
             destructive: true,
             onTap: _delete,
           ),
@@ -566,39 +677,39 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
   Widget _helpGroup(int index) {
     final b = Theme.of(context).brightness;
     return SettingsGroup(
-      caption: 'Help & feedback',
+      caption: tr('Help & feedback', 'সাহায্য ও মতামত'),
       index: index,
       children: [
         SettingsRow(
           icon: Icons.mail_outline_rounded,
-          title: 'Contact support',
+          title: tr('Contact support', 'সাপোর্টে যোগাযোগ'),
           color: AppColors.today(b),
-          onTap: () => _link(() => composeSupportMail(subject: 'Remindly support')),
+          onTap: () => _link(() => composeSupportMail(subject: 'Ghonta support')),
         ),
         SettingsRow(
           icon: Icons.rate_review_outlined,
-          title: 'Send feedback',
+          title: tr('Send feedback', 'মতামত পাঠান'),
           color: AppColors.tomorrow(b),
-          onTap: () => _link(() => composeSupportMail(subject: 'Remindly feedback', note: 'What would make Remindly better?')),
+          onTap: () => _link(() => composeSupportMail(subject: 'Ghonta feedback', note: tr('What would make Ghonta better?', 'ঘণ্টাকে আরও ভালো করতে কী করা যায়?'))),
         ),
-        SettingsRow(icon: Icons.star_outline_rounded, title: 'Rate Remindly', color: AppColors.amber, onTap: _rate),
-        SettingsRow(icon: Icons.share_outlined, title: 'Share Remindly', color: AppColors.today(b), onTap: _share),
+        SettingsRow(icon: Icons.star_outline_rounded, title: tr('Rate Ghonta', 'ঘণ্টাকে রেটিং দিন'), color: AppColors.amber, onTap: _rate),
+        SettingsRow(icon: Icons.share_outlined, title: tr('Share Ghonta', 'ঘণ্টা শেয়ার করুন'), color: AppColors.today(b), onTap: _share),
       ],
     );
   }
 
   Widget _aboutGroup(int index) => SettingsGroup(
-        caption: 'About',
+        caption: tr('About', 'সম্পর্কে'),
         index: index,
         children: [
-          SettingsRow(icon: Icons.info_outline_rounded, title: 'Version', value: '${AppInfo.version} (${AppInfo.build})', showChevron: false),
+          SettingsRow(icon: Icons.info_outline_rounded, title: tr('Version', 'সংস্করণ'), value: nums('${AppInfo.version} (${AppInfo.build})'), showChevron: false),
           SettingsRow(
             icon: Icons.code_rounded,
-            title: 'Open-source licenses',
+            title: tr('Open-source licenses', 'ওপেন-সোর্স লাইসেন্স'),
             onTap: () => showLicensePage(context: context, applicationName: appName, applicationVersion: AppInfo.version),
           ),
-          SettingsRow(icon: Icons.refresh_rounded, title: 'Refresh data', busy: _refreshBusy, showChevron: false, onTap: _refresh),
-          if (kDebugMode) SettingsRow(icon: Icons.dns_outlined, title: 'Server', subtitle: apiUrl, showChevron: false),
+          SettingsRow(icon: Icons.refresh_rounded, title: tr('Refresh data', 'ডাটা রিফ্রেশ'), busy: _refreshBusy, showChevron: false, onTap: _refresh),
+          if (kDebugMode) SettingsRow(icon: Icons.dns_outlined, title: tr('Server', 'সার্ভার'), subtitle: apiUrl, showChevron: false),
         ],
       );
 
@@ -635,7 +746,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
 
 // ---------------------------------------------------------------------- sheets & dialogs (own their controllers)
 
-/// Notification / exact-alarm permission status with the existing "Allow" and "Send test alarm" actions.
+/// Notification / exact-alarm permission status with the existing tr("Allow", 'অনুমতি দিন') and tr("Send test alarm", 'টেস্ট অ্যালার্ম পাঠান') actions.
 class NotificationsSheet extends StatefulWidget {
   const NotificationsSheet({super.key});
 
@@ -682,12 +793,12 @@ class _NotificationsSheetState extends State<NotificationsSheet> with WidgetsBin
     final ok = await NotificationService.instance.scheduleTest(seconds: 5);
     if (!mounted) return;
     setState(() => _testBusy = false);
-    showToast(ok ? 'Test alarm set — it rings in 5 seconds. Try locking your screen.' : "Alarms aren't available on this platform", error: !ok);
+    showToast(ok ? tr('Test alarm set — it rings in 5 seconds. Try locking your screen.', 'টেস্ট অ্যালার্ম সেট হয়েছে — ৫ সেকেন্ড পরে বাজবে। স্ক্রিন লক করে দেখুন।') : tr("Alarms aren't available on this platform", 'এই ডিভাইসে অ্যালার্ম চালু করা যায় না'), error: !ok);
   }
 
   Widget _row(String label, bool? granted) {
     final scheme = Theme.of(context).colorScheme;
-    final text = granted == null ? 'Managed by the system' : (granted ? 'Allowed' : 'Not allowed');
+    final text = granted == null ? tr('Managed by the system', 'সিস্টেম নিয়ন্ত্রণ করছে') : (granted ? tr('Allowed', 'অনুমতি আছে') : tr('Not allowed', 'অনুমতি নেই'));
     final color = granted == null ? scheme.outline : (granted ? AppColors.done(Theme.of(context).brightness) : scheme.error);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -708,24 +819,24 @@ class _NotificationsSheetState extends State<NotificationsSheet> with WidgetsBin
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Notifications & alarms', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(tr('Notifications & alarms', 'নোটিফিকেশন ও অ্যালার্ম'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text('Remindly needs these to ring on time, even when the app is closed.', style: TextStyle(color: scheme.onSurfaceVariant)),
+          Text(tr('Ghonta needs these to ring on time, even when the app is closed.', 'অ্যাপ বন্ধ থাকলেও সময়মতো বাজতে ঘণ্টার এগুলো দরকার।'), style: TextStyle(color: scheme.onSurfaceVariant)),
           const SizedBox(height: 16),
-          _row('Notifications', _perm.notifications),
-          _row('Exact alarms', _perm.exactAlarms),
+          _row(tr('Notifications', 'নোটিফিকেশন'), _perm.notifications),
+          _row(tr('Exact alarms', 'নির্দিষ্ট সময়ের অ্যালার্ম'), _perm.exactAlarms),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (needsPerm)
               FilledButton.tonalIcon(
                 onPressed: _permBusy ? null : _request,
                 icon: _permBusy ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2.2)) : const Icon(Icons.shield_outlined, size: 18),
-                label: const Text('Allow'),
+                label: Text(tr('Allow', 'অনুমতি দিন')),
               ),
             OutlinedButton.icon(
               onPressed: _testBusy ? null : _test,
               icon: _testBusy ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2.2)) : const Icon(Icons.alarm_add_rounded, size: 18),
-              label: const Text('Send test alarm'),
+              label: Text(tr('Send test alarm', 'টেস্ট অ্যালার্ম পাঠান')),
             ),
           ]),
         ]),
@@ -745,16 +856,16 @@ class DeleteAccountDialog extends StatelessWidget {
     return AppFormDialog<TextEditingController>(
       icon: Icons.warning_amber_rounded,
       tone: AppDialogTone.danger,
-      title: isGuest ? 'Delete all my data?' : 'Delete your account?',
+      title: isGuest ? tr('Delete all my data?', 'আমার সব ডাটা মুছবেন?') : tr('Delete your account?', 'অ্যাকাউন্ট মুছবেন?'),
       message: isGuest
-          ? 'This permanently deletes all your tasks and goals stored on our server for this phone. It cannot be undone.'
-          : 'This permanently deletes your account, all your tasks and goals. Because your account is synced, they will be removed from all your devices too. It cannot be undone.',
-      confirmLabel: isGuest ? 'Delete everything' : 'Delete account',
+          ? tr('This permanently deletes all your tasks and goals stored on our server for this phone. It cannot be undone.', 'এই ফোনের জন্য আমাদের সার্ভারে রাখা আপনার সব কাজ ও লক্ষ্য স্থায়ীভাবে মুছে যাবে। এটা আর ফেরানো যাবে না।')
+          : tr('This permanently deletes your account, all your tasks and goals. Because your account is synced, they will be removed from all your devices too. It cannot be undone.', 'আপনার অ্যাকাউন্ট, সব কাজ ও লক্ষ্য স্থায়ীভাবে মুছে যাবে। অ্যাকাউন্ট সিঙ্ক করা থাকায় সব ডিভাইস থেকেও মুছে যাবে। এটা আর ফেরানো যাবে না।'),
+      confirmLabel: isGuest ? tr('Delete everything', 'সব মুছে ফেলুন') : tr('Delete account', 'অ্যাকাউন্ট মুছুন'),
       create: TextEditingController.new,
       dispose: (c) => c.dispose(),
       canSubmit: (c) => deleteConfirmed(c.text),
       builder: (context, c, scope) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text('Type DELETE to confirm', style: TextStyle(fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant)),
+        Text(tr('Type DELETE to confirm', 'নিশ্চিত করতে DELETE লিখুন'), style: TextStyle(fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant)),
         const SizedBox(height: 8),
         TextField(
           controller: c,
@@ -847,14 +958,14 @@ class _GoogleG extends StatelessWidget {
       );
 }
 
-/// "Google sign-in needs setup": an info dialog with the Firebase steps as a numbered list.
+/// tr("Google sign-in needs setup", 'Google সাইন-ইন সেটআপ করতে হবে'): an info dialog with the Firebase steps as a numbered list.
 Future<void> showGoogleSetupDialog(BuildContext context) {
   final muted = Theme.of(context).colorScheme.onSurfaceVariant;
   return showInfoDialog(
     context,
     icon: Icons.settings_suggest_rounded,
-    title: 'Google sign-in needs setup',
-    buttonLabel: 'Got it',
+    title: tr('Google sign-in needs setup', 'Google সাইন-ইন সেটআপ করতে হবে'),
+    buttonLabel: tr('Got it', 'বুঝেছি'),
     content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       const AppDialogStep(number: 1, text: 'Firebase console → Authentication → Get started → Sign-in method → enable Google.'),
       const AppDialogStep(
@@ -867,7 +978,7 @@ Future<void> showGoogleSetupDialog(BuildContext context) {
         text: 'Copy apiKey, appId and messagingSenderId from the generated google-services.json and run the app with '
             '--dart-define=FIREBASE_API_KEY=… --dart-define=FIREBASE_ANDROID_APP_ID=… --dart-define=FIREBASE_MESSAGING_SENDER_ID=…',
       ),
-      Text('Email and password sign-in works without any of this.', style: TextStyle(color: muted, fontSize: 13)),
+      Text(tr('Email and password sign-in works without any of this.', 'ইমেইল ও পাসওয়ার্ড দিয়ে সাইন ইন এগুলো ছাড়াই কাজ করে।'), style: TextStyle(color: muted, fontSize: 13)),
     ]),
   );
 }
@@ -879,12 +990,12 @@ class _NameDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppFormDialog<TextEditingController>(
       icon: Icons.edit_rounded,
-      title: 'Change name',
-      message: 'This is how your name appears in the app.',
-      confirmLabel: 'Save',
+      title: tr('Change name', 'নাম বদলান'),
+      message: tr('This is how your name appears in the app.', 'অ্যাপে আপনার নাম এভাবে দেখাবে।'),
+      confirmLabel: tr('Save', 'সংরক্ষণ'),
       create: () => TextEditingController(text: appState.user?.name),
       dispose: (c) => c.dispose(),
-      validate: (c) => c.text.trim().isEmpty ? 'Enter a name' : null,
+      validate: (c) => c.text.trim().isEmpty ? tr('Enter a name', 'একটি নাম লিখুন') : null,
       builder: (context, c, scope) => TextField(
         controller: c,
         autofocus: true,
@@ -893,7 +1004,7 @@ class _NameDialog extends StatelessWidget {
         textInputAction: TextInputAction.done,
         onChanged: (_) => scope.rebuild(),
         onSubmitted: (_) => scope.submit(),
-        decoration: fieldDecoration(context, 'Name', icon: Icons.person_outline_rounded),
+        decoration: fieldDecoration(context, tr('Name', 'নাম'), icon: Icons.person_outline_rounded),
       ),
       onSubmit: (c) => appState.updateName(c.text.trim()),
     );
@@ -907,22 +1018,22 @@ class _PasswordDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppFormDialog<({TextEditingController old, TextEditingController next})>(
       icon: Icons.key_rounded,
-      title: 'Change password',
-      message: 'Use at least 6 characters.',
-      confirmLabel: 'Change',
+      title: tr('Change password', 'পাসওয়ার্ড বদলান'),
+      message: tr('Use at least 6 characters.', 'কমপক্ষে ৬ অক্ষর ব্যবহার করুন।'),
+      confirmLabel: tr('Change', 'বদলান'),
       create: () => (old: TextEditingController(), next: TextEditingController()),
       dispose: (f) {
         f.old.dispose();
         f.next.dispose();
       },
-      validate: (f) => (f.old.text.isEmpty || f.next.text.length < 6) ? 'Enter your current password and a new one (6+ characters)' : null,
+      validate: (f) => (f.old.text.isEmpty || f.next.text.length < 6) ? tr('Enter your current password and a new one (6+ characters)', 'বর্তমান পাসওয়ার্ড ও নতুন পাসওয়ার্ড (৬+ অক্ষর) লিখুন') : null,
       builder: (context, f, scope) => Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(
           controller: f.old,
           obscureText: true,
           enabled: !scope.busy,
           onChanged: (_) => scope.rebuild(),
-          decoration: fieldDecoration(context, 'Current password', icon: Icons.lock_outline_rounded),
+          decoration: fieldDecoration(context, tr('Current password', 'বর্তমান পাসওয়ার্ড'), icon: Icons.lock_outline_rounded),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -932,7 +1043,7 @@ class _PasswordDialog extends StatelessWidget {
           textInputAction: TextInputAction.done,
           onChanged: (_) => scope.rebuild(),
           onSubmitted: (_) => scope.submit(),
-          decoration: fieldDecoration(context, 'New password', icon: Icons.lock_rounded),
+          decoration: fieldDecoration(context, tr('New password', 'নতুন পাসওয়ার্ড'), icon: Icons.lock_rounded),
         ),
       ]),
       onSubmit: (f) => appState.changePassword(f.old.text, f.next.text),

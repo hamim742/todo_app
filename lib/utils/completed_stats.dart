@@ -1,17 +1,17 @@
-import 'package:intl/intl.dart';
 
 import '../models/models.dart';
 import 'dates.dart';
+import '../l10n/lang.dart';
 
 /// Filter chips on the Completed page.
 enum CompletedFilter { all, week, onTime, late }
 
 extension CompletedFilterLabel on CompletedFilter {
   String get label => switch (this) {
-        CompletedFilter.all => 'All',
-        CompletedFilter.week => 'This week',
-        CompletedFilter.onTime => 'On time',
-        CompletedFilter.late => 'Late',
+        CompletedFilter.all => tr('All', 'সব'),
+        CompletedFilter.week => tr('This week', 'এই সপ্তাহ'),
+        CompletedFilter.onTime => tr('On time', 'সময়মতো'),
+        CompletedFilter.late => tr('Late', 'দেরিতে'),
       };
 }
 
@@ -26,9 +26,9 @@ Duration? lateBy(Task t) => isOnTime(t) ? null : completionTime(t).difference(t.
 
 /// "Late by 25 min", "Late by 2 h", "Late by 1 d".
 String lateLabel(Duration d) {
-  if (d.inMinutes < 60) return 'Late by ${d.inMinutes < 1 ? 1 : d.inMinutes} min';
-  if (d.inHours < 24) return 'Late by ${d.inHours} h';
-  return 'Late by ${d.inDays} d';
+  if (d.inMinutes < 60) return tr('Late by ${d.inMinutes < 1 ? 1 : d.inMinutes} min', '${bnDigits('${d.inMinutes < 1 ? 1 : d.inMinutes}')} মিনিট দেরিতে');
+  if (d.inHours < 24) return tr('Late by ${d.inHours} h', '${bnDigits('${d.inHours}')} ঘণ্টা দেরিতে');
+  return tr('Late by ${d.inDays} d', '${bnDigits('${d.inDays}')} দিন দেরিতে');
 }
 
 bool _inLast7Days(Task t, DateTime now) {
@@ -58,6 +58,7 @@ class CompletedStats {
 }
 
 const _weekdayInitials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const _weekdayInitialsBn = ['সো', 'ম', 'বু', 'বৃ', 'শু', 'শ', 'র'];
 
 int _dayKey(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
 
@@ -74,7 +75,7 @@ CompletedStats computeStats(List<Task> tasks, DateTime now) {
     for (var i = 6; i >= 0; i--)
       () {
         final d = DateTime(today.year, today.month, today.day - i); // calendar arithmetic: month boundaries + DST safe
-        return DayCount(d, _weekdayInitials[d.weekday - 1], perDay[_dayKey(d)] ?? 0);
+        return DayCount(d, (isBn ? _weekdayInitialsBn : _weekdayInitials)[d.weekday - 1], perDay[_dayKey(d)] ?? 0);
       }(),
   ];
 
@@ -135,4 +136,4 @@ List<DayGroup> groupByCompletionDay(List<Task> tasks, DateTime now) {
   return groups;
 }
 
-String doneTimeLabel(Task t) => 'Done ${DateFormat('h:mm a').format(completionTime(t))}';
+String doneTimeLabel(Task t) => tr('Done ${timeLabel(completionTime(t))}', '${timeLabel(completionTime(t))}-এ সম্পন্ন');

@@ -163,7 +163,7 @@ void main() {
     final fake = FakeSpeech()..init = SpeechInit.permissionDenied;
     await Harness(tester, fake).open();
     expect(find.text('Microphone permission needed'), findsOneWidget);
-    expect(find.textContaining('Settings → Apps → Remindly → Permissions → Microphone'), findsOneWidget);
+    expect(find.textContaining('Settings → Apps → Ghonta → Permissions → Microphone'), findsOneWidget);
     expect(fake.starts, 0);
 
     fake.init = SpeechInit.ready; // user grants it

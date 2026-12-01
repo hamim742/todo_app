@@ -29,7 +29,32 @@ class Task {
   /// When the task was ticked off (null while pending, or if the server did not say).
   final DateTime? completedAt; // local time
 
+  /// The same shape the server sends, so a cached task parses back with [Task.fromJson].
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'description': description,
+        'dueAt': dueAt.toUtc().toIso8601String(),
+        'remindBefore': remindBefore,
+        'priority': priority,
+        'status': completed ? 'completed' : 'pending',
+        'repeat': repeat,
+        'goalId': goalId,
+        'snoozedUntil': snoozedUntil?.toUtc().toIso8601String(),
+        'completedAt': completedAt?.toUtc().toIso8601String(),
+      };
+
   Task copyWith({
+    String? id,
+    String? title,
+    String? description,
+    bool clearDescription = false,
+    DateTime? dueAt,
+    int? remindBefore,
+    String? priority,
+    String? repeat,
+    String? goalId,
+    bool clearGoal = false,
     bool? completed,
     DateTime? snoozedUntil,
     bool clearSnooze = false,
@@ -37,15 +62,15 @@ class Task {
     bool clearCompletedAt = false,
   }) =>
       Task(
-        id: id,
-        title: title,
-        description: description,
-        dueAt: dueAt,
-        remindBefore: remindBefore,
-        priority: priority,
+        id: id ?? this.id,
+        title: title ?? this.title,
+        description: clearDescription ? null : (description ?? this.description),
+        dueAt: dueAt ?? this.dueAt,
+        remindBefore: remindBefore ?? this.remindBefore,
+        priority: priority ?? this.priority,
         completed: completed ?? this.completed,
-        repeat: repeat,
-        goalId: goalId,
+        repeat: repeat ?? this.repeat,
+        goalId: clearGoal ? null : (goalId ?? this.goalId),
         snoozedUntil: clearSnooze ? null : (snoozedUntil ?? this.snoozedUntil),
         completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
       );
@@ -95,8 +120,8 @@ class Goal {
   final int total, completed, missed, pending, progress;
 
   /// [clearTarget] removes the target date (a plain `targetDate: null` means "keep it").
-  Goal copyWith({String? title, DateTime? targetDate, bool clearTarget = false}) => Goal(
-        id: id,
+  Goal copyWith({String? id, String? title, DateTime? targetDate, bool clearTarget = false}) => Goal(
+        id: id ?? this.id,
         title: title ?? this.title,
         targetDate: clearTarget ? null : (targetDate ?? this.targetDate),
         total: total,
@@ -105,6 +130,38 @@ class Goal {
         pending: pending,
         progress: progress,
       );
+
+  /// This goal with its numbers re-counted from [tasks] (used offline, where the server can't do it).
+  Goal withStatsFrom(Iterable<Task> tasks, DateTime now) {
+    var t = 0, c = 0, m = 0;
+    for (final x in tasks) {
+      if (x.goalId != id) continue;
+      t++;
+      if (x.completed) {
+        c++;
+      } else if (x.dueAt.isBefore(now)) {
+        m++;
+      }
+    }
+    return Goal(
+      id: id,
+      title: title,
+      targetDate: targetDate,
+      total: t,
+      completed: c,
+      missed: m,
+      pending: t - c - m,
+      progress: t == 0 ? 0 : (c / t * 100).round(),
+    );
+  }
+
+  /// The same shape the server sends, so a cached goal parses back with [Goal.fromJson].
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'targetDate': targetDate?.toUtc().toIso8601String(),
+        'stats': {'total': total, 'completed': completed, 'missed': missed, 'pending': pending, 'progress': progress},
+      };
 
   factory Goal.fromJson(Map<String, dynamic> j) {
     final s = j['stats'] as Map<String, dynamic>;
@@ -125,13 +182,23 @@ class Goal {
 
 /// The signed-in identity. A guest is a device-only account created silently by the server.
 class SessionUser {
-  const SessionUser({required this.id, required this.name, required this.email, this.picture, String? provider, this.hasGoogle = false})
-      : rawProvider = provider;
+  const SessionUser({
+    required this.id,
+    required this.name,
+    required this.email,
+    this.picture,
+    String? provider,
+    this.hasGoogle = false,
+    this.isVerified,
+  }) : rawProvider = provider;
   final String id, name, email;
   final String? picture;
 
   /// The account has used Google sign-in at some point (it may ALSO have a password).
   final bool hasGoogle;
+
+  /// Whether the e-mail address has been confirmed. Null when the server (or an older saved session) didn't say.
+  final bool? isVerified;
 
   /// What the server said: 'guest' | 'password' | 'google'. Null for sessions saved before the server sent it.
   final String? rawProvider;
@@ -144,8 +211,11 @@ class SessionUser {
   bool get providerKnown => rawProvider != null;
   bool get isGoogle => provider == 'google';
 
+  /// An e-mail + password account whose address is known to be unconfirmed (unknown → no nagging).
+  bool get needsEmailVerification => isVerified == false && provider == 'password' && !isGuest;
+
   SessionUser copyWith({String? name}) =>
-      SessionUser(id: id, name: name ?? this.name, email: email, picture: picture, provider: rawProvider, hasGoogle: hasGoogle);
+      SessionUser(id: id, name: name ?? this.name, email: email, picture: picture, provider: rawProvider, hasGoogle: hasGoogle, isVerified: isVerified);
 
   factory SessionUser.fromJson(Map<String, dynamic> j) => SessionUser(
         id: j['id'] as String? ?? '',
@@ -154,6 +224,7 @@ class SessionUser {
         picture: j['picture'] as String?,
         provider: (j['provider'] is String && (j['provider'] as String).isNotEmpty) ? j['provider'] as String : null,
         hasGoogle: j['hasGoogle'] == true,
+        isVerified: j['isVerified'] is bool ? j['isVerified'] as bool : null,
       );
 
   Map<String, dynamic> toJson() => {
@@ -163,6 +234,7 @@ class SessionUser {
         'picture': picture,
         if (rawProvider != null) 'provider': rawProvider,
         'hasGoogle': hasGoogle,
+        if (isVerified != null) 'isVerified': isVerified,
       };
 }
 

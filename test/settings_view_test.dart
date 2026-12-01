@@ -50,7 +50,7 @@ void main() {
       final server = FakeServer();
       await http.runWithClient(() async {
         await openSettings(tester);
-        expect(find.text("You're using Remindly as a guest"), findsOneWidget);
+        expect(find.text("You're using Ghonta as a guest"), findsOneWidget);
         expect(find.text('Create account'), findsOneWidget);
         expect(find.textContaining('By continuing you agree to our'), findsOneWidget);
 
@@ -69,8 +69,8 @@ void main() {
           'HELP & FEEDBACK',
           'Contact support',
           'Send feedback',
-          'Rate Remindly',
-          'Share Remindly',
+          'Rate Ghonta',
+          'Share Ghonta',
           'ABOUT',
           'Version',
           'Open-source licenses',
@@ -80,8 +80,8 @@ void main() {
           expect(find.text(text), findsOneWidget, reason: text);
           expect(tester.takeException(), isNull, reason: 'overflow while showing "$text"');
         }
-        await scrollTo(tester, find.textContaining('Remindly · v'));
-        expect(find.textContaining('Remindly · v'), findsOneWidget);
+        await scrollTo(tester, find.textContaining('Ghonta · v'));
+        expect(find.textContaining('Ghonta · v'), findsOneWidget);
         expect(tester.takeException(), isNull);
       }, server.client);
     });
@@ -95,7 +95,7 @@ void main() {
       expect(find.text('Hamim'), findsWidgets);
       expect(find.text('hamim@example.com'), findsOneWidget);
       expect(find.text('Synced'), findsOneWidget);
-      expect(find.text("You're using Remindly as a guest"), findsNothing);
+      expect(find.text("You're using Ghonta as a guest"), findsNothing);
       await scrollTo(tester, find.text('Sign out'));
       expect(find.text('Sign out'), findsOneWidget);
       await scrollTo(tester, find.text('Delete account'));

@@ -1,0 +1,18 @@
+{
+  "_doc": "Bangla (Bangladesh, revised 2019) calendar. Year starts 14 April. Month lengths: Boishakh..Ashwin 31 days each, Kartik..Magh 30, Falgun 29 (30 when the Gregorian year containing that Falgun is a leap year), Choitro 30. Bangla year = Gregorian year - 593 on/after 14 April, otherwise - 594. Expected strings use Bangla digits. Anchors: 21 Feb = 8 Falgun, 26 Mar = 12 Choitro, 16 Dec = 1 Poush, 14 Apr = 1 Boishakh.",
+  "months": ["বৈশাখ", "জ্যৈষ্ঠ", "আষাঢ়", "শ্রাবণ", "ভাদ্র", "আশ্বিন", "কার্তিক", "অগ্রহায়ণ", "পৌষ", "মাঘ", "ফাল্গুন", "চৈত্র"],
+  "cases": [
+    { "date": "2026-04-14", "expect": "১ বৈশাখ ১৪৩৩" },
+    { "date": "2026-04-13", "expect": "৩০ চৈত্র ১৪৩২" },
+    { "date": "2026-12-01", "expect": "১৬ অগ্রহায়ণ ১৪৩৩" },
+    { "date": "2026-12-16", "expect": "১ পৌষ ১৪৩৩" },
+    { "date": "2027-02-21", "expect": "৮ ফাল্গুন ১৪৩৩" },
+    { "date": "2027-03-26", "expect": "১২ চৈত্র ১৪৩৩" },
+    { "date": "2028-02-21", "expect": "৮ ফাল্গুন ১৪৩৪" },
+    { "date": "2028-03-14", "expect": "৩০ ফাল্গুন ১৪৩৪" },
+    { "date": "2028-03-15", "expect": "১ চৈত্র ১৪৩৪" },
+    { "date": "2027-03-14", "expect": "২৯ ফাল্গুন ১৪৩৩" },
+    { "date": "2026-05-15", "expect": "১ জ্যৈষ্ঠ ১৪৩৩" },
+    { "date": "2026-10-17", "expect": "১ কার্তিক ১৪৩৩" }
+  ]
+}

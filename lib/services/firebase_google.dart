@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../config.dart';
 import 'api_client.dart';
+import '../l10n/lang.dart';
 
 /// This build has no Firebase configuration (no --dart-define values) so Google sign-in can't start.
 class GoogleNotConfigured implements Exception {}
@@ -30,17 +31,17 @@ bool isGoogleCancelCode(String code) =>
 String friendlyGoogleError(String code) {
   switch (code) {
     case 'network-request-failed':
-      return 'No internet connection. Check your network and try again.';
+      return tr('No internet connection. Check your network and try again.', 'ইন্টারনেট সংযোগ নেই। নেটওয়ার্ক দেখে আবার চেষ্টা করুন।');
     case 'operation-not-allowed':
-      return 'Google sign-in is not enabled for this project yet.';
+      return tr('Google sign-in is not enabled for this project yet.', 'Google সাইন-ইন এখনো চালু করা হয়নি।');
     case 'user-disabled':
-      return 'This account has been disabled.';
+      return tr('This account has been disabled.', 'এই অ্যাকাউন্টটি বন্ধ করা হয়েছে।');
     case 'too-many-requests':
-      return 'Too many attempts. Please wait a moment and try again.';
+      return tr('Too many attempts. Please wait a moment and try again.', 'অনেকবার চেষ্টা হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।');
     case 'account-exists-with-different-credential':
-      return 'An account already exists with this email. Sign in with your password instead.';
+      return tr('An account already exists with this email. Sign in with your password instead.', 'এই ইমেইলে আগে থেকেই একটি অ্যাকাউন্ট আছে। পাসওয়ার্ড দিয়ে সাইন ইন করুন।');
     default:
-      return 'Google sign-in failed ($code). Please try again.';
+      return tr('Google sign-in failed ($code). Please try again.', 'Google সাইন-ইন হয়নি ($code)। আবার চেষ্টা করুন।');
   }
 }
 

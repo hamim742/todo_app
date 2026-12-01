@@ -15,7 +15,7 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.example.app"
+    namespace = "com.ghonta.app"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
@@ -26,8 +26,7 @@ android {
     }
 
     defaultConfig {
-        // TODO(before publishing): change to your own unique ID, e.g. com.yourname.remindly — see STORE_CHECKLIST.md.
-        applicationId = "com.example.app"
+        applicationId = "com.ghonta.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

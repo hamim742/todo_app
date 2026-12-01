@@ -229,7 +229,7 @@ class PlatformSpeechService implements SpeechService {
 }
 
 /// Opens this app's page in the system settings (only iOS has a URL for it). Returns false when it can't — the
-/// caller then tells the user the manual path (Settings → Apps → Remindly → Permissions → Microphone).
+/// caller then tells the user the manual path (Settings → Apps → Ghonta → Permissions → Microphone).
 @visibleForTesting
 Future<bool> Function(Uri) voiceUrlLauncher = (u) => launchUrl(u, mode: LaunchMode.externalApplication);
 

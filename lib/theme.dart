@@ -162,6 +162,7 @@ ThemeData buildTheme(Brightness brightness) {
   final scheme = brightness == Brightness.dark ? darkScheme : lightScheme;
   final shape16 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
   return ThemeData(
+    fontFamily: 'HindSiliguri',
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,

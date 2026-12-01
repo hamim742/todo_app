@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../utils/completed_stats.dart';
 import '../widgets/common.dart';
 import 'task_tile.dart';
+import '../l10n/lang.dart';
 
 /// "Achievements" page: hero with totals / streak / on-time rate, a 7-day chart, filters and a list
 /// grouped by the day each task was finished.
@@ -37,7 +38,7 @@ class _CompletedViewState extends State<CompletedView> {
         final counts = filterCounts(all, now);
         final shown = applyFilter(all, _filter, now);
         final groups = groupByCompletionDay(shown, now);
-        var n = 2;
+        var idx = 2;
 
         return _scroll([
           FadeSlideIn(child: _Hero(stats: stats)),
@@ -60,18 +61,18 @@ class _CompletedViewState extends State<CompletedView> {
                 if (groups.isEmpty)
                   EmptyState(
                     icon: Icons.filter_alt_off_rounded,
-                    title: 'Nothing here for this filter',
-                    message: 'No completed tasks match "${_filter.label}".',
+                    title: tr('Nothing here for this filter', 'এই ফিল্টারে কিছু নেই'),
+                    message: tr('No completed tasks match "${_filter.label}".', '"${_filter.label}" ফিল্টারে কোনো সম্পন্ন কাজ নেই।'),
                     action: FilledButton.tonalIcon(
                       onPressed: () => setState(() => _filter = CompletedFilter.all),
                       icon: const Icon(Icons.done_all_rounded),
-                      label: const Text('Show all'),
+                      label: Text(tr('Show all', 'সব দেখুন')),
                     ),
                   ),
                 for (final g in groups) ...[
                   SectionHeader(title: g.label, color: AppColors.done(Theme.of(context).brightness), icon: Icons.event_available_rounded, count: g.count),
                   for (final t in g.tasks)
-                    TaskCard(key: ValueKey('c-${t.id}'), task: t, busy: appState.busyIds.contains(t.id), index: n++, completedStyle: true),
+                    TaskCard(key: ValueKey('c-${t.id}'), task: t, busy: appState.busyIds.contains(t.id), index: idx++, completedStyle: true),
                 ],
               ],
             ),
@@ -126,16 +127,16 @@ class _Hero extends StatelessWidget {
                       curve: Curves.easeOutCubic,
                       builder: (context, v, _) => Text.rich(
                         TextSpan(children: [
-                          TextSpan(text: '${v.round()}', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, height: 1.05)),
+                          TextSpan(text: n(v.round()), style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, height: 1.05)),
                           TextSpan(
-                              text: stats.doneTotal == 1 ? '  task completed' : '  tasks completed',
+                              text: tr(stats.doneTotal == 1 ? '  task completed' : '  tasks completed', 'টি কাজ সম্পন্ন'),
                               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                         ]),
                         style: const TextStyle(color: Colors.white),
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text('${stats.doneToday} today · ${stats.doneThisWeek} this week', style: TextStyle(color: white70, fontSize: 13.5)),
+                    Text(tr('${stats.doneToday} today · ${stats.doneThisWeek} this week', 'আজ ${n(stats.doneToday)} · এই সপ্তাহে ${n(stats.doneThisWeek)}'), style: TextStyle(color: white70, fontSize: 13.5)),
                     if (stats.streak >= 1) ...[
                       const SizedBox(height: 12),
                       _StreakPill(days: stats.streak),
@@ -147,9 +148,9 @@ class _Hero extends StatelessWidget {
                 const SizedBox(width: 12),
                 Column(
                   children: [
-                    ProgressRing(value: rate / 100, label: '$rate%', size: 78),
+                    ProgressRing(value: rate / 100, label: '${n(rate)}%', size: 78),
                     const SizedBox(height: 4),
-                    Text('on time', style: TextStyle(color: white70, fontSize: 12, fontWeight: FontWeight.w700)),
+                    Text(tr('on time', 'সময়মতো'), style: TextStyle(color: white70, fontSize: 12, fontWeight: FontWeight.w700)),
                   ],
                 ),
               ],
@@ -176,7 +177,7 @@ class _StreakPill extends StatelessWidget {
           children: [
             const Icon(Icons.local_fire_department_rounded, size: 18, color: Color(0xFFFFD166)),
             const SizedBox(width: 4),
-            Text('$days-day streak', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
+            Text(tr('$days-day streak', 'টানা ${n(days)} দিন'), style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
           ],
         ),
       );
@@ -216,7 +217,7 @@ class _WeekChart extends StatelessWidget {
                         child: d.count > 0
                             ? Opacity(
                                 opacity: t,
-                                child: Text('${d.count}',
+                                child: Text(n(d.count),
                                     style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
                               )
                             : null,
@@ -265,7 +266,7 @@ class _FilterRow extends StatelessWidget {
               padding: const EdgeInsets.only(right: 6),
               child: ChoiceChip(
                 key: ValueKey('filter-${f.name}'),
-                label: Text('${f.label} ${counts[f] ?? 0}'),
+                label: Text('${f.label} ${n(counts[f] ?? 0)}'),
                 labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -329,10 +330,10 @@ class _AchievementEmpty extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            Text('No completed tasks yet', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(tr('No completed tasks yet', 'এখনো কোনো কাজ সম্পন্ন হয়নি'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text(
-              'Finish a task and it lands here — with your streak, your weekly chart and how often you hit the deadline.',
+              tr('Finish a task and it lands here — with your streak, your weekly chart and how often you hit the deadline.', 'কাজ শেষ করলে এখানে আসবে — সাথে আপনার টানা দিনের হিসাব, সাপ্তাহিক চার্ট আর কতবার সময়মতো শেষ করেছেন।'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),

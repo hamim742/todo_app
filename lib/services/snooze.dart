@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
+import '../l10n/lang.dart';
 
 /// Pure snooze helpers (no Flutter plugins), so they are unit-testable and safe to use from the
 /// background isolate that handles notification actions while the app is closed.
@@ -15,7 +16,9 @@ const defaultSnoozeMinutes = 10;
 
 String snoozeActionId(int minutes) => '$snoozeActionPrefix$minutes';
 
-String snoozeLabel(int minutes) => minutes == 60 ? '1 hour' : (minutes % 60 == 0 ? '${minutes ~/ 60} hours' : '$minutes min');
+String snoozeLabel(int minutes) => isBn
+    ? (minutes % 60 == 0 ? '${bnDigits('${minutes ~/ 60}')} ঘণ্টা' : '${bnDigits('$minutes')} মিনিট')
+    : (minutes == 60 ? '1 hour' : (minutes % 60 == 0 ? '${minutes ~/ 60} hours' : '$minutes min'));
 
 /// Snoozes made on this device (taskId -> epoch ms), e.g. from a notification action while the app
 /// was closed. The sync merges them with the server value so a re-sync never cancels a snooze.

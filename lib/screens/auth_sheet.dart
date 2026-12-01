@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/legal_links.dart';
+import '../l10n/lang.dart';
+import 'forgot_password_dialog.dart';
 
 Future<void> showAuthSheet(BuildContext context, {required bool signUp}) {
   return showModalBottomSheet<void>(
@@ -46,10 +48,10 @@ class _AuthSheetState extends State<AuthSheet> {
   Future<void> _submit() async {
     final name = _name.text.trim(), email = _email.text.trim(), pass = _password.text;
     setState(() {
-      _nameErr = _signUp && name.isEmpty ? 'Enter your name' : null;
-      _emailErr = !_emailRe.hasMatch(email) ? 'Enter a valid email address' : null;
-      _passErr = pass.length < 6 ? 'At least 6 characters' : null;
-      _agreeErr = _signUp && !_agree ? 'Please accept the Terms of Service and Privacy Policy to continue' : null;
+      _nameErr = _signUp && name.isEmpty ? tr('Enter your name', 'আপনার নাম লিখুন') : null;
+      _emailErr = !_emailRe.hasMatch(email) ? tr('Enter a valid email address', 'সঠিক ইমেইল ঠিকানা লিখুন') : null;
+      _passErr = pass.length < 6 ? tr('At least 6 characters', 'কমপক্ষে ৬ অক্ষর') : null;
+      _agreeErr = _signUp && !_agree ? tr('Please accept the Terms of Service and Privacy Policy to continue', 'চালিয়ে যেতে ব্যবহারের শর্তাবলি ও গোপনীয়তা নীতি মেনে নিন') : null;
       _error = null;
     });
     if (_nameErr != null || _emailErr != null || _passErr != null || _agreeErr != null) return;
@@ -62,10 +64,10 @@ class _AuthSheetState extends State<AuthSheet> {
     if (outcome.ok) {
       Navigator.pop(context);
       showToast(_signUp
-          ? 'Account created · your tasks are now synced'
+          ? tr('Account created · your tasks are now synced', 'অ্যাকাউন্ট খোলা হয়েছে · আপনার কাজগুলো এখন সিঙ্ক হচ্ছে')
           : outcome.merged > 0
-              ? 'Signed in · ${outcome.merged} task${outcome.merged == 1 ? '' : 's'} moved'
-              : 'Signed in');
+              ? tr('Signed in · ${outcome.merged} task${outcome.merged == 1 ? '' : 's'} moved', 'সাইন ইন হয়েছে · ${n(outcome.merged)}টি কাজ যুক্ত হয়েছে')
+              : tr('Signed in', 'সাইন ইন হয়েছে'));
     } else {
       setState(() {
         _busy = false;
@@ -84,13 +86,13 @@ class _AuthSheetState extends State<AuthSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(_signUp ? 'Create your account' : 'Welcome back',
+            Text(_signUp ? tr('Create your account', 'আপনার অ্যাকাউন্ট খুলুন') : tr('Welcome back', 'আবার স্বাগতম'),
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text(
               _signUp
-                  ? 'Your current tasks stay and start syncing across your devices.'
-                  : 'Sign in to get your tasks on this device.',
+                  ? tr('Your current tasks stay and start syncing across your devices.', 'আপনার বর্তমান কাজগুলো থাকবে এবং সব ডিভাইসে সিঙ্ক হতে শুরু করবে।')
+                  : tr('Sign in to get your tasks on this device.', 'এই ডিভাইসে আপনার কাজ পেতে সাইন ইন করুন।'),
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 18),
@@ -110,7 +112,7 @@ class _AuthSheetState extends State<AuthSheet> {
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
-                decoration: fieldDecoration(context, 'Name', error: _nameErr, icon: Icons.person_outline_rounded),
+                decoration: fieldDecoration(context, tr('Name', 'নাম'), error: _nameErr, icon: Icons.person_outline_rounded),
               ),
               const SizedBox(height: 12),
             ],
@@ -119,7 +121,7 @@ class _AuthSheetState extends State<AuthSheet> {
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
               textInputAction: TextInputAction.next,
-              decoration: fieldDecoration(context, 'Email', error: _emailErr, icon: Icons.mail_outline_rounded),
+              decoration: fieldDecoration(context, tr('Email', 'ইমেইল'), error: _emailErr, icon: Icons.mail_outline_rounded),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -127,21 +129,30 @@ class _AuthSheetState extends State<AuthSheet> {
               obscureText: !_show,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _busy ? null : _submit(),
-              decoration: fieldDecoration(context, 'Password', error: _passErr, icon: Icons.lock_outline_rounded).copyWith(
+              decoration: fieldDecoration(context, tr('Password', 'পাসওয়ার্ড'), error: _passErr, icon: Icons.lock_outline_rounded).copyWith(
                 suffixIcon: IconButton(
-                  tooltip: _show ? 'Hide password' : 'Show password',
+                  tooltip: _show ? tr('Hide password', 'পাসওয়ার্ড লুকান') : tr('Show password', 'পাসওয়ার্ড দেখান'),
                   icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined),
                   onPressed: () => setState(() => _show = !_show),
                 ),
               ),
             ),
+            if (!_signUp)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  key: const ValueKey('forgot-password'),
+                  onPressed: _busy ? null : () => showForgotPasswordDialog(context, email: _email.text),
+                  child: Text(tr('Forgot password?', 'পাসওয়ার্ড ভুলে গেছেন?'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+              ),
             if (!_signUp && _deviceTasks > 0)
               CheckboxListTile(
                 value: _bring,
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
                 onChanged: (v) => setState(() => _bring = v ?? true),
-                title: Text('Bring my $_deviceTasks task${_deviceTasks == 1 ? '' : 's'} from this phone into my account'),
+                title: Text(tr('Bring my $_deviceTasks task${_deviceTasks == 1 ? '' : 's'} from this phone into my account', 'এই ফোনের ${n(_deviceTasks)}টি কাজ আমার অ্যাকাউন্টে নিয়ে যান')),
               ),
             if (_signUp) ...[
               const SizedBox(height: 6),
@@ -153,7 +164,7 @@ class _AuthSheetState extends State<AuthSheet> {
                       _agree = v ?? false;
                       if (_agree) _agreeErr = null;
                     }),
-                title: const LegalLinksText(prefix: 'I agree to the '),
+                title: LegalLinksText(prefix: tr('I agree to the ', 'আমি '), suffix: tr('.', 'তে সম্মত।')),
               ),
               AnimatedSize(
                 duration: const Duration(milliseconds: 200),
@@ -165,9 +176,9 @@ class _AuthSheetState extends State<AuthSheet> {
                       ),
               ),
             ] else
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 12),
-                child: LegalLinksText(prefix: 'By continuing you agree to our '),
+                child: LegalLinksText(prefix: tr('By continuing you agree to our ', 'চালিয়ে গেলে আপনি আমাদের ')),
               ),
             const SizedBox(height: 18),
             FilledButton(
@@ -180,7 +191,7 @@ class _AuthSheetState extends State<AuthSheet> {
                 duration: const Duration(milliseconds: 200),
                 child: _busy
                     ? const SizedBox(key: ValueKey('busy'), height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2.4))
-                    : Text(_signUp ? 'Create account' : 'Sign in',
+                    : Text(_signUp ? tr('Create account', 'অ্যাকাউন্ট খুলুন') : tr('Sign in', 'সাইন ইন'),
                         key: const ValueKey('label'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
             ),
@@ -191,7 +202,7 @@ class _AuthSheetState extends State<AuthSheet> {
                         _signUp = !_signUp;
                         _error = _nameErr = _emailErr = _passErr = _agreeErr = null;
                       }),
-              child: Text(_signUp ? 'I already have an account' : 'Create a new account'),
+              child: Text(_signUp ? tr('I already have an account', 'আমার আগে থেকেই অ্যাকাউন্ট আছে') : tr('Create a new account', 'নতুন অ্যাকাউন্ট খুলুন')),
             ),
           ],
         ),

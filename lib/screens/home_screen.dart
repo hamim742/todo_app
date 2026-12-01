@@ -1,8 +1,9 @@
 import 'package:flutter/rendering.dart' show ScrollDirection;
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/lang.dart';
 import '../main.dart';
+import '../utils/bangla_calendar.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../services/planning.dart';
@@ -27,7 +28,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _index = 0;
   bool _fabExtended = true;
 
-  static const _titles = ['Today', 'Upcoming', 'Missed', 'Completed', 'Goals', 'Settings'];
+  static List<String> get _titles => [tr('Today', 'আজ'), tr('Upcoming', 'সামনে'), tr('Missed', 'মিস হয়েছে'), tr('Completed', 'সম্পন্ন'), tr('Goals', 'লক্ষ্য'), tr('Settings', 'সেটিংস')];
 
   @override
   void initState() {
@@ -101,7 +102,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Back in the foreground: pick up changes quietly (also re-derives "missed").
-    if (state == AppLifecycleState.resumed) appState.refresh(silent: true);
+    if (state == AppLifecycleState.resumed) {
+      appState.refresh(silent: true);
+      appState.recheckEmailVerification(); // confirmed in the e-mail on the website → drop the reminder
+    }
   }
 
   // ---------------------------------------------------------------- helpers
@@ -138,6 +142,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
 
   // ---------------------------------------------------------------- Today
+  String _calendarLine(DateTime now) {
+    final b = toBanglaDate(now);
+    final h = toHijriDate(now, adjustDays: appState.hijriAdjust);
+    return tr('${b.latin} · ${h.latin} (approx.)', '${b.bangla} বঙ্গাব্দ · ${h.bangla} হিজরি (আনুমানিক)');
+  }
+
   Widget _todayTab() {
     final now = DateTime.now();
     final today = appState.today;
@@ -146,7 +156,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final b = Theme.of(context).brightness;
     final overdue = appState.missed;
     final done = today.where((t) => t.completed).length;
-    var n = 1;
+    var idx = 1;
 
     return _scroll([
       FadeSlideIn(
@@ -157,8 +167,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             children: [
               Text('${greeting(now)} 👋',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-              Text(DateFormat('EEEE, MMMM d').format(now),
-                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              Text(longDate(now), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              // বঙ্গাব্দ + approximate হিজরি date — part of being Bangla-first
+              Text(_calendarLine(now),
+                  key: const ValueKey('calendar-line'),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             ],
           ),
         ),
@@ -166,38 +179,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       FadeSlideIn(index: 1, child: _ProgressCard(done: done, total: today.length, overdue: overdue.length)),
       if (overdue.isNotEmpty) ...[
         SectionHeader(
-          title: 'Overdue',
+          title: tr('Overdue', 'সময় পেরিয়ে গেছে'),
           color: AppColors.rose,
           icon: Icons.warning_amber_rounded,
           count: overdue.length,
           onTap: () => setState(() => _index = 2),
         ),
-        for (final t in overdue.take(3)) _card(t, n++),
+        for (final t in overdue.take(3)) _card(t, idx++),
         if (overdue.length > 3)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
               style: TextButton.styleFrom(foregroundColor: AppColors.rose),
               onPressed: () => setState(() => _index = 2),
-              child: Text('See all ${overdue.length} overdue'),
+              child: Text(tr('See all ${overdue.length} overdue', 'সময় পেরোনো ${bnDigits('${overdue.length}')}টি কাজ দেখুন')),
             ),
           ),
       ],
-      SectionHeader(title: 'Today', color: AppColors.today(b), icon: Icons.today_rounded, count: todayOpen.length),
-      if (todayOpen.isEmpty) _inlineEmpty(today.isEmpty ? 'Nothing planned for today.' : 'All clear — nice work!'),
-      for (final t in todayOpen) _card(t, n++),
+      SectionHeader(title: tr('Today', 'আজ'), color: AppColors.today(b), icon: Icons.today_rounded, count: todayOpen.length),
+      if (todayOpen.isEmpty) _inlineEmpty(today.isEmpty ? tr('Nothing planned for today.', 'আজকের জন্য কোনো কাজ নেই।') : tr('All clear — nice work!', 'সব শেষ — দারুণ!')),
+      for (final t in todayOpen) _card(t, idx++),
       SectionHeader(
-        title: 'Tomorrow',
+        title: tr('Tomorrow', 'আগামীকাল'),
         color: AppColors.tomorrow(b),
         icon: Icons.wb_twilight_rounded,
         count: tomorrow.length,
-        chip: DateFormat('EEE, MMM d').format(now.add(const Duration(days: 1))),
+        chip: shortDate(now.add(const Duration(days: 1))),
       ),
       if (tomorrow.isEmpty)
         showPlanCard(now: now, settings: appState.planning, tomorrowCount: tomorrow.length)
             ? PlanTomorrowCard(onSpeak: _planTomorrow, onType: () => _openPlanForm(null))
-            : _inlineEmpty('Nothing planned for tomorrow yet.'),
-      for (final t in tomorrow) _card(t, n++),
+            : _inlineEmpty(tr('Nothing planned for tomorrow yet.', 'আগামীকালের জন্য এখনো কোনো কাজ নেই।')),
+      for (final t in tomorrow) _card(t, idx++),
     ]);
   }
 
@@ -205,13 +218,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _upcomingTab() {
     final tasks = appState.upcoming;
     if (tasks.isEmpty) {
-      return _scroll(const [
-        EmptyState(icon: Icons.event_available_rounded, title: 'Nothing coming up', message: 'Plan something — tap “New task”.'),
+      return _scroll([
+        EmptyState(icon: Icons.event_available_rounded, title: tr('Nothing coming up', 'সামনে কোনো কাজ নেই'), message: tr('Plan something — tap “New task”.', 'কিছু পরিকল্পনা করুন — “নতুন কাজ” চাপুন।')),
       ]);
     }
     final now = DateTime.now();
     final children = <Widget>[];
-    var n = 0;
+    var idx = 0;
     int? lastDiff;
     for (final t in tasks) {
       final diff = dayDiff(t.dueAt, now);
@@ -226,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           count: count,
         ));
       }
-      children.add(_card(t, n++));
+      children.add(_card(t, idx++));
     }
     return _scroll(children);
   }
@@ -234,8 +247,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _missedTab() {
     final tasks = appState.missed;
     if (tasks.isEmpty) {
-      return _scroll(const [
-        EmptyState(icon: Icons.celebration_rounded, title: 'Nothing missed', message: 'You are right on track. Great job!'),
+      return _scroll([
+        EmptyState(icon: Icons.celebration_rounded, title: tr('Nothing missed', 'কিছুই মিস হয়নি'), message: tr('You are right on track. Great job!', 'আপনি ঠিক পথেই আছেন। দারুণ!')),
       ]);
     }
     return _scroll([
@@ -247,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: Row(children: [
             const Icon(Icons.info_outline_rounded, color: AppColors.rose),
             const SizedBox(width: 10),
-            Expanded(child: Text('${tasks.length} task${tasks.length == 1 ? '' : 's'} slipped by. Finish them any time and they move to Completed.')),
+            Expanded(child: Text(tr('${tasks.length} task${tasks.length == 1 ? '' : 's'} slipped by. Finish them any time and they move to Completed.', '${bnDigits('${tasks.length}')}টি কাজের সময় পেরিয়ে গেছে। যেকোনো সময় শেষ করলে সেগুলো “সম্পন্ন”-এ চলে যাবে।'))),
           ]),
         ),
       ),
@@ -264,9 +277,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           return _scroll([
             EmptyState(
               icon: Icons.cloud_off_rounded,
-              title: "Couldn't load your tasks",
+              title: tr("Couldn't load your tasks", 'আপনার কাজগুলো আনা যায়নি'),
               message: appState.error!,
-              action: FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded), label: const Text('Try again')),
+              action: FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded), label: Text(tr('Try again', 'আবার চেষ্টা করুন'))),
             ),
           ]);
         }
@@ -318,7 +331,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ? MaterialBanner(
                         content: Text(appState.error!),
                         leading: const Icon(Icons.wifi_off_rounded),
-                        actions: [TextButton(onPressed: _refresh, child: const Text('Retry'))],
+                        actions: [TextButton(onPressed: _refresh, child: Text(tr('Retry', 'আবার চেষ্টা')))],
                       )
                     : const SizedBox(width: double.infinity),
               ),
@@ -360,7 +373,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       FloatingActionButton.small(
                         key: const ValueKey('voice-fab'),
                         heroTag: 'voice',
-                        tooltip: 'Add a task by voice',
+                        tooltip: tr('Add a task by voice', 'বলে কাজ যোগ করুন'),
                         onPressed: _voiceAdd,
                         child: const Icon(Icons.mic_rounded),
                       ),
@@ -370,7 +383,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         isExtended: _fabExtended,
                         onPressed: () => showTaskForm(context),
                         icon: const Icon(Icons.add_rounded),
-                        label: const Text('New task'),
+                        label: Text(tr('New task', 'নতুন কাজ')),
                       ),
                     ],
                   ),
@@ -382,21 +395,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               _fabExtended = true;
             }),
             destinations: [
-              const NavigationDestination(
-                  icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today_rounded), label: 'Today'),
-              const NavigationDestination(
-                  icon: Icon(Icons.event_outlined), selectedIcon: Icon(Icons.event_rounded), label: 'Next'),
               NavigationDestination(
-                icon: Badge(isLabelVisible: missedCount > 0, label: Text('$missedCount'), child: const Icon(Icons.alarm_off_outlined)),
-                selectedIcon: Badge(isLabelVisible: missedCount > 0, label: Text('$missedCount'), child: const Icon(Icons.alarm_off_rounded)),
-                label: 'Missed',
+                  icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today_rounded), label: tr('Today', 'আজ')),
+              NavigationDestination(
+                  icon: Icon(Icons.event_outlined), selectedIcon: Icon(Icons.event_rounded), label: tr('Next', 'সামনে')),
+              NavigationDestination(
+                icon: Badge(isLabelVisible: missedCount > 0, label: Text(n(missedCount)), child: const Icon(Icons.alarm_off_outlined)),
+                selectedIcon: Badge(isLabelVisible: missedCount > 0, label: Text(n(missedCount)), child: const Icon(Icons.alarm_off_rounded)),
+                label: tr('Missed', 'মিস হয়েছে'),
               ),
-              const NavigationDestination(
-                  icon: Icon(Icons.done_all_rounded), selectedIcon: Icon(Icons.done_all_rounded), label: 'Done'),
-              const NavigationDestination(
-                  icon: Icon(Icons.flag_outlined), selectedIcon: Icon(Icons.flag_rounded), label: 'Goals'),
-              const NavigationDestination(
-                  icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: 'Settings'),
+              NavigationDestination(
+                  icon: Icon(Icons.done_all_rounded), selectedIcon: Icon(Icons.done_all_rounded), label: tr('Done', 'সম্পন্ন')),
+              NavigationDestination(
+                  icon: Icon(Icons.flag_outlined), selectedIcon: Icon(Icons.flag_rounded), label: tr('Goals', 'লক্ষ্য')),
+              NavigationDestination(
+                  icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: tr('Settings', 'সেটিংস')),
             ],
           ),
         );
@@ -412,12 +425,12 @@ class _ProgressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pct = total == 0 ? 0.0 : done / total;
-    final String headline = total == 0 ? 'A clear day' : '$done of $total done';
+    final String headline = total == 0 ? tr('A clear day', 'আজ দিন ফাঁকা') : tr('$done of $total done', '${bnDigits('$total')}টির মধ্যে ${bnDigits('$done')}টি শেষ');
     final String sub = total == 0
-        ? 'Nothing planned today — add a task.'
+        ? tr('Nothing planned today — add a task.', 'আজ কোনো পরিকল্পনা নেই — একটা কাজ যোগ করুন।')
         : done == total
-            ? 'All done for today 🎉'
-            : '${total - done} left for today';
+            ? tr('All done for today 🎉', 'আজকের সব কাজ শেষ 🎉')
+            : tr('${total - done} left for today', 'আজ আরও ${bnDigits('${total - done}')}টি বাকি');
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(20),
@@ -428,7 +441,7 @@ class _ProgressCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          ProgressRing(value: pct, label: '${(pct * 100).round()}%'),
+          ProgressRing(value: pct, label: n('${(pct * 100).round()}%')),
           const SizedBox(width: 18),
           Expanded(
             child: Column(
@@ -447,7 +460,7 @@ class _ProgressCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
-                    child: Text('$overdue overdue',
+                    child: Text(tr('$overdue overdue', '${bnDigits('$overdue')}টি সময় পেরিয়েছে'),
                         style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
                   ),
                 ],
@@ -487,14 +500,14 @@ class PlanTomorrowCard extends StatelessWidget {
                 Icon(Icons.edit_calendar_rounded, color: tone),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text('Plan tomorrow',
+                  child: Text(tr('Plan tomorrow', 'আগামীকালের পরিকল্পনা'),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
-              'Nothing is lined up for tomorrow yet. Add it now while it’s fresh.',
+              tr('Nothing is lined up for tomorrow yet. Add it now while it’s fresh.', 'আগামীকালের জন্য এখনো কিছু ঠিক করা নেই। মনে থাকতে থাকতেই এখন যোগ করে ফেলুন।'),
               style: TextStyle(color: scheme.onSurfaceVariant, height: 1.35),
             ),
             const SizedBox(height: 12),
@@ -505,7 +518,7 @@ class PlanTomorrowCard extends StatelessWidget {
                     key: const ValueKey('plan-speak'),
                     onPressed: onSpeak,
                     icon: const Icon(Icons.mic_rounded),
-                    label: const Text('Speak'),
+                    label: Text(tr('Speak', 'বলুন')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -514,7 +527,7 @@ class PlanTomorrowCard extends StatelessWidget {
                     key: const ValueKey('plan-type'),
                     onPressed: onType,
                     icon: const Icon(Icons.keyboard_alt_outlined),
-                    label: const Text('Type'),
+                    label: Text(tr('Type', 'লিখুন')),
                   ),
                 ),
               ],

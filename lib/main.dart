@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'config.dart';
+import 'l10n/lang.dart';
 import 'screens/home_screen.dart';
 import 'services/notification_service.dart';
 import 'state/app_state.dart';
@@ -35,7 +36,7 @@ void showUndo(String message, VoidCallback onUndo) {
     ..showSnackBar(SnackBar(
       content: Text(message, maxLines: 1, overflow: TextOverflow.ellipsis),
       duration: AppState.undoWindow,
-      action: SnackBarAction(label: 'Undo', onPressed: onUndo),
+      action: SnackBarAction(label: tr('Undo', 'ফিরিয়ে আনুন'), onPressed: onUndo),
     ));
 }
 
@@ -48,27 +49,55 @@ Future<void> main() async {
   NotificationService.instance.onPlanTapped = appState.requestPlanTomorrow;
   if (NotificationService.instance.takeLaunchedForPlan()) appState.requestPlanTomorrow();
   appState.onSessionExpired = () {
-    showToast('Session expired — please sign in again', error: true);
+    showToast(tr('Session expired — please sign in again', 'সেশনের মেয়াদ শেষ — আবার সাইন ইন করুন'), error: true);
     appState.tabRequest.value = 5;
   };
   runApp(const TodoApp());
   appState.start();
 }
 
-class TodoApp extends StatelessWidget {
+class TodoApp extends StatefulWidget {
   const TodoApp({super.key});
+
+  @override
+  State<TodoApp> createState() => _TodoAppState();
+}
+
+class _TodoAppState extends State<TodoApp> {
+  @override
+  void initState() {
+    super.initState();
+    appLang.addListener(_onLanguageChanged);
+  }
+
+  @override
+  void dispose() {
+    appLang.removeListener(_onLanguageChanged);
+    super.dispose();
+  }
+
+  // Strings are picked with tr(...) at build time, so after a switch every widget must rebuild — without
+  // losing state (open tab, scroll, half-typed form).
+  void _onLanguageChanged() {
+    if (!mounted) return;
+    setState(() {});
+    rebuildAllElements(context as Element);
+  }
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: appState.themeMode,
       builder: (context, mode, _) => MaterialApp(
-        title: 'Remindly',
+        title: tr('Ghonta', 'ঘণ্টা'),
         debugShowCheckedModeBanner: false,
         scaffoldMessengerKey: messengerKey,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: mode,
+        locale: appLocale,
+        supportedLocales: const [Locale('bn'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: const _Gate(),
       ),
     );
@@ -134,10 +163,10 @@ class _SplashState extends State<_Splash> with SingleTickerProviderStateMixin {
               ),
             ),
             const SizedBox(height: 22),
-            Text('Remindly',
+            Text(tr('Ghonta', 'ঘণ্টা'),
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            Text('Getting things ready…', style: TextStyle(color: scheme.onSurfaceVariant)),
+            Text(tr('Getting things ready…', 'সব প্রস্তুত করছি…'), style: TextStyle(color: scheme.onSurfaceVariant)),
           ],
         ),
       ),
@@ -165,11 +194,12 @@ class _RetryScreen extends StatelessWidget {
                 child: Icon(Icons.cloud_off_rounded, size: 42, color: scheme.onErrorContainer),
               ),
               const SizedBox(height: 20),
-              Text("Can't reach the server",
+              Text(tr("Can't reach the server", 'সার্ভারে পৌঁছানো যাচ্ছে না'),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               Text(
-                '${appState.startError ?? 'Something went wrong'}.\nCheck your connection and that the backend is running.',
+                tr('${appState.startError ?? 'Something went wrong'}.\nCheck your connection and that the backend is running.',
+                    '${appState.startError ?? 'কিছু একটা সমস্যা হয়েছে'}।\nইন্টারনেট সংযোগ আর সার্ভার চালু আছে কিনা দেখুন।'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
@@ -179,7 +209,7 @@ class _RetryScreen extends StatelessWidget {
               FilledButton.icon(
                 onPressed: appState.start,
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Try again'),
+                label: Text(tr('Try again', 'আবার চেষ্টা করুন')),
               ),
             ],
           ),

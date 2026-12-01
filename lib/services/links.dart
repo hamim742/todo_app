@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show TargetPlatform;
+import '../l10n/lang.dart';
 
 /// Pure helpers behind the Settings links (no plugins, fully unit-testable).
 
@@ -25,12 +26,12 @@ Uri buildMailto({required String to, required String subject, String body = ''})
 String supportMailBody({required String version, required String build, required String platform, String note = ''}) =>
     '${note.isEmpty ? '' : '$note\n\n'}'
     '—\n'
-    'App: Remindly $version ($build)\n'
+    'App: Ghonta $version ($build)\n'
     'Platform: $platform\n';
 
 String exportFileName(DateTime d) {
   String two(int n) => n.toString().padLeft(2, '0');
-  return 'remindly-export-${d.year}-${two(d.month)}-${two(d.day)}.json';
+  return 'ghonta-export-${d.year}-${two(d.month)}-${two(d.day)}.json';
 }
 
 String prettyJson(Object? data) => const JsonEncoder.withIndent('  ').convert(data);
@@ -55,5 +56,5 @@ String platformLabel(TargetPlatform p) => switch (p) {
     };
 
 String shareMessage(String storeUrl) => storeUrl.isEmpty
-    ? 'I use Remindly to plan my tasks and never miss a reminder.'
-    : 'I use Remindly to plan my tasks and never miss a reminder. Get it here: $storeUrl';
+    ? tr('I use Ghonta to plan my tasks and never miss a reminder.', 'আমি ঘণ্টা দিয়ে কাজের পরিকল্পনা করি, কোনো রিমাইন্ডার আর মিস হয় না।')
+    : tr('I use Ghonta to plan my tasks and never miss a reminder. Get it here: $storeUrl', 'আমি ঘণ্টা দিয়ে কাজের পরিকল্পনা করি, কোনো রিমাইন্ডার আর মিস হয় না। এখান থেকে নিন: $storeUrl');

@@ -9,6 +9,7 @@ import '../utils/dates.dart';
 import '../widgets/common.dart';
 import 'snooze_sheet.dart';
 import 'task_form.dart';
+import '../l10n/lang.dart';
 
 class TaskCard extends StatelessWidget {
   const TaskCard({
@@ -38,7 +39,7 @@ class TaskCard extends StatelessWidget {
 
   void _onDismissed() {
     appState.deleteWithUndo(task, onError: (m) => showToast(m, error: true));
-    showUndo('Deleted "${task.title}"', () => appState.undoDelete(task));
+    showUndo(tr('Deleted "${task.title}"', '"${task.title}" মুছে ফেলা হয়েছে'), () => appState.undoDelete(task));
   }
 
   @override
@@ -197,7 +198,7 @@ class TaskCard extends StatelessWidget {
                                               child: Text(
                                                 completedStyle
                                                     ? doneTimeLabel(task)
-                                                    : '${missed ? 'Missed · ' : ''}${dueLabel(task.dueAt, now)}',
+                                                    : '${missed ? tr('Missed · ', 'মিস · ') : ''}${dueLabel(task.dueAt, now)}',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
@@ -250,7 +251,7 @@ class TaskCard extends StatelessWidget {
                             if (showSnooze)
                               IconButton(
                                 key: ValueKey('snooze-btn-${task.id}'),
-                                tooltip: 'Snooze reminder',
+                                tooltip: tr('Snooze reminder', 'রিমাইন্ডার স্নুজ করুন'),
                                 visualDensity: VisualDensity.compact,
                                 constraints: const BoxConstraints.tightFor(width: 36, height: 36),
                                 padding: EdgeInsets.zero,
@@ -273,7 +274,7 @@ class TaskCard extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
-                                    'Tomorrow',
+                                    tr('Tomorrow', 'আগামীকাল'),
                                     style: TextStyle(
                                       color: AppColors.onAccent(AppColors.tomorrowFill(Theme.of(context).brightness)),
                                       fontSize: 10.5,
@@ -316,7 +317,7 @@ class _DoneChip extends StatelessWidget {
         children: [
           Icon(isLate ? Icons.hourglass_bottom_rounded : Icons.bolt_rounded, size: 12, color: color),
           const SizedBox(width: 3),
-          Text(isLate ? lateLabel(late!) : 'On time',
+          Text(isLate ? lateLabel(late!) : tr('On time', 'সময়মতো'),
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color)),
         ],
       ),
@@ -345,7 +346,7 @@ class _SnoozeChip extends StatelessWidget {
           const SizedBox(width: 4),
           Flexible(
             child: Text(
-              'Snoozed until ${timeLabel(until)}',
+              tr('Snoozed until ${timeLabel(until)}', '${timeLabel(until)} পর্যন্ত স্নুজ'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: primary),
@@ -395,8 +396,8 @@ class _CheckButton extends StatelessWidget {
 
     return Tooltip(
       message: locked
-          ? 'Available on its day'
-          : (done ? 'Mark as not done' : 'Mark as done'),
+          ? tr('Available on its day', 'নির্ধারিত দিনে সম্পন্ন করা যাবে')
+          : (done ? tr('Mark as not done', 'অসম্পন্ন করুন') : tr('Mark as done', 'সম্পন্ন করুন')),
       child: InkResponse(
         onTap: onTap,
         radius: 28,

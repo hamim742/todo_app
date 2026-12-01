@@ -12,6 +12,7 @@ import '../config.dart';
 import '../models/models.dart';
 import 'planning.dart';
 import 'snooze.dart';
+import '../l10n/lang.dart';
 
 const _channelId = 'task_alarm';
 const _planningChannelId = 'planning';
@@ -27,14 +28,24 @@ InitializationSettings _initSettings() => InitializationSettings(
         requestBadgePermission: false,
         // one category per snooze length so the iOS action labels follow the user's setting
         notificationCategories: [
-          for (final n in snoozeLengthOptions)
-            DarwinNotificationCategory('task_alarm_$n', actions: [
-              DarwinNotificationAction.plain(snoozeActionId(n), 'Snooze ${snoozeLabel(n)}'),
-              DarwinNotificationAction.plain(snoozeActionId(60), 'Snooze 1 hour'),
+          for (final len in snoozeLengthOptions)
+            DarwinNotificationCategory('task_alarm_$len', actions: [
+              DarwinNotificationAction.plain(snoozeActionId(len), snoozeActionLabel(len)),
+              DarwinNotificationAction.plain(snoozeActionId(60), snoozeActionLabel(60)),
             ]),
         ],
       ),
     );
+
+/// "Snooze 10 min" / "১০ মিনিট স্নুজ" — the label of a snooze button on an alarm.
+String snoozeActionLabel(int minutes) => tr('Snooze ${snoozeLabel(minutes)}', '${snoozeLabel(minutes)} স্নুজ');
+
+/// The alarm body text for a task (also used for the snooze payload).
+String alarmBody(Task t, DateTime now) => t.isSnoozed(now)
+    ? tr('Snoozed reminder', 'স্নুজ করা রিমাইন্ডার')
+    : (t.remindBefore == 0
+        ? tr('It\'s time!', 'সময় হয়েছে!')
+        : tr('Starts in ${t.remindBefore} min', '${n(t.remindBefore)} মিনিট পরে শুরু'));
 
 /// Alarm look & feel. Android gets two snooze actions that work with the app closed.
 NotificationDetails alarmDetails(int snoozeMinutes, {bool withActions = true}) => NotificationDetails(
@@ -48,11 +59,11 @@ NotificationDetails alarmDetails(int snoozeMinutes, {bool withActions = true}) =
     );
 
 /// "Plan tomorrow" nudges: a normal reminder-style notification — NOT the insistent alarm channel.
-NotificationDetails planningDetails() => const NotificationDetails(
+NotificationDetails planningDetails() => NotificationDetails(
       android: AndroidNotificationDetails(
         _planningChannelId,
-        'Daily planning',
-        channelDescription: 'A nudge to add tomorrow’s tasks',
+        tr('Daily planning', 'প্রতিদিনের পরিকল্পনা'),
+        channelDescription: tr('A nudge to add tomorrow’s tasks', 'আগামীকালের কাজ যোগ করার রিমাইন্ডার'),
         importance: Importance.defaultImportance,
         priority: Priority.defaultPriority,
         category: AndroidNotificationCategory.reminder,
@@ -64,8 +75,8 @@ NotificationDetails planningDetails() => const NotificationDetails(
 
 AndroidNotificationDetails _androidAlarmDetails(int snoozeMinutes, bool withActions) => AndroidNotificationDetails(
       _channelId,
-      'Task alarms',
-      channelDescription: 'Rings when a task is due',
+      tr('Task alarms', 'কাজের অ্যালার্ম'),
+      channelDescription: tr('Rings when a task is due', 'কাজের সময় হলে বাজে'),
       importance: Importance.max,
       priority: Priority.max,
       category: AndroidNotificationCategory.alarm,
@@ -76,8 +87,8 @@ AndroidNotificationDetails _androidAlarmDetails(int snoozeMinutes, bool withActi
       additionalFlags: Int32List.fromList(<int>[4]),
       actions: withActions
           ? [
-              AndroidNotificationAction(snoozeActionId(snoozeMinutes), 'Snooze ${snoozeLabel(snoozeMinutes)}'),
-              AndroidNotificationAction(snoozeActionId(60), 'Snooze 1 hour'),
+              AndroidNotificationAction(snoozeActionId(snoozeMinutes), snoozeActionLabel(snoozeMinutes)),
+              AndroidNotificationAction(snoozeActionId(60), snoozeActionLabel(60)),
             ]
           : null,
     );
@@ -113,9 +124,11 @@ Future<String?> handleSnoozeResponse(NotificationResponse r, {FlutterLocalNotifi
   final req = parseSnoozeResponse(actionId: r.actionId, payload: r.payload);
   if (req == null) return null;
 
+  final prefs = await SharedPreferences.getInstance();
   var p = plugin;
   if (p == null) {
-    // background isolate: bring up what scheduling needs
+    // background isolate: bring up what scheduling needs (and the user's UI language for the texts)
+    appLang.value = parseAppLang(prefs.getString(kUiLangPrefKey));
     try {
       tzdata.initializeTimeZones();
     } catch (_) {}
@@ -123,7 +136,6 @@ Future<String?> handleSnoozeResponse(NotificationResponse r, {FlutterLocalNotifi
     await p.initialize(settings: _initSettings());
   }
 
-  final prefs = await SharedPreferences.getInstance();
   final until = DateTime.now().add(Duration(minutes: req.minutes));
   final map = await loadSnoozes(prefs);
   map.prune(DateTime.now());
@@ -135,7 +147,7 @@ Future<String?> handleSnoozeResponse(NotificationResponse r, {FlutterLocalNotifi
     p,
     id: r.id ?? notificationIdFor(req.taskId),
     title: '⏰ ${req.title.replaceFirst('⏰ ', '')}',
-    body: 'Snoozed reminder',
+    body: tr('Snoozed reminder', 'স্নুজ করা রিমাইন্ডার'),
     // absolute instant, so the device timezone does not matter in the background isolate
     at: tz.TZDateTime.now(tz.UTC).add(Duration(minutes: req.minutes)),
     details: alarmDetails(length),
@@ -236,8 +248,8 @@ class NotificationService {
     await _scheduleAt(
       _plugin,
       id: 2147483000,
-      title: '⏰ Test alarm',
-      body: 'Alarms are working on this device.',
+      title: tr('⏰ Test alarm', '⏰ টেস্ট অ্যালার্ম'),
+      body: tr('Alarms are working on this device.', 'এই ডিভাইসে অ্যালার্ম ঠিকমতো কাজ করছে।'),
       at: tz.TZDateTime.now(tz.local).add(Duration(seconds: seconds)),
       details: alarmDetails(defaultSnoozeMinutes, withActions: false),
     );
@@ -286,7 +298,7 @@ class NotificationService {
     // iOS keeps only the 64 soonest pending notifications: leave room for the planning ones
     final room = (_maxScheduled + 4 - planning.length).clamp(20, _maxScheduled);
     for (final t in upcoming.take(room)) {
-      final body = t.isSnoozed(now) ? 'Snoozed reminder' : (t.remindBefore == 0 ? 'It\'s time!' : 'Starts in ${t.remindBefore} min');
+      final body = alarmBody(t, now);
       await _scheduleAt(
         _plugin,
         id: notificationIdFor(t.id),

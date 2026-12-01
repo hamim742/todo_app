@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
@@ -10,30 +9,38 @@ import '../utils/dates.dart';
 import '../utils/smart_fill.dart';
 import '../utils/voice_parser.dart';
 import 'voice_sheet.dart';
+import '../l10n/lang.dart';
 
-const _repeatOptions = <String, String>{
-  'none': 'Does not repeat',
-  'daily': 'Every day',
-  'weekly': 'Every week',
-  'monthly': 'Every month',
-};
+Map<String, String> get _repeatOptions => <String, String>{
+      'none': tr('Does not repeat', 'পুনরাবৃত্তি নেই'),
+      'daily': tr('Every day', 'প্রতিদিন'),
+      'weekly': tr('Every week', 'প্রতি সপ্তাহে'),
+      'monthly': tr('Every month', 'প্রতি মাসে'),
+    };
 
-const remindOptions = <int, String>{
-  0: 'At time of task',
-  5: '5 minutes before',
-  10: '10 minutes before',
-  30: '30 minutes before',
-  60: '1 hour before',
-  1440: '1 day before',
-};
+/// Reminder lead times, labelled in the current UI language.
+Map<int, String> get remindOptions => <int, String>{
+      0: tr('At time of task', 'কাজের সময়েই'),
+      5: tr('5 minutes before', '৫ মিনিট আগে'),
+      10: tr('10 minutes before', '১০ মিনিট আগে'),
+      30: tr('30 minutes before', '৩০ মিনিট আগে'),
+      60: tr('1 hour before', '১ ঘণ্টা আগে'),
+      1440: tr('1 day before', '১ দিন আগে'),
+    };
 
-const _timePresets = <(String, int, int)>[
-  ('Morning', 9, 0),
-  ('Noon', 12, 0),
-  ('Afternoon', 15, 0),
-  ('Evening', 18, 0),
-  ('Night', 21, 0),
-];
+List<(String, int, int)> get _timePresets => <(String, int, int)>[
+      (tr('Morning', 'সকাল'), 9, 0),
+      (tr('Noon', 'দুপুর'), 12, 0),
+      (tr('Afternoon', 'বিকাল'), 15, 0),
+      (tr('Evening', 'সন্ধ্যা'), 18, 0),
+      (tr('Night', 'রাত'), 21, 0),
+    ];
+
+String priorityLabel(String p) => switch (p) {
+      'low' => tr('Low', 'কম'),
+      'high' => tr('High', 'বেশি'),
+      _ => tr('Medium', 'মাঝারি'),
+    };
 
 /// [prefill] (from a spoken sentence) fills the new-task form so the user can review and save it.
 Future<void> showTaskForm(BuildContext context, {Task? task, ParsedVoice? prefill, String? initialGoalId}) {
@@ -218,8 +225,8 @@ class _TaskFormState extends State<_TaskForm> {
   Future<void> _save() async {
     final title = _title.text.trim();
     setState(() {
-      _titleError = title.isEmpty ? 'Give your task a name' : null;
-      _timeError = (_task == null && !_due.isAfter(DateTime.now())) ? 'That time has already passed — pick a later time' : null;
+      _titleError = title.isEmpty ? tr('Give your task a name', 'কাজের একটা নাম দিন') : null;
+      _timeError = (_task == null && !_due.isAfter(DateTime.now())) ? tr('That time has already passed — pick a later time', 'এই সময় পেরিয়ে গেছে — পরের কোনো সময় বেছে নিন') : null;
       _error = null;
     });
     if (_titleError != null || _timeError != null) return;
@@ -285,7 +292,7 @@ class _TaskFormState extends State<_TaskForm> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(_task == null ? 'New task' : 'Edit task',
+            Text(_task == null ? tr('New task', 'নতুন কাজ') : tr('Edit task', 'কাজ সম্পাদনা'),
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 16),
             AnimatedSize(
@@ -310,10 +317,10 @@ class _TaskFormState extends State<_TaskForm> {
                 autofocus: _task == null && (widget.prefill == null || widget.prefill!.title.isEmpty),
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: _onTitleChanged,
-                decoration: fieldDecoration(context, 'What do you need to do?', error: _titleError, icon: Icons.edit_outlined).copyWith(
+                decoration: fieldDecoration(context, tr('What do you need to do?', 'কী করতে হবে?'), error: _titleError, icon: Icons.edit_outlined).copyWith(
                   suffixIcon: IconButton(
                     key: const ValueKey('voice-mic'),
-                    tooltip: 'Speak your task',
+                    tooltip: tr('Speak your task', 'বলে কাজ যোগ করুন'),
                     icon: Icon(Icons.mic_rounded, color: scheme.primary),
                     onPressed: _speak,
                   ),
@@ -332,36 +339,36 @@ class _TaskFormState extends State<_TaskForm> {
             TextField(
               controller: _notes,
               textCapitalization: TextCapitalization.sentences,
-              decoration: fieldDecoration(context, 'Notes (optional)', icon: Icons.notes_rounded),
+              decoration: fieldDecoration(context, tr('Notes (optional)', 'নোট (ঐচ্ছিক)'), icon: Icons.notes_rounded),
             ),
-            _label('Day'),
+            _label(tr('Day', 'দিন')),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                _chip('Today', diff == 0 && !_customDay, () => _setDay(now)),
-                _chip('Tomorrow', diff == 1 && !_customDay, () => _setDay(now.add(const Duration(days: 1)))),
-                _chip('Next week', diff == 7 && !_customDay, () => _setDay(now.add(const Duration(days: 7)))),
+                _chip(tr('Today', 'আজ'), diff == 0 && !_customDay, () => _setDay(now)),
+                _chip(tr('Tomorrow', 'আগামীকাল'), diff == 1 && !_customDay, () => _setDay(now.add(const Duration(days: 1)))),
+                _chip(tr('Next week', 'আগামী সপ্তাহ'), diff == 7 && !_customDay, () => _setDay(now.add(const Duration(days: 7)))),
                 _chip(
-                  _customDay || (diff != 0 && diff != 1 && diff != 7) ? DateFormat('EEE, MMM d').format(_due) : 'Pick…',
+                  _customDay || (diff != 0 && diff != 1 && diff != 7) ? shortDate(_due) : tr('Pick…', 'বাছুন…'),
                   _customDay || (diff != 0 && diff != 1 && diff != 7),
                   _pickDate,
                   icon: Icons.event_rounded,
                 ),
               ],
             ),
-            _label('Time'),
+            _label(tr('Time', 'সময়')),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 for (final p in _timePresets)
-                  _chip('${p.$1} ${timeLabel(DateTime(2000, 1, 1, p.$2, p.$3))}',
+                  _chip(isBn ? timeLabel(DateTime(2000, 1, 1, p.$2, p.$3)) : '${p.$1} ${timeLabel(DateTime(2000, 1, 1, p.$2, p.$3))}',
                       !_customTime && _due.hour == p.$2 && _due.minute == p.$3, () => _setTime(p.$2, p.$3)),
                 _chip(
                   _customTime || !_timePresets.any((p) => p.$2 == _due.hour && p.$3 == _due.minute)
                       ? timeLabel(_due)
-                      : 'Custom…',
+                      : tr('Custom…', 'অন্য সময়…'),
                   _customTime || !_timePresets.any((p) => p.$2 == _due.hour && p.$3 == _due.minute),
                   _pickTime,
                   icon: Icons.schedule_rounded,
@@ -388,7 +395,7 @@ class _TaskFormState extends State<_TaskForm> {
                     Icon(Icons.alarm_rounded, color: scheme.primary),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(DateFormat('EEEE, MMM d · h:mm a').format(_due),
+                      child: Text(dateTimeLabel(_due),
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   ],
@@ -402,7 +409,7 @@ class _TaskFormState extends State<_TaskForm> {
                 key: ValueKey('remind-$_remind'),
                 isExpanded: true,
                 initialValue: _remind,
-                decoration: fieldDecoration(context, 'Remind me', icon: Icons.notifications_active_outlined),
+                decoration: fieldDecoration(context, tr('Remind me', 'মনে করাবে'), icon: Icons.notifications_active_outlined),
                 items: [for (final e in remindOptions.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
                 onChanged: (v) => setState(() => _remind = v ?? 0),
               ),
@@ -414,12 +421,12 @@ class _TaskFormState extends State<_TaskForm> {
                 key: ValueKey('repeat-$_repeat'),
                 isExpanded: true,
                 initialValue: _repeat,
-                decoration: fieldDecoration(context, 'Repeat', icon: Icons.repeat_rounded),
+                decoration: fieldDecoration(context, tr('Repeat', 'পুনরাবৃত্তি'), icon: Icons.repeat_rounded),
                 items: [for (final e in _repeatOptions.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
                 onChanged: (v) => setState(() => _repeat = v ?? 'none'),
               ),
             ),
-            _label('Priority'),
+            _label(tr('Priority', 'গুরুত্ব')),
             _Flash(
               active: _flash.contains('priority'),
               child: SegmentedButton<String>(
@@ -428,7 +435,7 @@ class _TaskFormState extends State<_TaskForm> {
                 for (final p in const ['low', 'medium', 'high'])
                   ButtonSegment(
                     value: p,
-                    label: Text('${p[0].toUpperCase()}${p.substring(1)}'),
+                    label: Text(priorityLabel(p)),
                     icon: Icon(Icons.circle, size: 11, color: priorityColor(p)),
                   ),
               ],
@@ -440,9 +447,9 @@ class _TaskFormState extends State<_TaskForm> {
               const SizedBox(height: 16),
               DropdownButtonFormField<String?>(
                 initialValue: _goalId,
-                decoration: fieldDecoration(context, 'Goal (optional)', icon: Icons.flag_outlined),
+                decoration: fieldDecoration(context, tr('Goal (optional)', 'লক্ষ্য (ঐচ্ছিক)'), icon: Icons.flag_outlined),
                 items: [
-                  const DropdownMenuItem<String?>(value: null, child: Text('No goal')),
+                  DropdownMenuItem<String?>(value: null, child: Text(tr('No goal', 'কোনো লক্ষ্য নেই'))),
                   for (final g in goals) DropdownMenuItem<String?>(value: g.id, child: Text(g.title)),
                 ],
                 onChanged: (v) => setState(() => _goalId = v),
@@ -459,7 +466,7 @@ class _TaskFormState extends State<_TaskForm> {
                 duration: const Duration(milliseconds: 200),
                 child: _busy
                     ? const SizedBox(key: ValueKey('b'), height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2.4))
-                    : Text(_task == null ? 'Save task' : 'Save changes', key: const ValueKey('t'),
+                    : Text(_task == null ? tr('Save task', 'কাজ সংরক্ষণ') : tr('Save changes', 'পরিবর্তন সংরক্ষণ'), key: const ValueKey('t'),
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
             ),
@@ -523,7 +530,7 @@ class _SmartFillChip extends StatelessWidget {
               Expanded(
                 child: Text.rich(
                   TextSpan(children: [
-                    const TextSpan(text: 'Fill from text: ', style: TextStyle(fontWeight: FontWeight.w800)),
+                    TextSpan(text: tr('Fill from text: ', 'লেখা থেকে পূরণ: '), style: TextStyle(fontWeight: FontWeight.w800)),
                     TextSpan(text: suggestion.summary),
                   ]),
                   style: TextStyle(color: scheme.onSecondaryContainer, fontSize: 13.5),
@@ -532,11 +539,11 @@ class _SmartFillChip extends StatelessWidget {
               TextButton(
                 key: const ValueKey('smart-fill-apply'),
                 onPressed: onApply,
-                child: const Text('Apply', style: TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(tr('Apply', 'প্রয়োগ করুন'), style: TextStyle(fontWeight: FontWeight.w800)),
               ),
               IconButton(
                 key: const ValueKey('smart-fill-dismiss'),
-                tooltip: 'Dismiss',
+                tooltip: tr('Dismiss', 'বাদ দিন'),
                 visualDensity: VisualDensity.compact,
                 icon: Icon(Icons.close_rounded, size: 18, color: scheme.onSecondaryContainer),
                 onPressed: onDismiss,

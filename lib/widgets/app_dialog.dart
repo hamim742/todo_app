@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import '../l10n/lang.dart';
 
 /// Colour family of a dialog's icon tile. Buttons are always the theme blue unless the dialog is destructive.
 enum AppDialogTone { primary, danger, warning }
@@ -21,7 +22,15 @@ enum AppDialogTone { primary, danger, warning }
   };
 }
 
-const _generic = 'Something went wrong. Please try again.';
+String get _generic => tr('Something went wrong. Please try again.', 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+
+/// The English default labels ('Cancel', 'Confirm', 'OK') shown in the current UI language.
+String _defaultLabel(String s) => switch (s) {
+      'Cancel' => tr('Cancel', 'বাতিল'),
+      'Confirm' => tr('Confirm', 'নিশ্চিত করুন'),
+      'OK' => tr('OK', 'ঠিক আছে'),
+      _ => s,
+    };
 
 /// Opens [builder] (normally an [AppDialog]) with the app's dialog motion: the card scales 0.94 → 1 while it fades
 /// in (~220 ms, easeOutCubic) over a softly dimmed + blurred barrier. Tapping the barrier / back dismisses it
@@ -35,7 +44,7 @@ Future<T?> showAppDialog<T>(
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
-    barrierLabel: 'Dismiss',
+    barrierLabel: tr('Dismiss', 'বন্ধ করুন'),
     barrierColor: Colors.black.withValues(alpha: 0.5),
     transitionDuration: reduce ? Duration.zero : const Duration(milliseconds: 220),
     pageBuilder: (ctx, _, _) => Semantics(scopesRoute: true, explicitChildNodes: true, child: builder(ctx)),
@@ -203,7 +212,7 @@ class AppDialogActions extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         child: busy
             ? SizedBox(key: const ValueKey('busy'), height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: fg))
-            : Text(confirmLabel, key: const ValueKey('label'), maxLines: 1, overflow: TextOverflow.ellipsis),
+            : Text(_defaultLabel(confirmLabel), key: const ValueKey('label'), maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
     );
 
@@ -218,7 +227,7 @@ class AppDialogActions extends StatelessWidget {
         shape: shape,
         textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
       ),
-      child: Text(cancelLabel!, maxLines: 1, overflow: TextOverflow.ellipsis),
+      child: Text(_defaultLabel(cancelLabel!), maxLines: 1, overflow: TextOverflow.ellipsis),
     );
 
     return LayoutBuilder(

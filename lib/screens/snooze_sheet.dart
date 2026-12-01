@@ -4,6 +4,7 @@ import '../main.dart';
 import '../models/models.dart';
 import '../services/snooze.dart';
 import '../utils/dates.dart';
+import '../l10n/lang.dart';
 
 /// Quick options: minutes and an hour. The user's snooze length is always offered and highlighted.
 List<int> snoozeOptions(int preferred) => ({5, 10, 30, 60, preferred}.toList()..sort());
@@ -30,7 +31,7 @@ Future<void> snoozeAndToast(Task task, int minutes) async {
   }
   final i = appState.tasks.indexWhere((t) => t.id == task.id);
   final until = i >= 0 ? appState.tasks[i].snoozedUntil : null;
-  showToast('Snoozed · rings at ${timeLabel(until ?? DateTime.now().add(Duration(minutes: minutes)))}');
+  showToast(tr('Snoozed · rings at ${timeLabel(until ?? DateTime.now().add(Duration(minutes: minutes)))}', 'স্নুজ হয়েছে · আবার বাজবে ${timeLabel(until ?? DateTime.now().add(Duration(minutes: minutes)))}'));
 }
 
 class _SnoozeSheet extends StatelessWidget {
@@ -51,12 +52,12 @@ class _SnoozeSheet extends StatelessWidget {
           Row(children: [
             Icon(Icons.snooze_rounded, color: scheme.primary),
             const SizedBox(width: 10),
-            Text('Snooze reminder', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(tr('Snooze reminder', 'রিমাইন্ডার স্নুজ'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 4),
           Text(task.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: scheme.onSurfaceVariant)),
           const SizedBox(height: 4),
-          Text('The deadline stays the same — only the alarm rings again.',
+          Text(tr('The deadline stays the same — only the alarm rings again.', 'কাজের সময় একই থাকবে — শুধু অ্যালার্মটা আবার বাজবে।'),
               style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
           const SizedBox(height: 14),
           for (final m in options)
@@ -65,7 +66,7 @@ class _SnoozeSheet extends StatelessWidget {
               child: _Option(
                 key: ValueKey('snooze-$m'),
                 label: snoozeLabel(m),
-                sub: 'rings at ${timeLabel(now.add(Duration(minutes: m)))}',
+                sub: tr('rings at ${timeLabel(now.add(Duration(minutes: m)))}', '${timeLabel(now.add(Duration(minutes: m)))}-এ বাজবে'),
                 highlighted: m == appState.snoozeMinutes,
                 onTap: () {
                   Navigator.pop(context);

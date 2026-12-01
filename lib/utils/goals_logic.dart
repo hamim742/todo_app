@@ -1,6 +1,7 @@
 // Pure rules for the Goals page — no widgets, so they are unit-testable.
 import '../models/models.dart';
 import 'dates.dart';
+import '../l10n/lang.dart';
 
 enum DeadlineTone { far, today, overdue }
 
@@ -15,10 +16,10 @@ class GoalDeadline {
 GoalDeadline? goalDeadline(DateTime? target, DateTime now) {
   if (target == null) return null;
   final d = dayDiff(target, now);
-  if (d < 0) return GoalDeadline('Overdue by ${-d} day${d == -1 ? '' : 's'}', DeadlineTone.overdue);
-  if (d == 0) return const GoalDeadline('Due today', DeadlineTone.today);
-  if (d == 1) return const GoalDeadline('Due tomorrow', DeadlineTone.far);
-  return GoalDeadline('$d days left', DeadlineTone.far);
+  if (d < 0) return GoalDeadline(tr('Overdue by ${-d} day${d == -1 ? '' : 's'}', '${n(-d)} দিন পেরিয়ে গেছে'), DeadlineTone.overdue);
+  if (d == 0) return GoalDeadline(tr('Due today', 'আজ শেষ দিন'), DeadlineTone.today);
+  if (d == 1) return GoalDeadline(tr('Due tomorrow', 'কাল শেষ দিন'), DeadlineTone.far);
+  return GoalDeadline(tr('$d days left', '${n(d)} দিন বাকি'), DeadlineTone.far);
 }
 
 /// A goal is achieved when it has tasks and every one is done.
@@ -80,6 +81,6 @@ GoalTotals goalTotals(List<Goal> goals) {
 
 /// "3 goals · 2 in progress" / "1 goal · 1 in progress".
 String goalsHeadline(GoalTotals t) {
-  if (t.goals == 0) return 'Set your first goal';
-  return '${t.goals} goal${t.goals == 1 ? '' : 's'} · ${t.inProgress} in progress';
+  if (t.goals == 0) return tr('Set your first goal', 'প্রথম লক্ষ্য ঠিক করুন');
+  return tr('${t.goals} goal${t.goals == 1 ? '' : 's'} · ${t.inProgress} in progress', '${n(t.goals)}টি লক্ষ্য · ${n(t.inProgress)}টি চলছে');
 }

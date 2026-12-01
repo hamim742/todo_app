@@ -1,4 +1,6 @@
 import 'package:intl/intl.dart';
+import '../l10n/lang.dart';
+import '../utils/bangla_format.dart';
 
 /// shared_preferences key of the cached planning settings (JSON).
 const kPlanningKey = 'planning';
@@ -64,13 +66,14 @@ class PlanningSettings {
     final a = DateTime(2000, 1, 1, hour, minute);
     final b = a.add(Duration(minutes: windowMinutes));
     final samePeriod = (a.hour < 12) == (b.hour < 12) && a.day == b.day;
+    if (isBn) return '${banglaTime(a)} – ${banglaTime(b)}';
     final hm = DateFormat('h:mm');
     final full = DateFormat('h:mm a');
     return samePeriod ? '${hm.format(a)} – ${full.format(b)}' : '${full.format(a)} – ${full.format(b)}';
   }
 
   /// "Every day 9:00 – 9:30 PM"
-  String get summary => 'Every day $rangeLabel';
+  String get summary => tr('Every day $rangeLabel', 'প্রতিদিন $rangeLabel');
 
   @override
   bool operator ==(Object other) =>

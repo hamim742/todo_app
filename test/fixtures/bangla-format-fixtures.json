@@ -1,0 +1,32 @@
+{
+  "_doc": "How Ghonta writes times and dates when the UI language is Bangla (web and app identical). Bangla digits everywhere. Time = '<period> h:mm' (12-hour, no AM/PM). Periods by hour: 0-3 রাত, 4-5 ভোর, 6-11 সকাল, 12-14 দুপুর, 15-17 বিকাল, 18-19 সন্ধ্যা, 20-23 রাত. Day label: আজ / আগামীকাল / গতকাল, otherwise '<weekday>, <day> <month>' with full weekday and month names. Hijri date is shown as approximate ('আনুমানিক') using the Umm al-Qura calendar plus a user adjustment (default -1 day for Bangladesh, range -2..+2).",
+  "weekdays": ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"],
+  "months": ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"],
+  "time": [
+    { "hm": "00:00", "expect": "রাত ১২:০০" },
+    { "hm": "03:05", "expect": "রাত ৩:০৫" },
+    { "hm": "04:00", "expect": "ভোর ৪:০০" },
+    { "hm": "05:45", "expect": "ভোর ৫:৪৫" },
+    { "hm": "06:00", "expect": "সকাল ৬:০০" },
+    { "hm": "09:30", "expect": "সকাল ৯:৩০" },
+    { "hm": "11:59", "expect": "সকাল ১১:৫৯" },
+    { "hm": "12:00", "expect": "দুপুর ১২:০০" },
+    { "hm": "14:15", "expect": "দুপুর ২:১৫" },
+    { "hm": "15:00", "expect": "বিকাল ৩:০০" },
+    { "hm": "17:59", "expect": "বিকাল ৫:৫৯" },
+    { "hm": "18:00", "expect": "সন্ধ্যা ৬:০০" },
+    { "hm": "19:30", "expect": "সন্ধ্যা ৭:৩০" },
+    { "hm": "20:00", "expect": "রাত ৮:০০" },
+    { "hm": "23:59", "expect": "রাত ১১:৫৯" }
+  ],
+  "dayLabel": {
+    "now": "2026-12-01",
+    "cases": [
+      { "date": "2026-12-01", "expect": "আজ" },
+      { "date": "2026-12-02", "expect": "আগামীকাল" },
+      { "date": "2026-11-30", "expect": "গতকাল" },
+      { "date": "2026-12-04", "expect": "শুক্রবার, ৪ ডিসেম্বর" },
+      { "date": "2027-01-15", "expect": "শুক্রবার, ১৫ জানুয়ারি" }
+    ]
+  }
+}

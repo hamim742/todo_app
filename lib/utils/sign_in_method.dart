@@ -1,3 +1,5 @@
+import '../l10n/lang.dart';
+
 /// How the user signed in THIS time (persisted); the account type alone can't say it, because one account can
 /// have both a password and Google linked.
 const kSignInMethodKey = 'signInMethod';
@@ -27,7 +29,7 @@ AccountNote? accountNoteFor({required String provider, required bool hasGoogle})
   return null;
 }
 
-String accountNoteText(AccountNote n) => switch (n) {
-      AccountNote.googleOnly => "You sign in with Google — there's no separate password to manage.",
-      AccountNote.passwordAndGoogle => 'This account has both a password and Google sign-in — you can use either.',
+String accountNoteText(AccountNote note) => switch (note) {
+      AccountNote.googleOnly => tr("You sign in with Google — there's no separate password to manage.", 'আপনি Google দিয়ে সাইন ইন করেন — আলাদা কোনো পাসওয়ার্ড নেই।'),
+      AccountNote.passwordAndGoogle => tr('This account has both a password and Google sign-in — you can use either.', 'এই অ্যাকাউন্টে পাসওয়ার্ড ও Google সাইন-ইন দুটোই আছে — যেকোনোটা ব্যবহার করতে পারেন।'),
     };

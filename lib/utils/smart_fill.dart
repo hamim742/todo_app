@@ -1,5 +1,6 @@
 import 'dates.dart';
 import 'voice_parser.dart';
+import '../l10n/lang.dart';
 
 /// What typing (or dictating with the keyboard's microphone) into the title could fill in.
 class SmartFillSuggestion {
@@ -20,14 +21,21 @@ class SmartFillSuggestion {
 String smartFillSummary(ParsedVoice p, DateTime now) {
   final parts = <String>[
     if (p.dueAt != null) dueLabel(p.dueAt!, now),
-    if (p.repeat != null && p.repeat != 'none') 'Repeats ${p.repeat}',
-    if (p.remindBefore != null) 'Reminder ${_remind(p.remindBefore!)}',
-    if (p.priority == 'high') 'High priority',
+    if (p.repeat != null && p.repeat != 'none')
+      tr('Repeats ${p.repeat}', switch (p.repeat) { 'daily' => 'প্রতিদিন', 'weekly' => 'প্রতি সপ্তাহে', 'monthly' => 'প্রতি মাসে', _ => 'পুনরাবৃত্তি' }),
+    if (p.remindBefore != null) tr('Reminder ${_remind(p.remindBefore!)}', 'রিমাইন্ডার ${_remind(p.remindBefore!)}'),
+    if (p.priority == 'high') tr('High priority', 'বেশি গুরুত্ব'),
   ];
   return parts.join(' · ');
 }
 
 String _remind(int m) {
+  if (isBn) {
+    if (m == 0) return 'কাজের সময়েই';
+    if (m % 1440 == 0) return '${n(m ~/ 1440)} দিন আগে';
+    if (m % 60 == 0) return '${n(m ~/ 60)} ঘণ্টা আগে';
+    return '${n(m)} মিনিট আগে';
+  }
   if (m == 0) return 'at the time';
   if (m % 1440 == 0) return '${m ~/ 1440} day before';
   if (m % 60 == 0) return m == 60 ? '1 hour before' : '${m ~/ 60} hours before';

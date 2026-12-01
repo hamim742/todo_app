@@ -1,5 +1,8 @@
 import 'package:intl/intl.dart';
 
+import '../l10n/lang.dart';
+import 'bangla_format.dart';
+
 /// Which block of the Today/Upcoming screens a task belongs to.
 enum DaySection { overdue, today, tomorrow, later }
 
@@ -20,24 +23,39 @@ DaySection sectionFor(DateTime due, {required bool missed, required DateTime now
   return DaySection.later;
 }
 
-String relativeDay(DateTime d, DateTime now) => switch (dayDiff(d, now)) {
-      0 => 'Today',
-      1 => 'Tomorrow',
-      -1 => 'Yesterday',
-      _ => DateFormat('EEE, MMM d').format(d),
-    };
+String relativeDay(DateTime d, DateTime now) => isBn
+    ? banglaDayLabel(d, now)
+    : switch (dayDiff(d, now)) {
+        0 => 'Today',
+        1 => 'Tomorrow',
+        -1 => 'Yesterday',
+        _ => DateFormat('EEE, MMM d').format(d),
+      };
 
-String timeLabel(DateTime d) => DateFormat('h:mm a').format(d);
+/// "5:00 PM" / "বিকাল ৫:০০"
+String timeLabel(DateTime d) => isBn ? banglaTime(d) : DateFormat('h:mm a').format(d);
+
+/// "Fri, Dec 4" / "শুক্রবার, ৪ ডিসেম্বর"
+String shortDate(DateTime d) => isBn ? banglaDate(d) : DateFormat('EEE, MMM d').format(d);
+
+/// "Friday, December 4" / "শুক্রবার, ৪ ডিসেম্বর"
+String longDate(DateTime d) => isBn ? banglaDate(d) : DateFormat('EEEE, MMMM d').format(d);
+
+/// "Dec 4, 2026" / "৪ ডিসেম্বর ২০২৬"
+String fullDate(DateTime d) => isBn ? banglaDateWithYear(d) : DateFormat.yMMMd().format(d);
+
+/// "Friday, Dec 4 · 5:00 PM" / "শুক্রবার, ৪ ডিসেম্বর · বিকাল ৫:০০"
+String dateTimeLabel(DateTime d) => isBn ? '${banglaDate(d)} · ${banglaTime(d)}' : DateFormat('EEEE, MMM d · h:mm a').format(d);
 
 /// "Today · 5:00 PM", "Tomorrow · 9:00 AM", "Mon, Dec 2 · 9:00 AM"
 String dueLabel(DateTime d, DateTime now) => '${relativeDay(d, now)} · ${timeLabel(d)}';
 
-String completeOnLabel(DateTime due) => 'You can complete this on ${DateFormat('EEE, MMM d').format(due)}';
+String completeOnLabel(DateTime due) => tr('You can complete this on ${shortDate(due)}', '${shortDate(due)} তারিখে এটা সম্পন্ন করা যাবে');
 
 String greeting(DateTime now) {
-  if (now.hour < 5) return 'Good night';
-  if (now.hour < 12) return 'Good morning';
-  if (now.hour < 17) return 'Good afternoon';
-  if (now.hour < 21) return 'Good evening';
-  return 'Good night';
+  if (now.hour < 5) return tr('Good night', 'শুভ রাত্রি');
+  if (now.hour < 12) return tr('Good morning', 'শুভ সকাল');
+  if (now.hour < 17) return tr('Good afternoon', 'শুভ দুপুর');
+  if (now.hour < 21) return tr('Good evening', 'শুভ সন্ধ্যা');
+  return tr('Good night', 'শুভ রাত্রি');
 }

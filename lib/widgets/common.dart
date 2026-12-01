@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import '../l10n/lang.dart';
 
 /// Fades + slides its child in; [index] staggers siblings (capped so long lists don't lag).
 class FadeSlideIn extends StatefulWidget {
@@ -100,7 +101,7 @@ class SectionHeader extends StatelessWidget {
             ],
             if (count != null) ...[
               const SizedBox(width: 8),
-              _Pill(label: '$count', color: color),
+              _Pill(label: n(count!), color: color),
             ],
             const Spacer(),
             if (onTap != null) Icon(Icons.chevron_right_rounded, color: color),

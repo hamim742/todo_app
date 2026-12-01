@@ -22,7 +22,7 @@ const String apiUrl = String.fromEnvironment(
 const String firebaseApiKey = String.fromEnvironment('FIREBASE_API_KEY', defaultValue: 'AIzaSyDnO1yFaYrs8MWtdiyWpKN4laRkfFJBlwM');
 const String firebaseProjectId = String.fromEnvironment('FIREBASE_PROJECT_ID', defaultValue: 'todo-6a0f8');
 const String firebaseMessagingSenderId = String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID', defaultValue: '339278604248');
-const String firebaseAndroidAppId = String.fromEnvironment('FIREBASE_ANDROID_APP_ID', defaultValue: '1:339278604248:android:72198bdf6cefd954eef4ad');
+const String firebaseAndroidAppId = String.fromEnvironment('FIREBASE_ANDROID_APP_ID', defaultValue: '1:339278604248:android:a302f5424521e655eef4ad');
 const String firebaseIosAppId = String.fromEnvironment('FIREBASE_IOS_APP_ID');
 const String firebaseIosBundleId = String.fromEnvironment('FIREBASE_IOS_BUNDLE_ID');
 
@@ -38,14 +38,14 @@ const String firebaseIosBundleId = String.fromEnvironment('FIREBASE_IOS_BUNDLE_I
 // ---------------------------------------------------------------------------------------------
 
 /// Public website that hosts /privacy and /terms.
-const String legalBaseUrl = String.fromEnvironment('LEGAL_BASE_URL', defaultValue: 'https://remindly.example.com');
+const String legalBaseUrl = String.fromEnvironment('LEGAL_BASE_URL', defaultValue: 'https://ghonta.example.com');
 
 /// Where support / feedback e-mails go.
-const String supportEmail = String.fromEnvironment('SUPPORT_EMAIL', defaultValue: 'support@remindly.example.com');
+const String supportEmail = String.fromEnvironment('SUPPORT_EMAIL', defaultValue: 'support@ghonta.example.com');
 
 /// Store listings (empty until the app is published).
 const String playStoreUrl = String.fromEnvironment('PLAY_STORE_URL');
 const String appStoreUrl = String.fromEnvironment('APP_STORE_URL');
 
 /// Product name shown in the UI.
-const String appName = 'Remindly';
+const String appName = 'Ghonta';

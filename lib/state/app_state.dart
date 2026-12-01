@@ -12,7 +12,7 @@ import '../services/firebase_google.dart';
 import '../models/planning.dart';
 import '../services/notification_service.dart';
 import '../services/planning.dart';
-import '../services/speech_service.dart' show defaultVoiceLanguage;
+import '../l10n/lang.dart';
 import '../services/snooze.dart';
 import '../utils/dates.dart';
 import '../utils/sign_in_method.dart';
@@ -53,7 +53,12 @@ class AppState extends ChangeNotifier {
 
   /// Language the microphone listens for: 'bn' or 'en' (null = follow the phone's language).
   String? _voiceLanguage;
-  String get voiceLanguage => _voiceLanguage ?? defaultVoiceLanguage();
+  /// New installs speak the UI language; an explicit choice in Settings wins.
+  String get voiceLanguage => _voiceLanguage ?? appLang.value.name;
+
+  /// Hijri date shown on the Today header = Umm al-Qura + this many days (Bangladesh usually sees the moon a day later).
+  int hijriAdjust = defaultHijriAdjust;
+  static const defaultHijriAdjust = -1;
 
   /// Minutes used by the first "Snooze" button on alarm notifications and highlighted in the in-app sheet.
   int snoozeMinutes = defaultSnoozeMinutes;
@@ -164,6 +169,8 @@ class AppState extends ChangeNotifier {
   Future<void> loadSettings() async {
     _p ??= await SharedPreferences.getInstance();
     themeMode.value = parseThemeMode(_p!.getString('themeMode'));
+    appLang.value = parseAppLang(_p!.getString(kUiLangKey));
+    hijriAdjust = (_p!.getInt(kHijriAdjustKey) ?? defaultHijriAdjust).clamp(-2, 2);
     defaultRemind = _p!.getInt('defaultRemind') ?? 0;
     final vl = _p!.getString('voiceLanguage');
     _voiceLanguage = (vl == 'bn' || vl == 'en') ? vl : null;
@@ -185,6 +192,23 @@ class AppState extends ChangeNotifier {
   Future<void> setThemeMode(ThemeMode m) async {
     themeMode.value = m;
     await (_p ??= await SharedPreferences.getInstance()).setString('themeMode', m.name);
+  }
+
+  static const kUiLangKey = kUiLangPrefKey;
+  static const kHijriAdjustKey = 'hijriAdjust';
+
+  /// Switches the whole app's language (applied live) and re-labels scheduled notifications.
+  Future<void> setUiLanguage(AppLang lang) async {
+    appLang.value = lang;
+    notifyListeners();
+    await (_p ??= await SharedPreferences.getInstance()).setString(kUiLangKey, lang.name);
+    _scheduleSync();
+  }
+
+  Future<void> setHijriAdjust(int days) async {
+    hijriAdjust = days.clamp(-2, 2);
+    notifyListeners();
+    await (_p ??= await SharedPreferences.getInstance()).setInt(kHijriAdjustKey, hijriAdjust);
   }
 
   Future<void> setDefaultRemind(int minutes) async {
@@ -290,12 +314,16 @@ class AppState extends ChangeNotifier {
     themeMode.value = ThemeMode.system;
     defaultRemind = 0;
     _voiceLanguage = null;
+    appLang.value = defaultAppLang;
+    hijriAdjust = defaultHijriAdjust;
     snoozeMinutes = defaultSnoozeMinutes;
     _planning = null;
     _planningDirty = false;
     _planningTimer?.cancel();
     _planningTimer = null;
     planPending.value = false;
+    _verificationSentAt = null;
+    _verificationSentTo = null;
     api.token = null;
   }
 
@@ -458,7 +486,7 @@ class AppState extends ChangeNotifier {
       return const AuthOutcome(cancelled: true);
     } on ApiException catch (e) {
       // 503: the backend has no Firebase credentials yet
-      return AuthOutcome(error: e.statusCode == 503 ? "Google sign-in isn't available right now. Please use email and password, or try again later." : e.message);
+      return AuthOutcome(error: e.statusCode == 503 ? tr("Google sign-in isn't available right now. Please use email and password, or try again later.", 'Google সাইন-ইন এখন পাওয়া যাচ্ছে না। ইমেইল ও পাসওয়ার্ড ব্যবহার করুন, অথবা পরে আবার চেষ্টা করুন।') : e.message);
     } finally {
       await googleAuth.signOut(); // never leave a Firebase client session behind
     }
@@ -527,11 +555,66 @@ class AppState extends ChangeNotifier {
 
   Future<String?> changePassword(String oldPassword, String newPassword) async {
     try {
-      await api.post('/auth/change-password', body: {'oldPassword': oldPassword, 'newPassword': newPassword});
+      final data = await api.post('/auth/change-password', body: {'oldPassword': oldPassword, 'newPassword': newPassword});
+      // The server signs out every other device; keep this one signed in with the fresh token it returns.
+      final fresh = data is Map<String, dynamic> ? data['accessToken'] : null;
+      if (fresh is String && fresh.isNotEmpty) {
+        api.token = fresh;
+        await _p?.setString('token', fresh);
+      }
       return null;
     } on ApiException catch (e) {
       return e.message;
     }
+  }
+
+  // ------------------------------------------------------------- password reset & e-mail confirmation
+  /// Asks the server to e-mail a password-reset link (the link opens the website). The server answers the same
+  /// way whether or not the address has an account, so success here only means "request accepted".
+  Future<String?> forgotPassword(String email) async {
+    try {
+      await api.post('/auth/forgot-password', retryOn401: false, body: {'email': email.trim(), 'lang': appLang.value.name});
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  /// Minimum gap between two "send the confirmation e-mail again" requests.
+  static const verificationCooldown = Duration(seconds: 60);
+  DateTime? _verificationSentAt;
+  String? _verificationSentTo;
+
+  /// Time left before another confirmation e-mail may be requested for the signed-in address (zero = allowed).
+  Duration get verificationCooldownLeft {
+    final at = _verificationSentAt;
+    if (at == null || _verificationSentTo != user?.email) return Duration.zero;
+    final left = verificationCooldown - DateTime.now().difference(at);
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  /// Sends the confirmation e-mail again. Returns an error message, or null when it was sent (or the address
+  /// turned out to be confirmed already — the profile is then refreshed and the reminder disappears).
+  Future<String?> sendVerificationEmail() async {
+    if (verificationCooldownLeft > Duration.zero) {
+      return tr('Please wait a minute before sending another email.', 'আরেকটি ইমেইল পাঠাতে এক মিনিট অপেক্ষা করুন।');
+    }
+    try {
+      final data = await api.post('/auth/send-verification', body: {'lang': appLang.value.name});
+      _verificationSentAt = DateTime.now();
+      _verificationSentTo = user?.email;
+      if (data is Map && data['sent'] == false) await _loadMe(); // already confirmed (e.g. on the website)
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  /// Re-reads the profile when the address is still unconfirmed (called when the app comes back to the
+  /// foreground, so the reminder disappears after the user taps the link in the e-mail).
+  Future<void> recheckEmailVerification() async {
+    if (user?.needsEmailVerification ?? false) await _loadMe();
   }
 
   Future<void> _askNotificationPermissionOnce() async {
@@ -639,7 +722,7 @@ class AppState extends ChangeNotifier {
             now: DateTime.now(),
             settings: planning,
             tasks: tasks,
-            bangla: defaultVoiceLanguage() == 'bn',
+            bangla: isBn,
           ),
         );
       } catch (_) {}
@@ -696,7 +779,7 @@ class AppState extends ChangeNotifier {
     final i = tasks.indexWhere((x) => x.id == t.id);
     if (i < 0) return null;
     final original = tasks[i];
-    if (original.completed) return 'Only pending tasks can be snoozed';
+    if (original.completed) return tr('Only pending tasks can be snoozed', 'শুধু বাকি কাজই স্নুজ করা যায়');
 
     busyIds.add(t.id);
     tasks[i] = original.copyWith(snoozedUntil: DateTime.now().add(Duration(minutes: minutes)));
@@ -797,7 +880,7 @@ class AppState extends ChangeNotifier {
         tasks.add(t);
         notifyListeners();
         _scheduleSync();
-        onError?.call("Couldn't delete \"${t.title}\": ${e.message}");
+        onError?.call(tr("Couldn't delete \"${t.title}\": ${e.message}", '"${t.title}" মোছা গেল না: ${e.message}'));
       }
     });
   }

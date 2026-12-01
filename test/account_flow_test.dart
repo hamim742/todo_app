@@ -32,7 +32,7 @@ void main() {
       // Settings tab shows the guest explainer
       await tester.tap(find.text('Settings').last);
       await settle(tester, 800);
-      expect(find.text("You're using Remindly as a guest"), findsOneWidget);
+      expect(find.text("You're using Ghonta as a guest"), findsOneWidget);
       expect(find.text('Sign in'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
@@ -67,7 +67,7 @@ void main() {
       expect(server.bodies['POST /auth/upgrade']!['email'], 'hamim@example.com');
       expect(find.text('Hamim'), findsWidgets);
       expect(find.text('hamim@example.com'), findsOneWidget);
-      expect(find.text("You're using Remindly as a guest"), findsNothing);
+      expect(find.text("You're using Ghonta as a guest"), findsNothing);
       expect(appState.isGuest, isFalse);
       expect(appState.tasks.length, 1, reason: 'tasks stay after upgrade');
       expect(tester.takeException(), isNull);
@@ -78,7 +78,7 @@ void main() {
       await settle(tester, 600);
       await tester.tap(find.text('Sign out').last);
       await settle(tester, 2500);
-      expect(find.text("You're using Remindly as a guest"), findsOneWidget);
+      expect(find.text("You're using Ghonta as a guest"), findsOneWidget);
       expect(find.text('hamim@example.com'), findsNothing);
       expect(appState.isGuest, isTrue);
       expect(appState.tasks, isEmpty);

@@ -47,6 +47,7 @@ dependencies:
   firebase_core: ^5.2.0
   firebase_auth: ^7.1.0
   speech_to_text: ^7.5.0
+  hijri: ^3.0.1
 
 dev_dependencies:
   flutter_test:
@@ -70,6 +71,20 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Bangla-first UI: Hind Siliguri (OFL, see assets/fonts/OFL.txt) renders Bangla crisply on budget phones and
+  # includes Latin, so it is the single theme font.
+  fonts:
+    - family: HindSiliguri
+      fonts:
+        - asset: assets/fonts/HindSiliguri-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/HindSiliguri-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/HindSiliguri-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/HindSiliguri-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -102,11 +117,13 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
-# App icon (regenerate with: dart run flutter_launcher_icons). Sources are in assets/icon/.
+# App icon (regenerate with: dart run flutter_launcher_icons). Sources are in assets/icon/ (drawn by a PIL script:
+# navy→blue gradient, white bell, aqua check badge; ghonta-512/1024.png are the store/brand exports).
 flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/icon/icon.png"
   remove_alpha_ios: true
-  adaptive_icon_background: "#1B365D"
+  adaptive_icon_background: "assets/icon/icon_background.png"
   adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  adaptive_icon_foreground_inset: 0 # the foreground PNG already keeps the bell inside the 66dp safe zone

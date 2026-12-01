@@ -36,6 +36,10 @@ class FakeServer {
   /// An account that has BOTH a password and Google linked: the server says provider 'password' + hasGoogle true.
   bool dualAccount = false;
 
+  /// When set, e-mail accounts carry `isVerified` (what the current backend sends); null leaves it out.
+  bool? accountVerified;
+  bool failForgot = false; // POST /auth/forgot-password answers 500
+
   Map<String, dynamic> _account(String name, String email, {String provider = 'password', String? picture, bool hasGoogle = false}) => {
         'id': 'u1',
         'name': name,
@@ -43,6 +47,7 @@ class FakeServer {
         if (!omitProvider) 'provider': provider,
         if (!omitProvider) 'hasGoogle': hasGoogle,
         'picture': ?picture,
+        if (accountVerified != null && provider == 'password') 'isVerified': accountVerified,
       };
 
   http.Client client() => MockClient((req) async {
@@ -82,6 +87,13 @@ class FakeServer {
               ? _account('Hamim', accountEmail, picture: 'https://example.com/pic.png', hasGoogle: true)
               : _account('Google Person', 'g.person@gmail.com', provider: 'google', picture: 'https://example.com/pic.png', hasGoogle: true);
           return _ok({'accessToken': 'account-token', 'user': user, 'merged': merged});
+        }
+        if (path == '/auth/forgot-password') {
+          if (failForgot) return _err(500, 'Could not send the email');
+          return _ok(null); // same answer whether or not the e-mail has an account
+        }
+        if (path == '/auth/send-verification') {
+          return _ok({'sent': user['isVerified'] != true});
         }
         if (path == '/auth/change-password') {
           if (googleOnlyPassword) return _err(400, 'This account signs in with Google, so it has no password to change.');

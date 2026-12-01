@@ -89,7 +89,7 @@ Future<bool> shareExportFile(String json, DateTime now) async {
     await SharePlus.instance.share(ShareParams(
       files: [XFile(file.path, mimeType: 'application/json', name: name)],
       fileNameOverrides: [name],
-      subject: 'Remindly data export',
+      subject: 'Ghonta data export',
     ));
     return true;
   } catch (_) {
