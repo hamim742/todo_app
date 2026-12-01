@@ -7,6 +7,7 @@ import '../main.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../utils/dates.dart';
+import '../utils/smart_fill.dart';
 import '../utils/voice_parser.dart';
 import 'voice_sheet.dart';
 
@@ -35,7 +36,7 @@ const _timePresets = <(String, int, int)>[
 ];
 
 /// [prefill] (from a spoken sentence) fills the new-task form so the user can review and save it.
-Future<void> showTaskForm(BuildContext context, {Task? task, ParsedVoice? prefill}) {
+Future<void> showTaskForm(BuildContext context, {Task? task, ParsedVoice? prefill, String? initialGoalId}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -46,13 +47,14 @@ Future<void> showTaskForm(BuildContext context, {Task? task, ParsedVoice? prefil
       reverseDuration: Duration(milliseconds: 240),
       curve: Curves.easeOutCubic,
     ),
-    builder: (_) => _TaskForm(task: task, prefill: prefill),
+    builder: (_) => _TaskForm(task: task, prefill: prefill, initialGoalId: initialGoalId),
   );
 }
 
 class _TaskForm extends StatefulWidget {
-  const _TaskForm({this.task, this.prefill});
+  const _TaskForm({this.task, this.prefill, this.initialGoalId});
   final Task? task;
+  final String? initialGoalId;
   final ParsedVoice? prefill;
 
   @override
@@ -69,7 +71,9 @@ class _TaskFormState extends State<_TaskForm> {
       : (remindOptions.containsKey(_task!.remindBefore) ? _task!.remindBefore : 0);
   late String _priority = _task?.priority ?? 'medium';
   late String _repeat = _task?.repeat ?? 'none';
-  late String? _goalId = appState.goals.any((g) => g.id == _task?.goalId) ? _task!.goalId : null;
+  late String? _goalId = _task != null
+      ? (appState.goals.any((g) => g.id == _task!.goalId) ? _task!.goalId : null)
+      : (appState.goals.any((g) => g.id == widget.initialGoalId) ? widget.initialGoalId : null);
   bool _busy = false;
   String? _titleError, _timeError, _error;
   bool _customDay = false, _customTime = false;
@@ -77,6 +81,13 @@ class _TaskFormState extends State<_TaskForm> {
   /// Fields just filled from speech — highlighted briefly so the user sees what changed.
   final Set<String> _flash = {};
   Timer? _flashTimer;
+
+  final FocusNode _titleFocus = FocusNode();
+
+  /// "Fill from text" — a date/time found in what the user typed (or dictated with the keyboard's microphone).
+  Timer? _smartTimer;
+  SmartFillSuggestion? _suggest;
+  String _smartDismissed = '';
 
   @override
   void initState() {
@@ -121,10 +132,46 @@ class _TaskFormState extends State<_TaskForm> {
   }
 
   Future<void> _speak() async {
-    final r = await showVoiceSheet(context);
+    final r = await showVoiceSheet(
+      context,
+      // the mic can't be used: let the user type, or dictate with the keyboard's own microphone
+      onTypeInstead: () {
+        if (mounted) _titleFocus.requestFocus();
+      },
+    );
     if (!mounted || r == null) return;
     setState(() => _fill(r));
   }
+
+  void _onTitleChanged(String text) {
+    if (_titleError != null) setState(() => _titleError = null);
+    if (_task != null) return; // editing an existing task: never second-guess its title
+    _smartTimer?.cancel();
+    if (text.trim().isEmpty) {
+      if (_suggest != null) setState(() => _suggest = null);
+      return;
+    }
+    _smartTimer = Timer(const Duration(milliseconds: 400), () {
+      if (!mounted) return;
+      final s = smartFillFor(text);
+      setState(() => _suggest = (s != null && s.source != _smartDismissed) ? s : null);
+    });
+  }
+
+  void _applySuggestion() {
+    final s = _suggest;
+    if (s == null) return;
+    setState(() {
+      _fill(s.parsed);
+      if (s.titleEmpty) _title.text = '';
+      _suggest = null;
+    });
+  }
+
+  void _dismissSuggestion() => setState(() {
+        _smartDismissed = _suggest?.source ?? '';
+        _suggest = null;
+      });
 
   static DateTime _defaultDue() {
     final n = DateTime.now().add(const Duration(hours: 1));
@@ -134,6 +181,8 @@ class _TaskFormState extends State<_TaskForm> {
   @override
   void dispose() {
     _flashTimer?.cancel();
+    _smartTimer?.cancel();
+    _titleFocus.dispose();
     _title.dispose();
     _notes.dispose();
     super.dispose();
@@ -257,9 +306,10 @@ class _TaskFormState extends State<_TaskForm> {
               active: _flash.contains('title'),
               child: TextField(
                 controller: _title,
-                autofocus: _task == null && widget.prefill == null,
+                focusNode: _titleFocus,
+                autofocus: _task == null && (widget.prefill == null || widget.prefill!.title.isEmpty),
                 textCapitalization: TextCapitalization.sentences,
-                onChanged: (_) => _titleError == null ? null : setState(() => _titleError = null),
+                onChanged: _onTitleChanged,
                 decoration: fieldDecoration(context, 'What do you need to do?', error: _titleError, icon: Icons.edit_outlined).copyWith(
                   suffixIcon: IconButton(
                     key: const ValueKey('voice-mic'),
@@ -269,6 +319,14 @@ class _TaskFormState extends State<_TaskForm> {
                   ),
                 ),
               ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: _suggest == null
+                  ? const SizedBox(width: double.infinity)
+                  : _SmartFillChip(suggestion: _suggest!, onApply: _applySuggestion, onDismiss: _dismissSuggestion),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -431,6 +489,62 @@ class _Flash extends StatelessWidget {
         boxShadow: [if (active) BoxShadow(color: scheme.primary.withValues(alpha: 0.28), blurRadius: 12)],
       ),
       child: child,
+    );
+  }
+}
+
+/// "Fill from text: Tomorrow · 5:00 PM  [Apply] [✕]" — shown under the title when it contains a date/time etc.
+class _SmartFillChip extends StatelessWidget {
+  const _SmartFillChip({required this.suggestion, required this.onApply, required this.onDismiss});
+  final SmartFillSuggestion suggestion;
+  final VoidCallback onApply, onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.96, end: 1),
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutBack,
+        builder: (context, t, child) => Transform.scale(scale: t, alignment: Alignment.centerLeft, child: child),
+        child: Container(
+          key: const ValueKey('smart-fill'),
+          padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+          decoration: BoxDecoration(
+            color: scheme.secondaryContainer,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.auto_fix_high_rounded, size: 18, color: scheme.onSecondaryContainer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(children: [
+                    const TextSpan(text: 'Fill from text: ', style: TextStyle(fontWeight: FontWeight.w800)),
+                    TextSpan(text: suggestion.summary),
+                  ]),
+                  style: TextStyle(color: scheme.onSecondaryContainer, fontSize: 13.5),
+                ),
+              ),
+              TextButton(
+                key: const ValueKey('smart-fill-apply'),
+                onPressed: onApply,
+                child: const Text('Apply', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+              IconButton(
+                key: const ValueKey('smart-fill-dismiss'),
+                tooltip: 'Dismiss',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.close_rounded, size: 18, color: scheme.onSecondaryContainer),
+                onPressed: onDismiss,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

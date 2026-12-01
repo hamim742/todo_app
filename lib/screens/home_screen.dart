@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../main.dart';
 import '../models/models.dart';
 import '../theme.dart';
+import '../services/planning.dart';
 import '../utils/dates.dart';
+import '../utils/voice_parser.dart';
 import '../widgets/common.dart';
 import 'completed_view.dart';
 import 'goals_view.dart';
@@ -32,6 +34,54 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     appState.tabRequest.addListener(_onTabRequest);
+    appState.planPending.addListener(_onPlanPending);
+    // a cold start from a "plan tomorrow" notification: handle it once the first frame is up
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onPlanPending());
+  }
+
+  bool _planFlowOpen = false;
+
+  void _onPlanPending() {
+    if (appState.planPending.value && mounted) _planTomorrow();
+  }
+
+  /// "Plan tomorrow": speak first, then review a New-task form that already points at tomorrow.
+  Future<void> _planTomorrow() async {
+    appState.planPending.value = false;
+    if (_planFlowOpen || !mounted) return;
+    _planFlowOpen = true;
+    setState(() => _index = 0);
+    try {
+      final spoken = await showVoiceSheet(
+        context,
+        onTypeInstead: () {
+          if (mounted) _openPlanForm(null);
+        },
+      );
+      if (!mounted || spoken == null) return;
+      await _openPlanForm(spoken);
+    } finally {
+      _planFlowOpen = false;
+    }
+  }
+
+  /// The New-task form for tomorrow: the spoken sentence if there was one (its own date wins), else an empty form
+  /// with tomorrow 9:00 AM and the keyboard up.
+  Future<void> _openPlanForm(ParsedVoice? spoken) {
+    final now = DateTime.now();
+    final tomorrow9 = DateTime(now.year, now.month, now.day + 1, 9);
+    final base = spoken ?? const ParsedVoice(title: '', dueAt: null, remindBefore: null, repeat: null, priority: null, language: 'en');
+    final prefill = base.dueAt != null
+        ? base
+        : ParsedVoice(
+            title: base.title,
+            dueAt: tomorrow9,
+            remindBefore: base.remindBefore,
+            repeat: base.repeat,
+            priority: base.priority,
+            language: base.language,
+          );
+    return showTaskForm(context, prefill: prefill);
   }
 
   void _onTabRequest() {
@@ -43,6 +93,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     appState.tabRequest.removeListener(_onTabRequest);
+    appState.planPending.removeListener(_onPlanPending);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -60,7 +111,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Speak a task: the voice sheet first, then the New-task form pre-filled so it can be reviewed and saved.
   Future<void> _voiceAdd() async {
-    final spoken = await showVoiceSheet(context);
+    final spoken = await showVoiceSheet(
+      context,
+      // the microphone can't be used → open the plain form with the keyboard up (it can dictate too)
+      onTypeInstead: () {
+        if (mounted) showTaskForm(context);
+      },
+    );
     if (!mounted || spoken == null) return;
     await showTaskForm(context, prefill: spoken);
   }
@@ -136,7 +193,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         count: tomorrow.length,
         chip: DateFormat('EEE, MMM d').format(now.add(const Duration(days: 1))),
       ),
-      if (tomorrow.isEmpty) _inlineEmpty('Nothing planned for tomorrow yet.'),
+      if (tomorrow.isEmpty)
+        showPlanCard(now: now, settings: appState.planning, tomorrowCount: tomorrow.length)
+            ? PlanTomorrowCard(onSpeak: _planTomorrow, onType: () => _openPlanForm(null))
+            : _inlineEmpty('Nothing planned for tomorrow yet.'),
       for (final t in tomorrow) _card(t, n++),
     ]);
   }
@@ -395,6 +455,72 @@ class _ProgressCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Shown in the Tomorrow section once planning time has come and tomorrow is still empty.
+class PlanTomorrowCard extends StatelessWidget {
+  const PlanTomorrowCard({super.key, required this.onSpeak, required this.onType});
+  final VoidCallback onSpeak, onType;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tone = AppColors.tomorrow(Theme.of(context).brightness);
+    return FadeSlideIn(
+      child: Container(
+        key: const ValueKey('plan-card'),
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: tone.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: tone.withValues(alpha: 0.4)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.edit_calendar_rounded, color: tone),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text('Plan tomorrow',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Nothing is lined up for tomorrow yet. Add it now while it’s fresh.',
+              style: TextStyle(color: scheme.onSurfaceVariant, height: 1.35),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    key: const ValueKey('plan-speak'),
+                    onPressed: onSpeak,
+                    icon: const Icon(Icons.mic_rounded),
+                    label: const Text('Speak'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('plan-type'),
+                    onPressed: onType,
+                    icon: const Icon(Icons.keyboard_alt_outlined),
+                    label: const Text('Type'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

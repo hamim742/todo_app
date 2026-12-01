@@ -7,6 +7,8 @@ import 'package:http/testing.dart';
 /// In-memory fake of the backend so real flows can run in tests.
 class FakeServer {
   final tasks = <Map<String, dynamic>>[];
+  final goals = <Map<String, dynamic>>[];
+  bool failGoalPatch = false; // PATCH /goals/:id answers 500
   final requests = <String>[]; // "METHOD /path"
   final bodies = <String, Map<String, dynamic>>{}; // last JSON body per "METHOD /path"
   Map<String, dynamic> user = {'id': 'u1', 'name': 'Guest', 'email': 'g@guest.local'};
@@ -15,6 +17,7 @@ class FakeServer {
   /// Simulates a backend with no Firebase credentials: POST /auth/google answers 503.
   bool googleUnavailable = false;
   bool failMe = false; // GET /user/me answers 500
+  bool failPlanning = false; // PATCH /user/me with `planning` answers 500 (offline-ish)
   /// The server refuses /auth/change-password the way it does for a Google-only account.
   bool googleOnlyPassword = false;
   bool failSnooze = false; // POST /tasks/:id/snooze answers 500
@@ -95,10 +98,42 @@ class FakeServer {
         }
         if (path == '/user/me') {
           if (req.method == 'GET' && failMe) return _err(500, 'boom');
-          if (req.method == 'PATCH') user = {...user, 'name': body['name']};
+          if (req.method == 'PATCH') {
+            if (failPlanning && body.containsKey('planning')) return _err(500, 'planning failed');
+            user = {
+              ...user,
+              if (body.containsKey('name')) 'name': body['name'],
+              if (body.containsKey('planning')) 'planning': body['planning'],
+            };
+          }
           return _ok(user);
         }
-        if (path == '/goals') return _ok([]);
+        if (path == '/goals' && req.method == 'GET') return _ok(goals);
+        if (path == '/goals' && req.method == 'POST') {
+          final g = {
+            'id': 'goal${goals.length + 100}',
+            'title': body['title'],
+            'description': null,
+            'targetDate': body['targetDate'],
+            'stats': {'total': 0, 'completed': 0, 'pending': 0, 'missed': 0, 'progress': 0},
+          };
+          goals.insert(0, g);
+          return _ok(g);
+        }
+        final gm = RegExp(r'^/goals/([^/]+)$').firstMatch(path);
+        if (gm != null) {
+          final i = goals.indexWhere((x) => x['id'] == gm.group(1));
+          if (i < 0) return _err(404, 'Goal not found');
+          if (req.method == 'DELETE') {
+            goals.removeAt(i);
+            return _ok(null);
+          }
+          if (req.method == 'PATCH') {
+            if (failGoalPatch) return _err(500, 'Could not save the goal');
+            goals[i] = {...goals[i], 'title': body['title'] ?? goals[i]['title'], 'targetDate': body['targetDate']};
+            return _ok(goals[i]);
+          }
+        }
         if (path == '/tasks' && req.method == 'GET') return _ok(tasks);
         if (path == '/tasks' && req.method == 'POST') {
           final t = {
@@ -145,6 +180,26 @@ class FakeServer {
         }
         return http.Response('{}', 404);
       });
+
+  /// Seeds a goal with server-computed stats (total = completed + pending + missed).
+  Map<String, dynamic> addGoal(String title, {DateTime? target, int completed = 0, int pending = 0, int missed = 0}) {
+    final total = completed + pending + missed;
+    final g = {
+      'id': 'goal${goals.length}',
+      'title': title,
+      'description': null,
+      'targetDate': target?.toUtc().toIso8601String(),
+      'stats': {
+        'total': total,
+        'completed': completed,
+        'pending': pending,
+        'missed': missed,
+        'progress': total == 0 ? 0 : (completed / total * 100).round(),
+      },
+    };
+    goals.add(g);
+    return g;
+  }
 
   Map<String, dynamic> addTask(String title, {DateTime? due}) {
     final t = {

@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'utils/dates.dart';
 
-/// The app palette. Four brand colours + blue-grey neutrals derived from NAVY, plus a few
-/// semantic colours (rose = overdue/delete, amber = late/snooze/warning, green = done) that are
-/// intentionally NOT part of the brand palette.
+/// The app palette. Four brand colours + blue-grey neutrals derived from NAVY, plus two
+/// semantic colours (rose = overdue/delete/error, amber = late/snooze/warning) that are
+/// intentionally NOT part of the brand palette. There is no green: "done / success / progress" use the palette.
 class AppColors {
   // brand
   static const navy = Color(0xFF1B365D);
@@ -31,7 +31,6 @@ class AppColors {
   // semantic (kept outside the brand palette)
   static const rose = Color(0xFFE11D48);
   static const amber = Color(0xFFF59E0B);
-  static const green = Color(0xFF16A34A);
 
   /// Blue-grey for "later" days.
   static const slate = lightTextSecondary;
@@ -43,6 +42,16 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  /// "Done / success / progress": BLUE on light, SKY on dark.
+  static Color done(Brightness b) => b == Brightness.dark ? sky : blue;
+
+  /// Soft pill colours for positive states ("On time", "Done", "Synced", "Allowed", "Achieved"):
+  /// an AQUA tint with blue text on light, a navy fill with aqua text on dark.
+  static (Color bg, Color fg) softPill(Brightness b) => b == Brightness.dark ? (navy, aqua) : (aquaSoft, blue);
+
+  /// Progress rings / bars: BLUE → SKY.
+  static const progressGradient = LinearGradient(colors: [blue, sky]);
 
   /// Accent for "Today": BLUE on light, SKY on dark (so it stays readable).
   static Color today(Brightness b) => b == Brightness.dark ? sky : blue;

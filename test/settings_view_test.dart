@@ -25,6 +25,8 @@ Future<void> openSettings(WidgetTester tester) async {
 
 Future<void> scrollTo(WidgetTester tester, Finder f) async {
   await tester.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).last);
+  // "visible" can mean "peeking under the app bar": centre it so it can really be tapped
+  await Scrollable.ensureVisible(tester.element(f), alignment: 0.5); // zero duration: jumps, no frames to wait for
   await settle(tester, 300);
 }
 

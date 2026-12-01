@@ -69,7 +69,7 @@ class _CompletedViewState extends State<CompletedView> {
                     ),
                   ),
                 for (final g in groups) ...[
-                  SectionHeader(title: g.label, color: AppColors.green, icon: Icons.event_available_rounded, count: g.count),
+                  SectionHeader(title: g.label, color: AppColors.done(Theme.of(context).brightness), icon: Icons.event_available_rounded, count: g.count),
                   for (final t in g.tasks)
                     TaskCard(key: ValueKey('c-${t.id}'), task: t, busy: appState.busyIds.contains(t.id), index: n++, completedStyle: true),
                 ],
@@ -321,7 +321,7 @@ class _AchievementEmpty extends StatelessWidget {
                       child: const Icon(Icons.emoji_events_rounded, size: 58, color: Colors.white),
                     ),
                   ),
-                  badge(Icons.check_rounded, AppColors.green, 20, const Alignment(-0.95, -0.55)),
+                  badge(Icons.check_rounded, AppColors.sky, 20, const Alignment(-0.95, -0.55)),
                   badge(Icons.star_rounded, AppColors.amber, 22, const Alignment(0.95, -0.7)),
                   badge(Icons.local_fire_department_rounded, AppColors.rose, 20, const Alignment(0.85, 0.75)),
                   badge(Icons.bolt_rounded, AppColors.blue, 18, const Alignment(-0.8, 0.8)),

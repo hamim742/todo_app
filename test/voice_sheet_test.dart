@@ -212,20 +212,27 @@ void main() {
   testWidgets('no speech: friendly message, Use this stays disabled, Try again restarts', (tester) async {
     final fake = FakeSpeech();
     await Harness(tester, fake).open();
-    fake.issue(SpeechIssue.noSpeech);
+    fake.issue(SpeechIssue.noSpeech, 'error_no_match'); // first failure: a silent retry, no error flashed
+    await pumpFor(tester, 400);
+    expect(fake.starts, 2);
+    expect(find.text('Listening… go ahead'), findsOneWidget);
+    fake.issue(SpeechIssue.noSpeech, 'error_no_match'); // the retry failed too → now tell the user
     await pumpFor(tester, 300);
     expect(find.text("Didn't catch that. Tap the mic and try again."), findsOneWidget);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Use this')).onPressed, isNull);
 
     await tester.tap(find.text('Try again'));
     await pumpFor(tester, 400);
-    expect(fake.starts, 2);
+    expect(fake.starts, 3);
     expect(find.text('Listening… go ahead'), findsOneWidget);
   });
 
-  testWidgets('recogniser finishing with no text (silence) is "no speech"', (tester) async {
+  testWidgets('recogniser finishing with no text (silence) is "no speech" — after one silent retry', (tester) async {
     final fake = FakeSpeech();
     await Harness(tester, fake).open();
+    fake.done();
+    await pumpFor(tester, 400);
+    expect(fake.starts, 2, reason: 'ended early without words: retried once');
     fake.done();
     await pumpFor(tester, 300);
     expect(find.text("Didn't catch that. Tap the mic and try again."), findsOneWidget);

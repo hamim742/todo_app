@@ -297,7 +297,7 @@ class TaskCard extends StatelessWidget {
   }
 }
 
-/// "On time" (green) or "Late by 2 h" (amber) pill on the Completed page.
+/// "On time" (aqua tint) or "Late by 2 h" (amber) pill on the Completed page.
 class _DoneChip extends StatelessWidget {
   const _DoneChip({super.key, required this.late});
   final Duration? late;
@@ -306,10 +306,11 @@ class _DoneChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final isLate = late != null;
-    final color = isLate ? (dark ? AppColors.amber : const Color(0xFFB45309)) : AppColors.green;
+    final (softBg, softFg) = AppColors.softPill(Theme.of(context).brightness);
+    final color = isLate ? (dark ? AppColors.amber : const Color(0xFFB45309)) : softFg;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: isLate ? color.withValues(alpha: 0.14) : softBg, borderRadius: BorderRadius.circular(20)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -372,11 +373,11 @@ class _CheckButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final Widget icon = done
-        ? const Icon(
+        ? Icon(
             Icons.check_circle_rounded,
-            key: ValueKey('done'),
+            key: const ValueKey('done'),
             size: 30,
-            color: AppColors.green,
+            color: AppColors.done(Theme.of(context).brightness), // solid BLUE (SKY in dark) with the check cut out
           )
         : locked
         ? Icon(
@@ -420,7 +421,7 @@ class _CheckButton extends StatelessWidget {
                   height: 36,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.2,
-                    color: done ? AppColors.green : scheme.primary,
+                    color: done ? AppColors.done(Theme.of(context).brightness) : scheme.primary,
                   ),
                 ),
             ],

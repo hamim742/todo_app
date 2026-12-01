@@ -9,7 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../services/api_client.dart';
 import '../services/firebase_google.dart';
+import '../models/planning.dart';
 import '../services/notification_service.dart';
+import '../services/planning.dart';
 import '../services/speech_service.dart' show defaultVoiceLanguage;
 import '../services/snooze.dart';
 import '../utils/dates.dart';
@@ -56,6 +58,79 @@ class AppState extends ChangeNotifier {
   /// Minutes used by the first "Snooze" button on alarm notifications and highlighted in the in-app sheet.
   int snoozeMinutes = defaultSnoozeMinutes;
 
+  // ------------------------------------------------------------------ daily planning reminder
+  PlanningSettings? _planning;
+
+  /// The "plan tomorrow" reminder (default: off, 9:00 PM, 30 minutes).
+  PlanningSettings get planning => _planning ?? PlanningSettings.defaults;
+
+  /// A local change the server hasn't confirmed yet (offline); pushed again after the next successful refresh.
+  bool _planningDirty = false;
+  Timer? _planningTimer;
+
+  /// Set when the user tapped a "plan tomorrow" notification (or the in-app card); HomeScreen consumes it and runs
+  /// the voice → new-task flow with tomorrow's date.
+  final ValueNotifier<bool> planPending = ValueNotifier(false);
+  void requestPlanTomorrow() => planPending.value = true;
+
+  /// Saves the planning reminder: applied and cached on this phone at once, then synced to the account so the web and
+  /// other devices follow. Returns an error message when the server could not be reached (the local change stands).
+  Future<String?> setPlanning(PlanningSettings next) async {
+    final turnedOn = next.enabled && !planning.enabled;
+    _planning = next;
+    notifyListeners();
+    await (_p ??= await SharedPreferences.getInstance()).setString(kPlanningKey, jsonEncode(next.toJson()));
+    _scheduleSync(); // (re)schedule the nudges
+    if (turnedOn) unawaited(NotificationService.instance.requestPermissions());
+    return _pushPlanning();
+  }
+
+  Future<String?> _pushPlanning() async {
+    if (api.token == null) return null;
+    try {
+      await api.patch('/user/me', body: {'planning': planning.toJson()});
+      _planningDirty = false;
+      return null;
+    } on ApiException catch (e) {
+      _planningDirty = true;
+      return e.message;
+    }
+  }
+
+  /// Adopts the planning the server sent in a user object. The server wins when it has a value; when it has none we
+  /// keep what is on this phone (and push it if it hasn't reached the server yet).
+  void _applyServerPlanning(Object? user, {bool clearFirst = false}) {
+    if (clearFirst) {
+      _planning = null;
+      _planningDirty = false;
+      unawaited(_p?.remove(kPlanningKey) ?? Future<void>.value());
+    }
+    if (user is! Map || !user.containsKey('planning')) return;
+    final raw = user['planning'];
+    if (raw is Map && !_planningDirty) {
+      final fromServer = PlanningSettings.fromJson(raw);
+      if (fromServer != _planning) {
+        _planning = fromServer;
+        unawaited(_p?.setString(kPlanningKey, jsonEncode(fromServer.toJson())) ?? Future<bool>.value(false));
+        notifyListeners();
+        _scheduleSync();
+      }
+    } else if (raw == null && _planning != null) {
+      unawaited(_pushPlanning());
+    }
+  }
+
+  /// One quiet look at the account's planning setting (so a reminder set on the web also rings on this phone).
+  Future<void> refreshPlanning() async {
+    if (api.token == null) return;
+    try {
+      _applyServerPlanning(await api.get('/user/me'));
+      if (_planningDirty) await _pushPlanning();
+    } on ApiException {
+      // offline: keep the cached value
+    }
+  }
+
   /// Settings tab index request (e.g. after the session expired); HomeScreen listens.
   final ValueNotifier<int> tabRequest = ValueNotifier(-1);
   VoidCallback? onSessionExpired;
@@ -94,6 +169,14 @@ class AppState extends ChangeNotifier {
     _voiceLanguage = (vl == 'bn' || vl == 'en') ? vl : null;
     final sn = _p!.getInt(kSnoozeMinutesKey);
     snoozeMinutes = snoozeLengthOptions.contains(sn) ? sn! : defaultSnoozeMinutes;
+    final pl = _p!.getString(kPlanningKey);
+    if (pl != null) {
+      try {
+        _planning = PlanningSettings.fromJson(jsonDecode(pl));
+      } catch (_) {
+        _planning = null;
+      }
+    }
   }
 
   static ThemeMode parseThemeMode(String? s) =>
@@ -162,6 +245,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     // installs from before accounts / before the server sent `provider`: learn who we are and how we sign in
     if (api.token != null && (user == null || !user!.providerKnown)) unawaited(_loadMe());
+    // a planning reminder set elsewhere (web / another phone) reaches this phone shortly after start
+    _planningTimer?.cancel();
+    _planningTimer = Timer(const Duration(seconds: 2), () => unawaited(refreshPlanning()));
     await refresh();
     _askNotificationPermissionOnce();
   }
@@ -170,9 +256,11 @@ class AppState extends ChangeNotifier {
   Future<void> _loadMe() async {
     final tokenAtStart = api.token;
     try {
-      final me = SessionUser.fromJson(await api.get('/user/me') as Map<String, dynamic>);
+      final raw = await api.get('/user/me') as Map<String, dynamic>;
+      final me = SessionUser.fromJson(raw);
       if (api.token != tokenAtStart) return; // signed out / switched account while waiting
       user = me;
+      _applyServerPlanning(raw);
       await _p?.setString('user', jsonEncode(me.toJson()));
       notifyListeners();
     } on ApiException {
@@ -203,6 +291,11 @@ class AppState extends ChangeNotifier {
     defaultRemind = 0;
     _voiceLanguage = null;
     snoozeMinutes = defaultSnoozeMinutes;
+    _planning = null;
+    _planningDirty = false;
+    _planningTimer?.cancel();
+    _planningTimer = null;
+    planPending.value = false;
     api.token = null;
   }
 
@@ -210,6 +303,8 @@ class AppState extends ChangeNotifier {
   void stopTicker() {
     _ticker?.cancel();
     _ticker = null;
+    _planningTimer?.cancel();
+    _planningTimer = null;
   }
 
   Future<bool>? _guestInFlight;
@@ -240,6 +335,7 @@ class AppState extends ChangeNotifier {
     if (u is Map<String, dynamic>) {
       user = SessionUser.fromJson(u);
       await p.setString('user', jsonEncode(user!.toJson()));
+      _applyServerPlanning(u);
     }
     return true;
   }
@@ -288,6 +384,9 @@ class AppState extends ChangeNotifier {
     user = null;
     await _p?.remove('token');
     await _p?.remove('user');
+    await _p?.remove(kPlanningKey);
+    _planning = null; // the reminder belongs to the account, not to the phone
+    _planningDirty = false;
     signInMethod = null;
     await _p?.remove(kSignInMethodKey);
     await googleAuth.signOut();
@@ -309,6 +408,7 @@ class AppState extends ChangeNotifier {
     user = SessionUser.fromJson(data['user'] as Map<String, dynamic>);
     await _p!.setString('token', api.token!);
     await _p!.setString('user', jsonEncode(user!.toJson()));
+    _applyServerPlanning(data['user'], clearFirst: resetData); // a different account brings its own reminder
     signInMethod = method;
     await _p!.setString(kSignInMethodKey, method);
     notifyListeners();
@@ -463,6 +563,7 @@ class AppState extends ChangeNotifier {
       firstLoadDone = true;
       error = null;
       _scheduleSync();
+      if (_planningDirty) unawaited(_pushPlanning());
     } on ApiException catch (e) {
       if (!silent) error = e.message;
     }
@@ -531,7 +632,16 @@ class AppState extends ChangeNotifier {
           final now = DateTime.now();
           forAlarms = [for (final t in forAlarms) applyLocalSnooze(t, local, now)];
         }
-        await NotificationService.instance.syncReminders(forAlarms, snoozeMinutes: snoozeMinutes);
+        await NotificationService.instance.syncReminders(
+          forAlarms,
+          snoozeMinutes: snoozeMinutes,
+          planning: planPlanningNotifications(
+            now: DateTime.now(),
+            settings: planning,
+            tasks: tasks,
+            bangla: defaultVoiceLanguage() == 'bn',
+          ),
+        );
       } catch (_) {}
     }
     _syncRunning = false;
@@ -710,6 +820,27 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return null;
     } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  /// Edits a goal's name / target date. Shown instantly, rolled back if the server refuses.
+  Future<String?> updateGoal(Goal g, {required String title, DateTime? target}) async {
+    final i = goals.indexWhere((x) => x.id == g.id);
+    if (i < 0) return null;
+    final before = goals[i];
+    goals[i] = before.copyWith(title: title, targetDate: target, clearTarget: target == null);
+    notifyListeners();
+    try {
+      final data = await api.patch('/goals/${g.id}', body: {'title': title, 'targetDate': target?.toUtc().toIso8601String()});
+      final j = goals.indexWhere((x) => x.id == g.id);
+      if (j >= 0 && data is Map<String, dynamic>) goals[j] = Goal.fromJson(data);
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      final j = goals.indexWhere((x) => x.id == g.id);
+      if (j >= 0) goals[j] = before;
+      notifyListeners();
       return e.message;
     }
   }

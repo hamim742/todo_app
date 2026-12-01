@@ -10,11 +10,14 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../config.dart';
 import '../models/models.dart';
+import 'planning.dart';
 import 'snooze.dart';
 
 const _channelId = 'task_alarm';
+const _planningChannelId = 'planning';
 
-int notificationIdFor(String taskId) => taskId.hashCode & 0x7fffffff;
+/// Task alarm ids stay below [kPlanningIdBase], so they can never collide with the planning notifications.
+int notificationIdFor(String taskId) => (taskId.hashCode & 0x7fffffff) % kPlanningIdBase;
 
 InitializationSettings _initSettings() => InitializationSettings(
       android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -42,6 +45,21 @@ NotificationDetails alarmDetails(int snoozeMinutes, {bool withActions = true}) =
         interruptionLevel: InterruptionLevel.timeSensitive,
         categoryIdentifier: withActions && snoozeLengthOptions.contains(snoozeMinutes) ? 'task_alarm_$snoozeMinutes' : null,
       ),
+    );
+
+/// "Plan tomorrow" nudges: a normal reminder-style notification — NOT the insistent alarm channel.
+NotificationDetails planningDetails() => const NotificationDetails(
+      android: AndroidNotificationDetails(
+        _planningChannelId,
+        'Daily planning',
+        channelDescription: 'A nudge to add tomorrow’s tasks',
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+        category: AndroidNotificationCategory.reminder,
+        playSound: true,
+        enableVibration: false,
+      ),
+      iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
     );
 
 AndroidNotificationDetails _androidAlarmDetails(int snoozeMinutes, bool withActions) => AndroidNotificationDetails(
@@ -157,6 +175,18 @@ class NotificationService {
   /// Called (main isolate) after a snooze action was handled, so the UI can pick the change up.
   void Function(String taskId)? onSnoozed;
 
+  /// Called when the user taps a "plan tomorrow" notification while the app is alive.
+  void Function()? onPlanTapped;
+
+  bool _launchedForPlan = false;
+
+  /// True once if the app was cold-started by tapping a planning notification (then it resets).
+  bool takeLaunchedForPlan() {
+    final v = _launchedForPlan;
+    _launchedForPlan = false;
+    return v;
+  }
+
   // iOS keeps only the 64 soonest pending notifications.
   static const _maxScheduled = 60;
 
@@ -175,9 +205,18 @@ class NotificationService {
       onDidReceiveBackgroundNotificationResponse: notificationActionBackground,
     );
     _ready = true;
+    try {
+      final d = await _plugin.getNotificationAppLaunchDetails();
+      final r = d?.notificationResponse;
+      _launchedForPlan = d?.didNotificationLaunchApp == true && isPlanTap(payload: r?.payload, actionId: r?.actionId);
+    } catch (_) {}
   }
 
   Future<void> _onResponse(NotificationResponse r) async {
+    if (isPlanTap(payload: r.payload, actionId: r.actionId)) {
+      onPlanTapped?.call();
+      return;
+    }
     final id = await handleSnoozeResponse(r, plugin: _plugin);
     if (id != null) onSnoozed?.call(id);
   }
@@ -218,16 +257,35 @@ class NotificationService {
     }
   }
 
-  /// Replace every scheduled alarm with the current set of pending tasks.
+  /// Replace every scheduled notification: one alarm per pending task, plus the "plan tomorrow" nudges in [planning]
+  /// (they are re-scheduled in the same pass, because `cancelAll` clears everything).
   /// [Task.ringAt] already reflects any snooze (server value merged with the local one).
-  Future<void> syncReminders(Iterable<Task> tasks, {int snoozeMinutes = defaultSnoozeMinutes}) async {
+  Future<void> syncReminders(
+    Iterable<Task> tasks, {
+    int snoozeMinutes = defaultSnoozeMinutes,
+    List<PlannedNotification> planning = const [],
+  }) async {
     if (!_ready) return;
     await _plugin.cancelAll();
     final now = DateTime.now();
     final upcoming = tasks.where((t) => !t.completed && t.ringAt.isAfter(now)).toList()
       ..sort((a, b) => a.ringAt.compareTo(b.ringAt));
 
-    for (final t in upcoming.take(_maxScheduled)) {
+    for (final n in planning) {
+      await _scheduleAt(
+        _plugin,
+        id: n.id,
+        title: n.title,
+        body: n.body,
+        at: tz.TZDateTime.from(n.at, tz.local),
+        details: planningDetails(),
+        payload: kPlanPayload,
+      );
+    }
+
+    // iOS keeps only the 64 soonest pending notifications: leave room for the planning ones
+    final room = (_maxScheduled + 4 - planning.length).clamp(20, _maxScheduled);
+    for (final t in upcoming.take(room)) {
       final body = t.isSnoozed(now) ? 'Snoozed reminder' : (t.remindBefore == 0 ? 'It\'s time!' : 'Starts in ${t.remindBefore} min');
       await _scheduleAt(
         _plugin,

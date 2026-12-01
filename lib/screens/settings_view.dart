@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../config.dart';
 import '../main.dart';
 import '../models/models.dart';
+import '../models/planning.dart';
 import '../services/app_links.dart';
 import '../services/links.dart';
 import '../services/notification_service.dart';
 import '../services/snooze.dart';
 import '../theme.dart';
+import '../utils/dates.dart' show timeLabel;
 import '../utils/sign_in_method.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/common.dart';
@@ -131,6 +133,89 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
       HapticFeedback.selectionClick();
       appState.setSnoozeMinutes(v);
     }
+  }
+
+  // ---------------------------------------------------------------- daily planning reminder
+  Future<void> _setPlanning(PlanningSettings next) async {
+    HapticFeedback.selectionClick();
+    final err = await appState.setPlanning(next);
+    if (!mounted || err == null) return;
+    showToast('Saved on this phone — it will sync to your account when you’re back online', error: true);
+  }
+
+  Future<void> _pickPlanningTime() async {
+    final p = appState.planning;
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: p.hour, minute: p.minute),
+      helpText: 'When should I remind you?',
+    );
+    if (t == null || !mounted) return;
+    await _setPlanning(p.copyWith(hour: t.hour, minute: t.minute));
+  }
+
+  Future<void> _pickPlanningWindow() async {
+    final p = appState.planning;
+    final v = await showOptionSheet<int>(
+      context,
+      title: 'Planning window',
+      options: {for (final m in planningWindowOptions) m: '$m minutes'},
+      selected: planningWindowOptions.contains(p.windowMinutes) ? p.windowMinutes : PlanningSettings.defaults.windowMinutes,
+      footer: 'How long the planning time stays open. If tomorrow is still empty at the end you get a “last call”.',
+    );
+    if (v != null && mounted) await _setPlanning(p.copyWith(windowMinutes: v));
+  }
+
+  Widget _planningGroup(int index) {
+    final b = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
+    final p = appState.planning;
+    return SettingsGroup(
+      caption: 'Planning',
+      index: index,
+      children: [
+        SettingsRow(
+          key: const ValueKey('planning-toggle'),
+          icon: Icons.edit_calendar_rounded,
+          title: 'Daily planning reminder',
+          subtitle: p.enabled ? '${p.summary} · reminds you to add tomorrow’s tasks' : 'A nudge each evening to add tomorrow’s tasks',
+          color: AppColors.tomorrow(b),
+          showChevron: false,
+          trailing: Switch(value: p.enabled, onChanged: (v) => _setPlanning(p.copyWith(enabled: v))),
+          onTap: () => _setPlanning(p.copyWith(enabled: !p.enabled)),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: !p.enabled
+              ? const SizedBox(width: double.infinity)
+              : Column(
+                  key: const ValueKey('planning-details'),
+                  children: [
+                    Divider(height: 1, thickness: 1, indent: 62, color: scheme.outlineVariant.withValues(alpha: 0.5)),
+                    SettingsRow(
+                      key: const ValueKey('planning-time'),
+                      icon: Icons.schedule_rounded,
+                      title: 'Start time',
+                      color: AppColors.tomorrow(b),
+                      value: timeLabel(DateTime(2000, 1, 1, p.hour, p.minute)),
+                      onTap: _pickPlanningTime,
+                    ),
+                    Divider(height: 1, thickness: 1, indent: 62, color: scheme.outlineVariant.withValues(alpha: 0.5)),
+                    SettingsRow(
+                      key: const ValueKey('planning-window'),
+                      icon: Icons.timelapse_rounded,
+                      title: 'Window',
+                      color: AppColors.tomorrow(b),
+                      value: '${p.windowMinutes} min',
+                      onTap: _pickPlanningWindow,
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
   }
 
   Future<void> _pickVoiceLanguage() async {
@@ -286,7 +371,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
             Wrap(spacing: 6, runSpacing: 6, children: [
               const _HeroPill(
                 key: ValueKey('pill-synced'),
-                leading: StatusDot(color: Color(0xFF4ADE80)),
+                leading: StatusDot(color: AppColors.aqua),
                 label: 'Synced',
               ),
               ..._methodPill(u),
@@ -392,7 +477,7 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
     final n = _perm.notifications, e = _perm.exactAlarms;
     final bad = n == false || e == false;
     final unknown = n == null && e == null;
-    final color = unknown ? scheme.outline : (bad ? scheme.error : AppColors.green);
+    final color = unknown ? scheme.outline : (bad ? scheme.error : AppColors.done(Theme.of(context).brightness));
     final text = unknown ? 'Managed by the system' : (bad ? 'Needs permission' : 'All set — alarms will ring');
     return SettingsRow(
       icon: Icons.notifications_active_outlined,
@@ -533,9 +618,10 @@ class _SettingsViewState extends State<SettingsView> with WidgetsBindingObserver
             _hero(),
             if (!guest) _accountGroup(),
             _preferencesGroup(guest ? i++ : 2),
-            _privacyGroup(guest ? i++ : 3),
-            _helpGroup(guest ? i++ : 4),
-            _aboutGroup(guest ? i++ : 5),
+            _planningGroup(guest ? i++ : 3),
+            _privacyGroup(guest ? i++ : 4),
+            _helpGroup(guest ? i++ : 5),
+            _aboutGroup(guest ? i++ : 6),
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Center(child: Text(AppInfo.label, style: TextStyle(fontSize: 12, color: scheme.outline))),
@@ -602,7 +688,7 @@ class _NotificationsSheetState extends State<NotificationsSheet> with WidgetsBin
   Widget _row(String label, bool? granted) {
     final scheme = Theme.of(context).colorScheme;
     final text = granted == null ? 'Managed by the system' : (granted ? 'Allowed' : 'Not allowed');
-    final color = granted == null ? scheme.outline : (granted ? AppColors.green : scheme.error);
+    final color = granted == null ? scheme.outline : (granted ? AppColors.done(Theme.of(context).brightness) : scheme.error);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(children: [

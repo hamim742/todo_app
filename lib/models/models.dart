@@ -94,6 +94,18 @@ class Goal {
   final DateTime? targetDate;
   final int total, completed, missed, pending, progress;
 
+  /// [clearTarget] removes the target date (a plain `targetDate: null` means "keep it").
+  Goal copyWith({String? title, DateTime? targetDate, bool clearTarget = false}) => Goal(
+        id: id,
+        title: title ?? this.title,
+        targetDate: clearTarget ? null : (targetDate ?? this.targetDate),
+        total: total,
+        completed: completed,
+        missed: missed,
+        pending: pending,
+        progress: progress,
+      );
+
   factory Goal.fromJson(Map<String, dynamic> j) {
     final s = j['stats'] as Map<String, dynamic>;
     return Goal(

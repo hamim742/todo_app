@@ -46,7 +46,12 @@ void main() {
       expect(speechIssueFromError('error_network_timeout'), SpeechIssue.network);
       expect(speechIssueFromError('error_server'), SpeechIssue.network);
       expect(speechIssueFromError('error_busy'), SpeechIssue.busy);
-      expect(speechIssueFromError('error_audio_error'), SpeechIssue.other);
+      expect(speechIssueFromError('error_recognizer_busy'), SpeechIssue.busy);
+      expect(speechIssueFromError('error_insufficient_permissions'), SpeechIssue.permission);
+      expect(speechIssueFromError('error_server_disconnected'), SpeechIssue.network);
+      expect(speechIssueFromError('error_audio'), SpeechIssue.audio);
+      expect(speechIssueFromError('error_audio_error'), SpeechIssue.audio);
+      expect(speechIssueFromError('error_client'), SpeechIssue.client);
       expect(speechIssueFromError('error_unknown (13)'), SpeechIssue.other);
     });
   });

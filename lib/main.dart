@@ -16,8 +16,13 @@ void showToast(String message, {bool error = false}) {
   m
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
-      content: Text(message, style: TextStyle(color: error ? Colors.white : null)),
-      backgroundColor: error ? AppColors.rose : null,
+      // success: navy card with a sky check; error: rose
+      content: Row(children: [
+        Icon(error ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 20, color: error ? Colors.white : AppColors.sky),
+        const SizedBox(width: 10),
+        Expanded(child: Text(message, style: const TextStyle(color: Colors.white))),
+      ]),
+      backgroundColor: error ? AppColors.rose : AppColors.navy,
       duration: const Duration(seconds: 3),
     ));
 }
@@ -39,6 +44,9 @@ Future<void> main() async {
   if (!kIsWeb) await NotificationService.instance.init();
   await appState.loadSettings();
   NotificationService.instance.onSnoozed = (id) => appState.onNotificationSnoozed(id);
+  // tapping a "plan tomorrow" notification (app open, or cold start) runs the voice → new-task flow
+  NotificationService.instance.onPlanTapped = appState.requestPlanTomorrow;
+  if (NotificationService.instance.takeLaunchedForPlan()) appState.requestPlanTomorrow();
   appState.onSessionExpired = () {
     showToast('Session expired — please sign in again', error: true);
     appState.tabRequest.value = 5;

@@ -8,17 +8,24 @@ import '../main.dart';
 import '../services/speech_service.dart';
 import '../theme.dart';
 import '../utils/voice_parser.dart';
+import '../utils/voice_policy.dart';
 
 /// Opens the "speak your task" sheet. Resolves to what was understood when the user taps **Use this**
 /// (null when cancelled).
-Future<ParsedVoice?> showVoiceSheet(BuildContext context) {
-  return showModalBottomSheet<ParsedVoice>(
+///
+/// When the microphone can't be used the sheet offers **Type it instead**; [onTypeInstead] then runs once the sheet
+/// has closed (e.g. to focus the title field so the user can dictate with the keyboard's own microphone).
+Future<ParsedVoice?> showVoiceSheet(BuildContext context, {VoidCallback? onTypeInstead}) async {
+  var typeInstead = false;
+  final result = await showModalBottomSheet<ParsedVoice>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    builder: (_) => const VoiceSheet(),
+    builder: (_) => VoiceSheet(onTypeInstead: () => typeInstead = true),
   );
+  if (typeInstead && result == null) onTypeInstead?.call();
+  return result;
 }
 
 /// One preview chip under the transcript ("Tomorrow · 5:00 PM", "Repeats daily", …).
@@ -65,6 +72,9 @@ enum VoiceState {
   processing,
   heard,
   noSpeech,
+
+  /// The engine ran but the microphone delivered no sound at all (muted / blocked / emulator mic off).
+  noSound,
   permissionDenied,
   languageUnavailable,
   unavailable,
@@ -72,10 +82,16 @@ enum VoiceState {
 }
 
 class VoiceSheet extends StatefulWidget {
-  const VoiceSheet({super.key, this.service});
+  const VoiceSheet({super.key, this.service, this.onTypeInstead, @visibleForTesting this.clock});
 
   /// Injected in tests; otherwise [speechServiceFactory] builds the real recogniser.
   final SpeechService? service;
+
+  /// Tapped "Type it instead": the sheet closes itself, this just records the choice.
+  final VoidCallback? onTypeInstead;
+
+  /// Time source for the session diagnostics (retry window, no-sound check). Tests drive it by hand.
+  final DateTime Function()? clock;
 
   @override
   State<VoiceSheet> createState() => _VoiceSheetState();
@@ -90,6 +106,18 @@ class _VoiceSheetState extends State<VoiceSheet>
   );
   final ValueNotifier<double> _level = ValueNotifier(0);
   Timer? _finalFallback;
+  Timer? _levelCheck;
+
+  // diagnostics for one listening session
+  final List<LevelSample> _samples = [];
+  DateTime _now() => (widget.clock ?? DateTime.now)();
+  late DateTime _startedAt = _now();
+  int _retries = 0;
+  bool _retrying = false;
+  bool _heardWords = false;
+
+  /// The raw engine error (e.g. `error_no_match`), shown under the friendly message.
+  String? _detail;
 
   late String _lang = appState.voiceLanguage;
   VoiceState _state = VoiceState.starting;
@@ -108,6 +136,7 @@ class _VoiceSheetState extends State<VoiceSheet>
   @override
   void dispose() {
     _finalFallback?.cancel();
+    _levelCheck?.cancel();
     _service.cancel();
     _breath.dispose();
     _level.dispose();
@@ -133,8 +162,10 @@ class _VoiceSheetState extends State<VoiceSheet>
     await _start();
   }
 
-  Future<void> _start() async {
+  /// [auto] = the silent retry: keep the "listening" look instead of flashing through states.
+  Future<void> _start({bool auto = false}) async {
     _finalFallback?.cancel();
+    _levelCheck?.cancel();
     await _service.cancel();
     if (!mounted) return;
     // No locale list (some devices report none): try the standard ids and let the recogniser decide.
@@ -148,21 +179,32 @@ class _VoiceSheetState extends State<VoiceSheet>
             : VoiceState.unavailable,
       );
     }
+    if (!auto) _retries = 0;
+    _retrying = false;
+    _samples.clear();
+    _heardWords = false;
+    _startedAt = _now();
     setState(() {
       _state = VoiceState.listening;
-      _transcript = '';
-      _parsed = null;
-      _message = null;
+      if (!auto) {
+        _transcript = '';
+        _parsed = null;
+        _message = null;
+        _detail = null;
+      }
     });
     _level.value = 0;
-    HapticFeedback.lightImpact();
+    if (!auto) HapticFeedback.lightImpact();
     if (!MediaQuery.disableAnimationsOf(context)) _breath.repeat(reverse: true);
+    _levelCheck = Timer.periodic(const Duration(milliseconds: 500), (_) => _checkSound());
     try {
       await _service.startListening(
         localeId: id,
         onResult: _onResult,
-        onSoundLevel: (v) {
-          if (mounted) _level.value = v;
+        onSoundLevel: (v, raw) {
+          if (!mounted) return;
+          _level.value = v;
+          _samples.add(LevelSample(_now().difference(_startedAt), raw));
         },
         onIssue: _onIssue,
         onDone: _onDone,
@@ -172,9 +214,44 @@ class _VoiceSheetState extends State<VoiceSheet>
     }
   }
 
+  /// Runs twice a second while listening with no words yet: if the level has not moved for several seconds the
+  /// microphone is not delivering sound, so say so instead of waiting for a pointless "didn't catch that".
+  void _checkSound() {
+    if (!mounted || _state != VoiceState.listening || _heardWords || _transcript.isNotEmpty) {
+      _levelCheck?.cancel();
+      return;
+    }
+    if (noSoundDetected(_samples, elapsed: _now().difference(_startedAt))) {
+      _levelCheck?.cancel();
+      _service.cancel();
+      setState(() => _state = VoiceState.noSound);
+      _stopped();
+    }
+  }
+
+  /// First-attempt hiccup on Android: start again quietly once before showing an error.
+  Future<void> _retrySilently() async {
+    _retrying = true;
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    if (!mounted || _state != VoiceState.listening) {
+      _retrying = false;
+      return;
+    }
+    await _start(auto: true);
+  }
+
   void _onResult(String text, bool isFinal) {
     if (!mounted) return;
     final t = text.trim();
+    if (t.isNotEmpty) {
+      _heardWords = true;
+      _levelCheck?.cancel();
+    }
+    if (isFinal && t.isEmpty && !_heardWords) {
+      // Android's recogniser ends a silent session with an EMPTY final result: same handling as "done, no words"
+      // (silent retry → "no sound reaching the microphone" → "didn't catch that")
+      return _endedWithoutWords();
+    }
     setState(() {
       _transcript = t;
       _parsed = t.isEmpty ? null : parseVoiceTask(t);
@@ -183,23 +260,73 @@ class _VoiceSheetState extends State<VoiceSheet>
     if (isFinal) _stopped();
   }
 
-  void _onDone() {
-    if (!mounted || _state != VoiceState.listening && _state != VoiceState.processing) {
+  /// The session ended and nothing was recognised.
+  void _endedWithoutWords() {
+    final elapsed = _now().difference(_startedAt);
+    final dead = noSoundDetected(_samples, elapsed: elapsed);
+    // a flat level means the mic delivers nothing: retrying would just fail again, so say it straight away
+    if (!dead && shouldAutoRetry(issue: RetryableIssue.noSpeech, heardWords: _heardWords, elapsed: elapsed, retriesUsed: _retries)) {
+      _retries++;
+      unawaited(_retrySilently());
       return;
     }
-    setState(
-      () =>
-          _state = _transcript.isEmpty ? VoiceState.noSpeech : VoiceState.heard,
-    );
+    setState(() {
+      _state = dead ? VoiceState.noSound : VoiceState.noSpeech;
+      _detail ??= _diagnostics(elapsed);
+    });
     _stopped();
   }
 
-  void _onIssue(SpeechIssue issue) {
-    if (!mounted) return;
+  /// A one-line summary that makes a screenshot enough to diagnose: how long it listened and how much the level moved.
+  String _diagnostics(Duration elapsed) {
+    var range = 0.0;
+    if (_samples.isNotEmpty) {
+      var lo = _samples.first.raw, hi = _samples.first.raw;
+      for (final s in _samples) {
+        if (s.raw < lo) lo = s.raw;
+        if (s.raw > hi) hi = s.raw;
+      }
+      range = hi - lo;
+    }
+    return 'listened ${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)} s · ${_samples.length} level readings · level range ${range.toStringAsFixed(2)}';
+  }
+
+  void _onDone() {
+    if (!mounted || _retrying) return;
+    if (_state != VoiceState.listening && _state != VoiceState.processing) return;
+    if (_transcript.isEmpty && _state == VoiceState.listening) {
+      // the session ended without words and without an error: treat it like "no match"
+      return _endedWithoutWords();
+    }
+    setState(() => _state = _transcript.isEmpty ? VoiceState.noSpeech : VoiceState.heard);
+    _stopped();
+  }
+
+  void _onIssue(SpeechIssue issue, String raw) {
+    if (!mounted || _retrying) return;
+    _detail = raw.isEmpty ? _detail : raw;
+    final elapsed = _now().difference(_startedAt);
+    final heard = _heardWords || _transcript.isNotEmpty;
+    if (_state == VoiceState.listening &&
+        shouldAutoRetry(issue: retryableFrom(issue), heardWords: heard, elapsed: elapsed, retriesUsed: _retries)) {
+      _retries++;
+      unawaited(_retrySilently());
+      return;
+    }
     setState(() {
       switch (issue) {
         case SpeechIssue.noSpeech:
-          _state = _transcript.isEmpty ? VoiceState.noSpeech : VoiceState.heard;
+        case SpeechIssue.client:
+          if (heard) {
+            _state = VoiceState.heard;
+          } else if (noSoundDetected(_samples, elapsed: elapsed)) {
+            _state = VoiceState.noSound;
+          } else if (issue == SpeechIssue.client) {
+            _state = VoiceState.error;
+            _message = "The speech service didn't respond. Tap the mic to try again.";
+          } else {
+            _state = VoiceState.noSpeech;
+          }
         case SpeechIssue.permission:
           _state = VoiceState.permissionDenied;
         case SpeechIssue.languageUnavailable:
@@ -210,6 +337,9 @@ class _VoiceSheetState extends State<VoiceSheet>
         case SpeechIssue.busy:
           _state = VoiceState.error;
           _message = 'The microphone is busy. Close other apps using it and try again.';
+        case SpeechIssue.audio:
+          _state = VoiceState.error;
+          _message = "The microphone couldn't be opened. Close other apps using it and try again.";
         case SpeechIssue.other:
           _state = VoiceState.error;
           _message = null;
@@ -220,6 +350,7 @@ class _VoiceSheetState extends State<VoiceSheet>
 
   void _stopped() {
     _finalFallback?.cancel();
+    _levelCheck?.cancel();
     _breath
       ..stop()
       ..value = 0;
@@ -265,6 +396,61 @@ class _VoiceSheetState extends State<VoiceSheet>
     if (mounted && !ok) setState(() => _settingsFailed = true);
   }
 
+  /// States where speech can't be relied on right now — all of them offer the keyboard as a way out.
+  bool get _offersTyping => switch (_state) {
+        VoiceState.noSpeech ||
+        VoiceState.noSound ||
+        VoiceState.permissionDenied ||
+        VoiceState.languageUnavailable ||
+        VoiceState.unavailable ||
+        VoiceState.error =>
+          true,
+        _ => false,
+      };
+
+  bool get _showsDetail => _offersTyping && (_detail?.isNotEmpty ?? false);
+
+  Widget _detailLine(ColorScheme scheme) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: SelectableText(
+          'Details: $_detail',
+          key: const ValueKey('voice-detail'),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant.withValues(alpha: 0.8)),
+        ),
+      );
+
+  Widget _typeInstead(ColorScheme scheme) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Column(
+          children: [
+            TextButton.icon(
+              key: const ValueKey('voice-type-instead'),
+              onPressed: () {
+                widget.onTypeInstead?.call();
+                Navigator.pop(context);
+              },
+              icon: const Icon(Icons.keyboard_alt_outlined),
+              label: const Text('Type it instead'),
+            ),
+            Text(
+              'Tip: tap the microphone on your keyboard',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      );
+
+  Widget _noSoundHelp(ColorScheme scheme) => _HelpCard(
+        scheme: scheme,
+        message:
+            'The microphone is on, but nothing is coming through.\n\n'
+            '• On an emulator: open Extended controls (…) → Microphone → turn ON “Virtual microphone uses host audio input”, '
+            'and allow the emulator to use the microphone in macOS System Settings → Privacy & Security → Microphone.\n'
+            '• On a phone: check the microphone isn’t muted or blocked, and that no other app is using it.',
+      );
+
   bool get _canUse =>
       _state != VoiceState.starting && (_parsed?.title.isNotEmpty ?? false);
 
@@ -276,6 +462,7 @@ class _VoiceSheetState extends State<VoiceSheet>
     VoiceState.processing => 'Processing…',
     VoiceState.heard => 'Got it — check the details below',
     VoiceState.noSpeech => "Didn't catch that. Tap the mic and try again.",
+    VoiceState.noSound => 'No sound is reaching the microphone.',
     VoiceState.permissionDenied => 'Microphone permission needed',
     VoiceState.languageUnavailable =>
       'Bangla voice isn’t available on this phone',
@@ -356,6 +543,7 @@ class _VoiceSheetState extends State<VoiceSheet>
                           color: switch (_state) {
                             VoiceState.listening => scheme.primary,
                             VoiceState.noSpeech ||
+                            VoiceState.noSound ||
                             VoiceState.error ||
                             VoiceState.permissionDenied ||
                             VoiceState.languageUnavailable ||
@@ -374,6 +562,8 @@ class _VoiceSheetState extends State<VoiceSheet>
                         scheme: scheme,
                         message: 'This phone can’t recognise speech right now. Use the microphone on your keyboard to dictate instead, or type the task.',
                       ),
+                    if (_state == VoiceState.noSound) _noSoundHelp(scheme),
+                    if (_showsDetail) _detailLine(scheme),
                     const SizedBox(height: 14),
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
@@ -495,6 +685,8 @@ class _VoiceSheetState extends State<VoiceSheet>
                 ),
               ],
             ),
+            // pinned (not scrolled away on a short phone): the way out when speech can't be relied on
+            if (_offersTyping) _typeInstead(scheme),
             const SizedBox(height: 4),
             TextButton(
               onPressed: () => Navigator.pop(context),
