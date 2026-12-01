@@ -20,7 +20,9 @@ import '../widgets/app_dialog.dart';
 import '../widgets/common.dart';
 import '../widgets/legal_links.dart';
 import '../widgets/settings_widgets.dart';
+import 'alarm_reliability_screen.dart';
 import 'auth_sheet.dart';
+import 'onboarding.dart';
 import 'task_form.dart' show remindOptions;
 import '../l10n/lang.dart';
 
@@ -183,6 +185,13 @@ class _SettingsViewState extends State<SettingsView>
       useSafeArea: true,
       isScrollControlled: true,
       builder: (_) => const NotificationsSheet(),
+    );
+    if (mounted) _loadPerm();
+  }
+
+  Future<void> _openAlarmReliability() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const AlarmReliabilityScreen()),
     );
     if (mounted) _loadPerm();
   }
@@ -956,6 +965,17 @@ class _SettingsViewState extends State<SettingsView>
         ),
         _notificationsRow(),
         SettingsRow(
+          key: const ValueKey('alarm-reliability-row'),
+          icon: Icons.verified_user_outlined,
+          title: tr('Alarm reliability', 'অ্যালার্ম ঠিকভাবে বাজানো'),
+          subtitle: tr(
+            'Steps for your phone and “Test my alarm”',
+            'আপনার ফোনের ধাপ আর “আমার অ্যালার্ম পরীক্ষা করুন”',
+          ),
+          color: AppColors.today(b),
+          onTap: _openAlarmReliability,
+        ),
+        SettingsRow(
           icon: Icons.alarm_rounded,
           title: tr('Default reminder', 'ডিফল্ট রিমাইন্ডার'),
           color: AppColors.today(b),
@@ -1037,6 +1057,17 @@ class _SettingsViewState extends State<SettingsView>
       caption: tr('Help & feedback', 'সাহায্য ও মতামত'),
       index: index,
       children: [
+        SettingsRow(
+          key: const ValueKey('tour-row'),
+          icon: Icons.waving_hand_outlined,
+          title: tr('Show the welcome tour again', 'স্বাগত ট্যুর আবার দেখুন'),
+          subtitle: tr(
+            'Language, name, alerts and your first task, step by step',
+            'ভাষা, নাম, অ্যালার্ট আর প্রথম কাজ, ধাপে ধাপে',
+          ),
+          color: AppColors.tomorrow(b),
+          onTap: () => showOnboarding(context),
+        ),
         SettingsRow(
           icon: Icons.mail_outline_rounded,
           title: tr('Contact support', 'সাপোর্টে যোগাযোগ'),

@@ -300,8 +300,17 @@ class NotificationService {
 
   bool get isReady => _ready;
 
+  /// Tests replace what the OS reports / what asking for permission does.
+  @visibleForTesting
+  Future<({bool? notifications, bool? exactAlarms})> Function()?
+  permissionStatusOverride;
+  @visibleForTesting
+  Future<void> Function()? requestPermissionsOverride;
+
   /// Android only; values are null where the OS doesn't expose them (iOS, web, tests).
   Future<({bool? notifications, bool? exactAlarms})> permissionStatus() async {
+    final fake = permissionStatusOverride;
+    if (fake != null) return fake();
     if (!_ready || kIsWeb || !Platform.isAndroid) {
       return (notifications: null, exactAlarms: null);
     }
@@ -369,6 +378,8 @@ class NotificationService {
   void Function()? onTestTapped;
 
   Future<void> requestPermissions() async {
+    final fake = requestPermissionsOverride;
+    if (fake != null) return fake();
     if (!_ready) return;
     if (Platform.isAndroid) {
       final android = _plugin

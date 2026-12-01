@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import '../services/api_client.dart';
+import '../services/device_platform.dart';
 import '../services/firebase_google.dart';
 import '../models/planning.dart';
 import '../services/notification_service.dart';
@@ -15,6 +16,7 @@ import '../services/offline_store.dart';
 import '../services/planning.dart';
 import '../l10n/lang.dart';
 import '../services/snooze.dart';
+import '../utils/alarm_guide.dart';
 import '../utils/dates.dart';
 import '../utils/repeat.dart';
 import '../utils/sign_in_method.dart';
@@ -135,6 +137,82 @@ class AppState extends ChangeNotifier {
   final ValueNotifier<bool> planPending = ValueNotifier(false);
   void requestPlanTomorrow() => planPending.value = true;
 
+  // ------------------------------------------------------------------ first-run tour & alarm nudge
+  /// Whether the welcome tour may show at all. The test suite switches it off (test/flutter_test_config.dart) and
+  /// the tour's own tests switch it on.
+  static bool onboardingEnabled = true;
+  static const kOnboardedKey = 'onboarded';
+  static const kAlarmNudgeKey = 'alarmNudgeDismissed';
+
+  /// A brand-new install that has not finished (or skipped) the welcome tour. Installs that already ran an older
+  /// version (they have asked for notifications) never see it.
+  bool onboardingPending = false;
+
+  /// "Your phone may stop alarms — check these settings": shown once on Today for brands that do that.
+  final ValueNotifier<bool> alarmNudge = ValueNotifier(false);
+  DeviceInfo? _device;
+
+  /// The tour was finished or skipped: never show it again (Settings can start it on request).
+  Future<void> completeOnboarding() async {
+    onboardingPending = false;
+    await (_p ??= await SharedPreferences.getInstance()).setBool(
+      kOnboardedKey,
+      true,
+    );
+    notifyListeners();
+    unawaited(_askNotificationPermissionOnce()); // skipped the step → still ask once, as before the tour existed
+    unawaited(refreshAlarmNudge());
+  }
+
+  /// The tour's notification step: asks Android / iOS for the permissions now, on the user's button press.
+  Future<void> askNotificationsNow() async {
+    await (_p ??= await SharedPreferences.getInstance()).setBool(
+      'notifAsked',
+      true,
+    );
+    await NotificationService.instance.requestPermissions();
+    _scheduleSync();
+  }
+
+  /// Decides whether the Today screen shows the alarm nudge: a brand known to stop background alarms, at least one
+  /// task, not dismissed before, and no successful alarm test yet.
+  Future<void> refreshAlarmNudge() async {
+    final p = _p;
+    if (p == null || onboardingPending || tasks.isEmpty) {
+      alarmNudge.value = false;
+      return;
+    }
+    if (p.getBool(kAlarmNudgeKey) ?? false) {
+      alarmNudge.value = false;
+      return;
+    }
+    _device ??= await DevicePlatform.instance.deviceInfo();
+    final d = _device;
+    alarmNudge.value =
+        d != null && brandKillsAlarms(d.manufacturer, d.brand) &&
+        !_lastAlarmTestWorked(p);
+  }
+
+  static bool _lastAlarmTestWorked(SharedPreferences p) {
+    try {
+      final raw = p.getString('alarmTestHistory');
+      if (raw == null) return false;
+      final list = jsonDecode(raw) as List;
+      return list.isNotEmpty && (list.first as Map)['ok'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The nudge is closed (or its screen was opened): it never comes back.
+  Future<void> dismissAlarmNudge() async {
+    alarmNudge.value = false;
+    await (_p ??= await SharedPreferences.getInstance()).setBool(
+      kAlarmNudgeKey,
+      true,
+    );
+  }
+
   /// Saves the planning reminder: applied and cached on this phone at once, then synced to the account so the web and
   /// other devices follow. Returns an error message when the server could not be reached (the local change stands).
   Future<String?> setPlanning(PlanningSettings next) async {
@@ -250,6 +328,10 @@ class AppState extends ChangeNotifier {
     snoozeMinutes = snoozeLengthOptions.contains(sn)
         ? sn!
         : defaultSnoozeMinutes;
+    onboardingPending =
+        onboardingEnabled &&
+        !(_p!.getBool(kOnboardedKey) ?? false) &&
+        !(_p!.getBool('notifAsked') ?? false);
     final pl = _p!.getString(kPlanningKey);
     if (pl != null) {
       try {
@@ -377,7 +459,9 @@ class AppState extends ChangeNotifier {
       () => unawaited(refreshPlanning()),
     );
     await refresh();
-    _askNotificationPermissionOnce();
+    // the welcome tour asks at its own step (and when it ends); without it we ask once, as always
+    if (!onboardingPending) _askNotificationPermissionOnce();
+    unawaited(refreshAlarmNudge());
   }
 
   /// Re-reads the profile (name, picture, sign-in method). Silent on failure: the saved user stays.
@@ -427,6 +511,9 @@ class AppState extends ChangeNotifier {
     _rejected.clear();
     _aliases.clear();
     busyIds.clear();
+    onboardingPending = false;
+    alarmNudge.value = false;
+    _device = null;
     status = StartStatus.starting;
     startError = null;
     loading = false;
@@ -1476,9 +1563,10 @@ class AppState extends ChangeNotifier {
         'goalId': goalId,
       },
     );
-    return _commit(
-      op,
-    ); // a refusal (e.g. a blank title) removes the provisional task again
+    // a refusal (e.g. a blank title) removes the provisional task again
+    final err = await _commit(op);
+    if (err == null) unawaited(refreshAlarmNudge()); // first task → maybe nudge about alarm settings
+    return err;
   }
 
   Future<String?> updateTask(

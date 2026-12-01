@@ -40,10 +40,7 @@ class AlarmTestResult {
   final DateTime at;
   final bool ok;
 
-  Map<String, dynamic> toJson() => {
-    'at': at.millisecondsSinceEpoch,
-    'ok': ok,
-  };
+  Map<String, dynamic> toJson() => {'at': at.millisecondsSinceEpoch, 'ok': ok};
   static AlarmTestResult? tryParse(Object? j) {
     if (j is! Map) return null;
     final at = j['at'], ok = j['ok'];
@@ -107,8 +104,7 @@ class AlarmTestController extends ChangeNotifier {
       final raw = prefs.getString(kHistoryKey);
       if (raw == null) return [];
       return [
-        for (final j in jsonDecode(raw) as List)
-          ?AlarmTestResult.tryParse(j),
+        for (final j in jsonDecode(raw) as List) ?AlarmTestResult.tryParse(j),
       ];
     } catch (_) {
       return [];
@@ -116,7 +112,10 @@ class AlarmTestController extends ChangeNotifier {
   }
 
   Future<void> _record(bool ok) async {
-    history = [AlarmTestResult(_now(), ok), ...history].take(keepResults).toList();
+    history = [
+      AlarmTestResult(_now(), ok),
+      ...history,
+    ].take(keepResults).toList();
     await prefs.setString(
       kHistoryKey,
       jsonEncode([for (final r in history) r.toJson()]),

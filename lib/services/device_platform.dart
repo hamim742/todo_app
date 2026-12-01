@@ -51,7 +51,8 @@ class _AndroidDevicePlatform implements DevicePlatform {
     }
   }
 
-  Future<bool> _open(String method) async => (await _call<bool>(method)) == true;
+  Future<bool> _open(String method) async =>
+      (await _call<bool>(method)) == true;
 
   @override
   Future<DeviceInfo?> deviceInfo() async {

@@ -11,7 +11,9 @@ import '../utils/dates.dart';
 import '../utils/voice_parser.dart';
 import '../widgets/common.dart';
 import '../widgets/sync_status.dart';
+import 'alarm_reliability_screen.dart';
 import 'completed_view.dart';
+import 'onboarding.dart';
 import 'goals_view.dart';
 import 'settings_view.dart';
 import 'task_form.dart';
@@ -47,6 +49,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     appState.syncNotice.addListener(_onSyncNotice);
     // a cold start from a "plan tomorrow" notification: handle it once the first frame is up
     WidgetsBinding.instance.addPostFrameCallback((_) => _onPlanPending());
+    // brand-new install: the welcome tour opens over the Today screen (once)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (appState.onboardingPending && mounted) showOnboarding(context);
+    });
   }
 
   bool _planFlowOpen = false;
@@ -189,6 +195,90 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// ", Rina" after the greeting once the user told us their name (the default "Guest" is not a name).
+  String _firstName() {
+    final name = (appState.user?.name ?? '').trim();
+    if (name.isEmpty || name == 'Guest') return '';
+    return ', ${name.split(RegExp(r'\s+')).first}';
+  }
+
+  /// One-time card on Today for phones known to stop background alarms: points to Settings → Alarm reliability.
+  Widget _alarmNudge() => ValueListenableBuilder<bool>(
+    valueListenable: appState.alarmNudge,
+    builder: (context, show, _) {
+      if (!show) return const SizedBox.shrink();
+      final scheme = Theme.of(context).colorScheme;
+      return FadeSlideIn(
+        child: Container(
+          key: const ValueKey('alarm-nudge'),
+          margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+          decoration: BoxDecoration(
+            color: AppColors.amber.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.amber.withValues(alpha: 0.5)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Icon(Icons.alarm_rounded, color: AppColors.amber),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr(
+                        'Make sure your alarms ring',
+                        'অ্যালার্ম যেন ঠিকমতো বাজে',
+                      ),
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      tr(
+                        'Your phone may stop Ghonta in the background. A 2-minute check fixes it.',
+                        'আপনার ফোন ব্যাকগ্রাউন্ডে ঘণ্টা বন্ধ করে দিতে পারে। ২ মিনিটের একটা চেকেই ঠিক হয়ে যায়।',
+                      ),
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    TextButton(
+                      key: const ValueKey('alarm-nudge-open'),
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(0, 36),
+                        alignment: Alignment.centerLeft,
+                      ),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AlarmReliabilityScreen(),
+                        ),
+                      ),
+                      child: Text(tr('Check now', 'এখনই দেখুন')),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('alarm-nudge-close'),
+                tooltip: tr('Dismiss', 'বন্ধ করুন'),
+                icon: const Icon(Icons.close_rounded, size: 20),
+                onPressed: appState.dismissAlarmNudge,
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
   Widget _todayTab() {
     final now = DateTime.now();
     final today = appState.today;
@@ -207,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${greeting(now)} 👋',
+                '${greeting(now)}${_firstName()} 👋',
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w800),
               ),
@@ -237,6 +327,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           overdue: overdue.length,
         ),
       ),
+      _alarmNudge(),
       if (overdue.isNotEmpty) ...[
         SectionHeader(
           title: tr('Overdue', 'সময় পেরিয়ে গেছে'),
