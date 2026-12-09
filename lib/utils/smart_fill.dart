@@ -31,6 +31,7 @@ String smartFillSummary(ParsedVoice p, DateTime now) {
         'daily' => 'প্রতিদিন',
         'weekly' => 'প্রতি সপ্তাহে',
         'monthly' => 'প্রতি মাসে',
+        'yearly' => 'প্রতি বছর',
         _ => 'পুনরাবৃত্তি',
       }),
     if (p.remindBefore != null)

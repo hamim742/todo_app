@@ -34,14 +34,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _index = 0;
   bool _fabExtended = true;
 
+  /// Four tabs. "Missed" lives at the top of Today (and opens as its own page); "Completed" opens from Today's
+  /// app bar and from the progress card.
   static List<String> get _titles => [
     tr('Today', 'আজ'),
     tr('Upcoming', 'সামনে'),
-    tr('Missed', 'মিস হয়েছে'),
-    tr('Completed', 'সম্পন্ন'),
     tr('Goals', 'লক্ষ্য'),
     tr('Settings', 'সেটিংস'),
   ];
+
+  void _openMissed() =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const MissedScreen()));
+
+  void _openCompleted() => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => const CompletedScreen()));
 
   @override
   void initState() {
@@ -146,7 +153,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       unawaited(Analytics.instance.flush()); // send the usage counts (if the user opted in) before going to the background
     }
     if (state == AppLifecycleState.resumed) {
-      appState.refresh(silent: true);
+      // "Done" pressed on an alarm while we were away goes first, so the refresh carries it
+      appState.applyPendingDone().whenComplete(
+        () => appState.refresh(silent: true),
+      );
       appState.recheckEmailVerification(); // confirmed in the e-mail on the website → drop the reminder
     }
   }
@@ -228,9 +238,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 2),
-                child: Icon(Icons.alarm_rounded, color: AppColors.amber),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  Icons.alarm_rounded,
+                  color: AppColors.warn(Theme.of(context).brightness),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -247,8 +260,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     const SizedBox(height: 2),
                     Text(
                       tr(
-                        'Your phone may stop Ghonta in the background. A 2-minute check fixes it.',
-                        'আপনার ফোন ব্যাকগ্রাউন্ডে ঘণ্টা বন্ধ করে দিতে পারে। ২ মিনিটের একটা চেকেই ঠিক হয়ে যায়।',
+                        'Your phone may stop Shomoymoto in the background. A 2-minute check fixes it.',
+                        'আপনার ফোন ব্যাকগ্রাউন্ডে সময়মতো বন্ধ করে দিতে পারে। ২ মিনিটের একটা চেকেই ঠিক হয়ে যায়।',
                       ),
                       style: TextStyle(
                         fontSize: 13,
@@ -328,28 +341,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
       FadeSlideIn(
         index: 1,
-        child: _ProgressCard(
-          done: done,
-          total: today.length,
-          overdue: overdue.length,
+        child: GestureDetector(
+          key: const ValueKey('progress-card'),
+          onTap: _openCompleted, // the progress card leads to what was finished
+          child: _ProgressCard(
+            done: done,
+            total: today.length,
+            overdue: overdue.length,
+          ),
         ),
       ),
       _alarmNudge(),
       if (overdue.isNotEmpty) ...[
         SectionHeader(
           title: tr('Overdue', 'সময় পেরিয়ে গেছে'),
-          color: AppColors.rose,
+          color: AppColors.danger(Theme.of(context).brightness),
           icon: Icons.warning_amber_rounded,
           count: overdue.length,
-          onTap: () => setState(() => _index = 2),
+          onTap: _openMissed,
         ),
         for (final t in overdue.take(3)) _card(t, idx++),
         if (overdue.length > 3)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
-              style: TextButton.styleFrom(foregroundColor: AppColors.rose),
-              onPressed: () => setState(() => _index = 2),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.danger(Theme.of(context).brightness),
+              ),
+              onPressed: _openMissed,
               child: Text(
                 tr(
                   'See all ${overdue.length} overdue',
@@ -442,53 +461,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return _scroll(children);
   }
 
-  Widget _missedTab() {
-    final tasks = appState.missed;
-    if (tasks.isEmpty) {
-      return _scroll([
-        EmptyState(
-          icon: Icons.celebration_rounded,
-          title: tr('Nothing missed', 'কিছুই মিস হয়নি'),
-          message: tr(
-            'You are right on track. Great job!',
-            'আপনি ঠিক পথেই আছেন। দারুণ!',
-          ),
-        ),
-      ]);
-    }
-    return _scroll([
-      FadeSlideIn(
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.rose.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.info_outline_rounded, color: AppColors.rose),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  tr(
-                    '${tasks.length} task${tasks.length == 1 ? '' : 's'} slipped by. Finish them any time and they move to Completed.',
-                    '${bnDigits('${tasks.length}')}টি কাজের সময় পেরিয়ে গেছে। যেকোনো সময় শেষ করলে সেগুলো “সম্পন্ন”-এ চলে যাবে।',
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      for (var i = 0; i < tasks.length; i++) _card(tasks[i], i + 1),
-    ]);
-  }
-
-  Widget _completedTab() => const CompletedView();
-
   Widget _body() {
-    if (_index < 4) {
+    if (_index < 2) {
       if (!appState.firstLoadDone) {
         if (appState.error != null) {
           return _scroll([
@@ -510,9 +484,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return switch (_index) {
       0 => _todayTab(),
       1 => _upcomingTab(),
-      2 => _missedTab(),
-      3 => _completedTab(),
-      4 => const GoalsView(),
+      2 => const GoalsView(),
       _ => const SettingsView(),
     };
   }
@@ -531,6 +503,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Text(_titles[_index], key: ValueKey(_index)),
             ),
             actions: [
+              if (_index == 0)
+                IconButton(
+                  key: const ValueKey('open-completed'),
+                  tooltip: tr('Completed tasks', 'সম্পন্ন কাজ'),
+                  icon: const Icon(Icons.task_alt_rounded),
+                  onPressed: _openCompleted,
+                ),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
                 child: appState.loading
@@ -599,7 +578,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ],
           ),
-          floatingActionButton: _index >= 4
+          floatingActionButton: _index >= 2
               ? null
               : TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
@@ -637,32 +616,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             }),
             destinations: [
               NavigationDestination(
-                icon: Icon(Icons.today_outlined),
-                selectedIcon: Icon(Icons.today_rounded),
+                icon: Badge(
+                  isLabelVisible: missedCount > 0,
+                  label: Text(n(missedCount)),
+                  child: const Icon(Icons.today_outlined),
+                ),
+                selectedIcon: Badge(
+                  isLabelVisible: missedCount > 0,
+                  label: Text(n(missedCount)),
+                  child: const Icon(Icons.today_rounded),
+                ),
                 label: tr('Today', 'আজ'),
               ),
               NavigationDestination(
                 icon: Icon(Icons.event_outlined),
                 selectedIcon: Icon(Icons.event_rounded),
                 label: tr('Next', 'সামনে'),
-              ),
-              NavigationDestination(
-                icon: Badge(
-                  isLabelVisible: missedCount > 0,
-                  label: Text(n(missedCount)),
-                  child: const Icon(Icons.alarm_off_outlined),
-                ),
-                selectedIcon: Badge(
-                  isLabelVisible: missedCount > 0,
-                  label: Text(n(missedCount)),
-                  child: const Icon(Icons.alarm_off_rounded),
-                ),
-                label: tr('Missed', 'মিস হয়েছে'),
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.done_all_rounded),
-                selectedIcon: Icon(Icons.done_all_rounded),
-                label: tr('Done', 'সম্পন্ন'),
               ),
               NavigationDestination(
                 icon: Icon(Icons.flag_outlined),
@@ -856,4 +825,88 @@ class PlanTomorrowCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Missed": every task whose time passed without being ticked off. Opens from the Today tab.
+class MissedScreen extends StatelessWidget {
+  const MissedScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final danger = AppColors.danger(Theme.of(context).brightness);
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('Missed', 'মিস হয়েছে'))),
+      body: ListenableBuilder(
+        listenable: appState,
+        builder: (context, _) {
+          final tasks = appState.missed;
+          return RefreshIndicator(
+            onRefresh: appState.refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 48),
+              children: [
+                if (tasks.isEmpty)
+                  EmptyState(
+                    icon: Icons.celebration_rounded,
+                    title: tr('Nothing missed', 'কিছুই মিস হয়নি'),
+                    message: tr(
+                      'You are right on track. Great job!',
+                      'আপনি ঠিক পথেই আছেন। দারুণ!',
+                    ),
+                  )
+                else ...[
+                  FadeSlideIn(
+                    child: Container(
+                      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.rose.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.info_outline_rounded, color: danger),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              tr(
+                                '${tasks.length} task${tasks.length == 1 ? '' : 's'} slipped by. Finish them any time and they move to Completed.',
+                                '${bnDigits('${tasks.length}')}টি কাজের সময় পেরিয়ে গেছে। যেকোনো সময় শেষ করলে সেগুলো “সম্পন্ন”-এ চলে যাবে।',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  for (var i = 0; i < tasks.length; i++)
+                    TaskCard(
+                      key: ValueKey(tasks[i].id),
+                      task: tasks[i],
+                      busy: appState.busyIds.contains(tasks[i].id),
+                      index: i + 1,
+                    ),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// "Completed": streak, weekly chart and finished tasks. Opens from the Today tab.
+class CompletedScreen extends StatelessWidget {
+  const CompletedScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(tr('Completed', 'সম্পন্ন'))),
+    body: ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) => const CompletedView(),
+    ),
+  );
 }

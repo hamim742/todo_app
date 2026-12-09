@@ -78,18 +78,17 @@ void main() {
           expect(cal, isNot(contains(_latinDigit)));
           expect(find.text('নতুন কাজ'), findsOneWidget);
 
-          for (final label in [
-            'সামনে',
-            'মিস হয়েছে',
-            'সম্পন্ন',
-            'লক্ষ্য',
-            'সেটিংস',
-            'আজ',
-          ]) {
+          for (final label in ['সামনে', 'লক্ষ্য', 'সেটিংস', 'আজ']) {
             await tester.tap(find.text(label).last);
             await pumpFor(tester, 800);
             expect(tester.takeException(), isNull, reason: 'tab $label');
           }
+          await tester.tap(find.byKey(const ValueKey('open-completed')));
+          await pumpFor(tester, 800);
+          expect(find.text('সম্পন্ন'), findsWidgets);
+          expect(tester.takeException(), isNull, reason: 'completed page');
+          await tester.binding.handlePopRoute(); // system back
+          await pumpFor(tester, 800);
 
           // the new-task form in Bangla
           await tester.tap(find.text('নতুন কাজ'));

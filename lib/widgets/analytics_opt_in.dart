@@ -11,7 +11,7 @@ String analyticsExplain() => tr(
 );
 
 String analyticsTitle() =>
-    tr('Help improve Ghonta', 'ঘণ্টা আরও ভালো করতে সাহায্য করুন');
+    tr('Help improve Shomoymoto', 'সময়মতো আরও ভালো করতে সাহায্য করুন');
 
 /// The gentle one-time ask at the end of the welcome tour. Off by default, never pre-ticked.
 class AnalyticsOptInCard extends StatelessWidget {

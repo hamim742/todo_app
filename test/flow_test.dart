@@ -55,14 +55,7 @@ void main() {
         expect(tester.takeException(), isNull);
 
         // tabs
-        for (final label in [
-          'Next',
-          'Missed',
-          'Done',
-          'Goals',
-          'Settings',
-          'Today',
-        ]) {
+        for (final label in ['Next', 'Goals', 'Settings', 'Today']) {
           await tester.tap(find.text(label).last);
           await settle(tester, 800);
           expect(tester.takeException(), isNull, reason: 'switching to $label');

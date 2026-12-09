@@ -209,7 +209,7 @@ void main() {
     expect(find.text('Microphone permission needed'), findsOneWidget);
     expect(
       find.textContaining(
-        'Settings → Apps → Ghonta → Permissions → Microphone',
+        'Settings → Apps → Shomoymoto → Permissions → Microphone',
       ),
       findsOneWidget,
     );
@@ -346,7 +346,9 @@ void main() {
       ); // the retry failed too → now tell the user
       await pumpFor(tester, 300);
       expect(
-        find.text("Didn't catch that. Tap the mic and try again."),
+        find.text(
+          "Didn’t hear anything. Tap the mic once, speak, then tap again when done.",
+        ),
         findsOneWidget,
       );
       expect(
@@ -374,7 +376,9 @@ void main() {
       fake.done();
       await pumpFor(tester, 300);
       expect(
-        find.text("Didn't catch that. Tap the mic and try again."),
+        find.text(
+          "Didn’t hear anything. Tap the mic once, speak, then tap again when done.",
+        ),
         findsOneWidget,
       );
     },

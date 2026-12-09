@@ -10,6 +10,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../config.dart';
 import '../models/models.dart';
+import '../utils/repeat.dart';
 import 'planning.dart';
 import 'snooze.dart';
 import '../l10n/lang.dart';
@@ -19,7 +20,7 @@ const _planningChannelId = 'planning';
 
 /// The "Test my alarm" notification (Settings → Alarm reliability). Its id sits above every task / planning id.
 const kTestAlarmId = 2147483000;
-const kTestAlarmPayload = 'ghonta:test-alarm';
+const kTestAlarmPayload = 'shomoymoto:test-alarm';
 
 /// SharedPreferences: when the pending test alarm rings (ms since epoch), and whether it was tapped.
 const kAlarmTestAtKey = 'alarmTestAt';
@@ -29,8 +30,142 @@ const kAlarmTestTappedKey = 'alarmTestTapped';
 int notificationIdFor(String taskId) =>
     (taskId.hashCode & 0x7fffffff) % kPlanningIdBase;
 
+/// The second ring of a task that has an early reminder: at the due time itself.
+int dueNotificationIdFor(String taskId) => notificationIdFor('$taskId@due');
+
+/// Small status-bar icon: a white bell silhouette (Android draws a coloured launcher icon as a white square).
+const kNotificationIcon = '@drawable/ic_stat_notify';
+
+enum AlarmKind { early, due, snoozed }
+
+/// One alarm the phone should ring. [occurrence] is when that task (or that repeat of it) is due.
+class PlannedAlarm {
+  const PlannedAlarm({
+    required this.id,
+    required this.task,
+    required this.at,
+    required this.kind,
+    required this.occurrence,
+  });
+  final int id;
+  final Task task;
+  final DateTime at;
+  final AlarmKind kind;
+  final DateTime occurrence;
+
+  String body() => switch (kind) {
+    AlarmKind.snoozed => tr('Snoozed reminder', 'স্নুজ করা রিমাইন্ডার'),
+    AlarmKind.due => tr('It\'s time!', 'সময় হয়েছে!'),
+    AlarmKind.early => tr(
+      'Starts in ${task.remindBefore} min',
+      '${n(task.remindBefore)} মিনিট পরে শুরু',
+    ),
+  };
+}
+
+/// Same title + same repeat rule = one repeating series (the server creates each next occurrence as a new task).
+String repeatSeriesKey(Task t) =>
+    '${t.title.trim().toLowerCase()}|${t.repeat}|${t.repeatDays.join(',')}|${t.goalId ?? ''}';
+
+/// Every alarm for [tasks], soonest first:
+/// * a task with an early reminder rings twice — "starts in N min" and again at the due time;
+/// * a snoozed task rings at the snooze time (and still at the due time if that is later);
+/// * a repeating series also rings for its next few occurrences, so a daily medicine reminder keeps ringing even if
+///   yesterday's was never ticked off and the app was not opened.
+List<PlannedAlarm> planTaskAlarms(Iterable<Task> tasks, DateTime now) {
+  final out = <PlannedAlarm>[];
+  void rings(Task t, DateTime due, String key, {DateTime? snoozedUntil}) {
+    if (snoozedUntil != null) {
+      out.add(
+        PlannedAlarm(
+          id: notificationIdFor(key),
+          task: t,
+          at: snoozedUntil,
+          kind: AlarmKind.snoozed,
+          occurrence: due,
+        ),
+      );
+      if (due.isAfter(snoozedUntil)) {
+        out.add(
+          PlannedAlarm(
+            id: dueNotificationIdFor(key),
+            task: t,
+            at: due,
+            kind: AlarmKind.due,
+            occurrence: due,
+          ),
+        );
+      }
+      return;
+    }
+    if (t.remindBefore > 0) {
+      final early = due.subtract(Duration(minutes: t.remindBefore));
+      if (early.isAfter(now)) {
+        out.add(
+          PlannedAlarm(
+            id: notificationIdFor(key),
+            task: t,
+            at: early,
+            kind: AlarmKind.early,
+            occurrence: due,
+          ),
+        );
+      }
+      if (due.isAfter(now)) {
+        out.add(
+          PlannedAlarm(
+            id: dueNotificationIdFor(key),
+            task: t,
+            at: due,
+            kind: AlarmKind.due,
+            occurrence: due,
+          ),
+        );
+      }
+    } else if (due.isAfter(now)) {
+      out.add(
+        PlannedAlarm(
+          id: notificationIdFor(key),
+          task: t,
+          at: due,
+          kind: AlarmKind.due,
+          occurrence: due,
+        ),
+      );
+    }
+  }
+
+  final pending = tasks.where((t) => !t.completed).toList();
+  final heads = <String, Task>{};
+  for (final t in pending) {
+    rings(
+      t,
+      t.dueAt,
+      t.id,
+      snoozedUntil: t.isSnoozed(now) ? t.snoozedUntil : null,
+    );
+    if (t.repeat == 'none') continue;
+    final k = repeatSeriesKey(t);
+    final h = heads[k];
+    if (h == null || t.dueAt.isAfter(h.dueAt)) heads[k] = t;
+  }
+  for (final h in heads.values) {
+    final next = upcomingOccurrences(
+      h.dueAt,
+      h.repeat,
+      now,
+      days: h.repeatDays,
+    );
+    for (var i = 0; i < next.length; i++) {
+      rings(h, next[i], '${h.id}#${i + 1}');
+    }
+  }
+  out.sort((a, b) => a.at.compareTo(b.at));
+  return out;
+}
+
 InitializationSettings _initSettings() => InitializationSettings(
-  android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
+  android: const AndroidInitializationSettings(kNotificationIcon),
   iOS: DarwinInitializationSettings(
     requestAlertPermission: false,
     requestSoundPermission: false,
@@ -41,6 +176,7 @@ InitializationSettings _initSettings() => InitializationSettings(
         DarwinNotificationCategory(
           'task_alarm_$len',
           actions: [
+            DarwinNotificationAction.plain(doneActionId, doneActionLabel()),
             DarwinNotificationAction.plain(
               snoozeActionId(len),
               snoozeActionLabel(len),
@@ -58,6 +194,9 @@ InitializationSettings _initSettings() => InitializationSettings(
 /// "Snooze 10 min" / "১০ মিনিট স্নুজ" — the label of a snooze button on an alarm.
 String snoozeActionLabel(int minutes) =>
     tr('Snooze ${snoozeLabel(minutes)}', '${snoozeLabel(minutes)} স্নুজ');
+
+/// "Done" / "সম্পন্ন" — ticks the task off right from the alarm.
+String doneActionLabel() => tr('Done', 'সম্পন্ন');
 
 /// The alarm body text for a task (also used for the snooze payload).
 String alarmBody(Task t, DateTime now) => t.isSnoozed(now)
@@ -121,6 +260,7 @@ AndroidNotificationDetails _androidAlarmDetails(
   additionalFlags: Int32List.fromList(<int>[4]),
   actions: withActions
       ? [
+          AndroidNotificationAction(doneActionId, doneActionLabel()),
           AndroidNotificationAction(
             snoozeActionId(snoozeMinutes),
             snoozeActionLabel(snoozeMinutes),
@@ -222,7 +362,38 @@ Future<String?> handleSnoozeResponse(
 /// Entry point for notification actions when the app process is not in the foreground.
 @pragma('vm:entry-point')
 void notificationActionBackground(NotificationResponse response) {
-  handleSnoozeResponse(response);
+  if (parseDoneResponse(
+        actionId: response.actionId,
+        payload: response.payload,
+      ) !=
+      null) {
+    handleDoneResponse(response);
+  } else {
+    handleSnoozeResponse(response);
+  }
+}
+
+/// Handles a "Done" action: remembers the task for the app (it ticks it off and syncs on its next run) and silences
+/// the rest of this occurrence. The next occurrences of a repeating task keep ringing. Returns the task id.
+Future<String?> handleDoneResponse(
+  NotificationResponse r, {
+  FlutterLocalNotificationsPlugin? plugin,
+}) async {
+  final taskId = parseDoneResponse(actionId: r.actionId, payload: r.payload);
+  if (taskId == null) return null;
+  final prefs = await SharedPreferences.getInstance();
+  await addPendingDone(prefs, taskId);
+  var p = plugin;
+  if (p == null) {
+    p = FlutterLocalNotificationsPlugin();
+    await p.initialize(settings: _initSettings());
+  }
+  try {
+    if (r.id != null) await p.cancel(id: r.id!);
+    await p.cancel(id: notificationIdFor(taskId));
+    await p.cancel(id: dueNotificationIdFor(taskId));
+  } catch (_) {}
+  return taskId;
 }
 
 /// Schedules one OS-level alarm per pending task. They fire even when the app is closed.
@@ -235,6 +406,9 @@ class NotificationService {
 
   /// Called (main isolate) after a snooze action was handled, so the UI can pick the change up.
   void Function(String taskId)? onSnoozed;
+
+  /// Called (main isolate) after a "Done" action was recorded; the app ticks the task off.
+  void Function(String taskId)? onDone;
 
   /// Called when the user taps a "plan tomorrow" notification while the app is alive.
   void Function()? onPlanTapped;
@@ -287,6 +461,11 @@ class NotificationService {
     }
     if (isPlanTap(payload: r.payload, actionId: r.actionId)) {
       onPlanTapped?.call();
+      return;
+    }
+    final done = await handleDoneResponse(r, plugin: _plugin);
+    if (done != null) {
+      onDone?.call(done);
       return;
     }
     final id = await handleSnoozeResponse(r, plugin: _plugin);
@@ -416,9 +595,7 @@ class NotificationService {
       final testAt = DateTime.fromMillisecondsSinceEpoch(testAtMs);
       if (testAt.isAfter(now)) await _scheduleTest(testAt);
     }
-    final upcoming =
-        tasks.where((t) => !t.completed && t.ringAt.isAfter(now)).toList()
-          ..sort((a, b) => a.ringAt.compareTo(b.ringAt));
+    final upcoming = planTaskAlarms(tasks, now);
 
     for (final n in planning) {
       await _scheduleAt(
@@ -434,16 +611,20 @@ class NotificationService {
 
     // iOS keeps only the 64 soonest pending notifications: leave room for the planning ones
     final room = (_maxScheduled + 4 - planning.length).clamp(20, _maxScheduled);
-    for (final t in upcoming.take(room)) {
-      final body = alarmBody(t, now);
+    for (final a in upcoming.take(room)) {
+      final body = a.body();
       await _scheduleAt(
         _plugin,
-        id: notificationIdFor(t.id),
-        title: '⏰ ${t.title}',
+        id: a.id,
+        title: '⏰ ${a.task.title}',
         body: body,
-        at: tz.TZDateTime.from(t.ringAt, tz.local),
+        at: tz.TZDateTime.from(a.at, tz.local),
         details: alarmDetails(snoozeMinutes),
-        payload: snoozePayload(taskId: t.id, title: t.title, body: body),
+        payload: snoozePayload(
+          taskId: a.task.id,
+          title: a.task.title,
+          body: body,
+        ),
       );
     }
   }

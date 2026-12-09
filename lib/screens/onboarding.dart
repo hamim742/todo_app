@@ -286,7 +286,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       const SizedBox(width: 10),
       Expanded(
         child: Text(
-          tr('Ghonta', 'ঘণ্টা'),
+          tr('Shomoymoto', 'সময়মতো'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
@@ -370,7 +370,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       _intro(
         scheme,
         Icons.translate_rounded,
-        '${tr('Welcome to Ghonta', 'ঘণ্টায় স্বাগতম')} 👋',
+        '${tr('Welcome to Shomoymoto', 'সময়মতো-তে স্বাগতম')} 👋',
         tr(
           'You can change this anytime in Settings.',
           'সেটিংসে গিয়ে যেকোনো সময় বদলাতে পারবেন।',
@@ -470,8 +470,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           Icons.notifications_active_rounded,
           tr('Never miss a reminder', 'কোনো রিমাইন্ডার মিস করবেন না'),
           tr(
-            'Allow these so Ghonta can ring your alarm right on time, even when the app is closed.',
-            'এগুলো চালু করুন, যাতে অ্যাপ বন্ধ থাকলেও ঘণ্টা ঠিক সময়ে অ্যালার্ম বাজাতে পারে।',
+            'Allow these so Shomoymoto can ring your alarm right on time, even when the app is closed.',
+            'এগুলো চালু করুন, যাতে অ্যাপ বন্ধ থাকলেও সময়মতো ঠিক সময়ে অ্যালার্ম বাজাতে পারে।',
           ),
         ),
         const SizedBox(height: 14),
@@ -515,13 +515,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             icon: Icons.battery_charging_full_rounded,
             title: tr('Battery', 'ব্যাটারি'),
             done: _batteryOk == true,
-            doneText: tr('Ghonta is not limited', 'ঘণ্টার উপর কোনো সীমা নেই'),
+            doneText: tr('Shomoymoto is not limited', 'সময়মতো-র উপর কোনো সীমা নেই'),
             action: tr('Open battery settings', 'ব্যাটারি সেটিংস খুলুন'),
             onAction: () => DevicePlatform.instance.openBatterySettings(),
             note: _batteryOk == false
                 ? tr(
-                    'Some phones stop apps to save battery. Choose “Not optimised” for Ghonta.',
-                    'কিছু ফোন ব্যাটারি বাঁচাতে অ্যাপ বন্ধ করে দেয়। ঘণ্টার জন্য “Not optimised” বেছে নিন।',
+                    'Some phones stop apps to save battery. Choose “Not optimised” for Shomoymoto.',
+                    'কিছু ফোন ব্যাটারি বাঁচাতে অ্যাপ বন্ধ করে দেয়। সময়মতো-র জন্য “Not optimised” বেছে নিন।',
                   )
                 : null,
           ),

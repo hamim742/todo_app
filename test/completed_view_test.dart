@@ -46,7 +46,7 @@ void main() {
       appState.start();
       await settle(tester, 2500);
 
-      await tester.tap(find.text('Done').last);
+      await tester.tap(find.byKey(const ValueKey('open-completed')));
       await settle(tester, 2000);
       expect(tester.takeException(), isNull);
 
@@ -123,7 +123,7 @@ void main() {
       await tester.pumpWidget(const TodoApp());
       appState.start();
       await settle(tester, 2500);
-      await tester.tap(find.text('Done').last);
+      await tester.tap(find.byKey(const ValueKey('open-completed')));
       await settle(tester, 1500);
       expect(find.text('No completed tasks yet'), findsOneWidget);
       expect(find.byIcon(Icons.emoji_events_rounded), findsOneWidget);

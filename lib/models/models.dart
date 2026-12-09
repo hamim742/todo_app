@@ -7,6 +7,7 @@ class Task {
     required this.priority,
     required this.completed,
     this.repeat = 'none',
+    this.repeatDays = const [],
     this.description,
     this.goalId,
     this.snoozedUntil,
@@ -19,7 +20,10 @@ class Task {
   final DateTime dueAt; // local time
   final int remindBefore; // minutes
   final String priority; // low | medium | high
-  final String repeat; // none | daily | weekly | monthly
+  final String repeat; // none | daily | weekly | monthly | yearly | weekdays
+
+  /// For repeat 'weekdays': the days it rings, as UTC weekdays 0 (Sun) … 6 (Sat) — see utils/repeat.dart.
+  final List<int> repeatDays;
   final bool completed;
   final String? goalId;
 
@@ -39,6 +43,7 @@ class Task {
     'priority': priority,
     'status': completed ? 'completed' : 'pending',
     'repeat': repeat,
+    if (repeatDays.isNotEmpty) 'repeatDays': repeatDays,
     'goalId': goalId,
     'snoozedUntil': snoozedUntil?.toUtc().toIso8601String(),
     'completedAt': completedAt?.toUtc().toIso8601String(),
@@ -53,6 +58,7 @@ class Task {
     int? remindBefore,
     String? priority,
     String? repeat,
+    List<int>? repeatDays,
     String? goalId,
     bool clearGoal = false,
     bool? completed,
@@ -69,6 +75,7 @@ class Task {
     priority: priority ?? this.priority,
     completed: completed ?? this.completed,
     repeat: repeat ?? this.repeat,
+    repeatDays: repeatDays ?? this.repeatDays,
     goalId: clearGoal ? null : (goalId ?? this.goalId),
     snoozedUntil: clearSnooze ? null : (snoozedUntil ?? this.snoozedUntil),
     completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
@@ -97,6 +104,10 @@ class Task {
     priority: j['priority'] as String? ?? 'medium',
     completed: j['status'] == 'completed',
     repeat: j['repeat'] as String? ?? 'none',
+    repeatDays: [
+      for (final d in (j['repeatDays'] as List? ?? const []))
+        if (d is num) d.toInt(),
+    ],
     goalId: j['goalId'] as String?,
     snoozedUntil: j['snoozedUntil'] == null
         ? null

@@ -1,4 +1,4 @@
-package com.ghonta.app
+package com.shomoymoto.app
 
 import android.content.ComponentName
 import android.content.Context
@@ -20,7 +20,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.ghonta.app/device")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.shomoymoto.app/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "deviceInfo" -> result.success(

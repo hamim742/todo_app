@@ -129,3 +129,36 @@ SnoozeRequest? parseSnoozeResponse({String? actionId, String? payload}) {
     return null;
   }
 }
+
+// ------------------------------------------------------------------ "Done" from the notification
+/// The "Done" button on an alarm. With the app closed it only records the task id here; the app ticks it off
+/// (and syncs it) the next time it runs.
+const doneActionId = 'done';
+const kPendingDoneKey = 'pendingDone';
+
+/// The task id of a "Done" action with a valid alarm payload, else null.
+String? parseDoneResponse({String? actionId, String? payload}) {
+  if (actionId != doneActionId || payload == null) return null;
+  try {
+    final j = jsonDecode(payload);
+    return (j is Map && j['id'] is String) ? j['id'] as String : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<void> addPendingDone(SharedPreferences p, String taskId) async {
+  await p.reload();
+  final list = p.getStringList(kPendingDoneKey) ?? <String>[];
+  if (!list.contains(taskId)) {
+    await p.setStringList(kPendingDoneKey, [...list, taskId]);
+  }
+}
+
+/// The ids recorded by [addPendingDone], removed from storage.
+Future<List<String>> takePendingDone(SharedPreferences p) async {
+  await p.reload();
+  final list = p.getStringList(kPendingDoneKey) ?? const <String>[];
+  if (list.isNotEmpty) await p.remove(kPendingDoneKey);
+  return list;
+}

@@ -133,8 +133,8 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
               'এই ফোনে সরাসরি লিংক নেই — তাই অ্যাপ সেটিংস খোলা হয়েছে।',
             )
           : tr(
-              'Open your phone\'s Settings → Apps → Ghonta.',
-              'ফোনের সেটিংস → অ্যাপস → ঘণ্টা খুলুন।',
+              'Open your phone\'s Settings → Apps → Shomoymoto.',
+              'ফোনের সেটিংস → অ্যাপস → সময়মতো খুলুন।',
             ),
       error: !ok,
     );
@@ -315,7 +315,7 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
             bad ? Icons.error_outline_rounded : Icons.check_circle_rounded,
             size: 22,
             color: bad
-                ? AppColors.amber
+                ? AppColors.warn(Theme.of(context).brightness)
                 : (ok == null
                       ? scheme.outline
                       : AppColors.done(Theme.of(context).brightness)),
@@ -332,10 +332,10 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
                 if (bad)
                   Text(
                     text,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.amber,
+                      color: AppColors.warn(Theme.of(context).brightness),
                     ),
                   ),
               ],
@@ -389,8 +389,8 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
           children: [
             Text(
               tr(
-                'Ghonta will ring a real alarm in about a minute. Lock your screen and put the phone down — just like on a normal day.',
-                'ঘণ্টা প্রায় এক মিনিট পরে একটা আসল অ্যালার্ম বাজাবে। স্ক্রিন লক করে ফোনটা রেখে দিন — ঠিক যেমন সাধারণ দিনে থাকে।',
+                'Shomoymoto will ring a real alarm in about a minute. Lock your screen and put the phone down — just like on a normal day.',
+                'সময়মতো প্রায় এক মিনিট পরে একটা আসল অ্যালার্ম বাজাবে। স্ক্রিন লক করে ফোনটা রেখে দিন — ঠিক যেমন সাধারণ দিনে থাকে।',
               ),
               style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),
             ),
@@ -559,7 +559,7 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
   }) {
     final color = r.ok
         ? AppColors.done(Theme.of(context).brightness)
-        : AppColors.amber;
+        : AppColors.warn(Theme.of(context).brightness);
     return Row(
       key: key == null ? null : ValueKey(key),
       children: [

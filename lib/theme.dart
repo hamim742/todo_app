@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import 'utils/dates.dart';
@@ -32,13 +33,23 @@ class AppColors {
   static const rose = Color(0xFFE11D48);
   static const amber = Color(0xFFF59E0B);
 
+  /// Text/icon-safe versions: deep amber on light surfaces (5:1), a lighter rose on dark ones (6.8:1).
+  static const amberDeep = Color(0xFFB45309);
+  static const roseOnDark = Color(0xFFFB7185);
+
+  /// "Warning / offline / snooze" for text and icons.
+  static Color warn(Brightness b) => b == Brightness.dark ? amber : amberDeep;
+
+  /// "Overdue / missed / error" for text and icons.
+  static Color danger(Brightness b) => b == Brightness.dark ? roseOnDark : rose;
+
   /// Blue-grey for "later" days.
   static const slate = lightTextSecondary;
 
-  /// Hero / progress / completed cards (white text sits on the navy→blue side).
+  /// Hero / progress / completed cards. The light end is a deep sky (white text stays above 4.5:1 everywhere).
   static const heroGradient = LinearGradient(
-    colors: [navy, blue, sky],
-    stops: [0.0, 0.62, 1.0],
+    colors: [navy, blue, Color(0xFF0E7AA8)],
+    stops: [0.0, 0.6, 1.0],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -74,16 +85,17 @@ class AppColors {
 }
 
 Color sectionColor(DaySection s, Brightness b) => switch (s) {
-  DaySection.overdue => AppColors.rose,
+  DaySection.overdue => AppColors.danger(b),
   DaySection.today => AppColors.today(b),
   DaySection.tomorrow => AppColors.tomorrow(b),
   DaySection.later => AppColors.later(b),
 };
 
-Color priorityColor(String p) => switch (p) {
-  'high' => AppColors.rose,
-  'low' => AppColors.sky,
-  _ => AppColors.amber,
+/// Priority stripe / dot. Pass the brightness so the colour keeps 3:1 against the surface.
+Color priorityColor(String p, [Brightness b = Brightness.light]) => switch (p) {
+  'high' => AppColors.danger(b),
+  'low' => b == Brightness.dark ? AppColors.sky : AppColors.skyDeep,
+  _ => AppColors.warn(b),
 };
 
 const ColorScheme lightScheme = ColorScheme(
@@ -162,6 +174,18 @@ const ColorScheme darkScheme = ColorScheme(
   surfaceTint: Colors.transparent,
 );
 
+/// Status-bar / navigation-bar icons that contrast with the app background: dark icons on the light theme,
+/// light icons on the dark one (the bars themselves are transparent, edge to edge).
+SystemUiOverlayStyle systemBarsFor(Brightness b) =>
+    (b == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark)
+        .copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarContrastEnforced: false,
+        );
+
 ThemeData buildTheme(Brightness brightness) {
   final scheme = brightness == Brightness.dark ? darkScheme : lightScheme;
   final shape16 = RoundedRectangleBorder(
@@ -178,6 +202,7 @@ ThemeData buildTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      systemOverlayStyle: systemBarsFor(brightness),
       titleTextStyle: TextStyle(
         fontSize: 24,
         fontWeight: FontWeight.w800,
@@ -418,9 +443,12 @@ InputDecoration fieldDecoration(
     errorText: error,
     prefixIcon: icon == null ? null : Icon(icon),
     filled: true,
-    fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-    border: border(Colors.transparent),
-    enabledBorder: border(Colors.transparent),
+    // a visible edge (3:1) so the field reads as a field, not as text on the page
+    fillColor: scheme.brightness == Brightness.dark
+        ? scheme.surfaceContainerHighest.withValues(alpha: 0.5)
+        : scheme.surfaceContainerLowest,
+    border: border(scheme.outline),
+    enabledBorder: border(scheme.outline),
     focusedBorder: border(scheme.primary, 1.6),
     errorBorder: border(scheme.error),
     focusedErrorBorder: border(scheme.error, 1.6),

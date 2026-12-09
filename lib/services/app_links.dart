@@ -98,7 +98,7 @@ Future<bool> shareExportFile(String json, DateTime now) async {
       ShareParams(
         files: [XFile(file.path, mimeType: 'application/json', name: name)],
         fileNameOverrides: [name],
-        subject: 'Ghonta data export',
+        subject: 'Shomoymoto data export',
       ),
     );
     return true;

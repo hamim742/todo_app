@@ -1,5 +1,5 @@
 name: app
-description: "A new Flutter project."
+description: "Shomoymoto (সময়মতো) — Bangla-first tasks, reminders and alarms."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -118,7 +118,7 @@ flutter:
   # see https://flutter.dev/to/font-from-package
 
 # App icon (regenerate with: dart run flutter_launcher_icons). Sources are in assets/icon/ (drawn by a PIL script:
-# navy→blue gradient, white bell, aqua check badge; ghonta-512/1024.png are the store/brand exports).
+# navy→blue gradient, white bell, aqua check badge; shomoymoto-512/1024.png are the store/brand exports).
 flutter_launcher_icons:
   android: true
   ios: true

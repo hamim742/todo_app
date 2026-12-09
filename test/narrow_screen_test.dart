@@ -39,19 +39,23 @@ void main() {
           for (var i = 0; i < 25; i++) {
             await tester.pump(const Duration(milliseconds: 100));
           }
-          for (final label in [
-            'Next',
-            'Missed',
-            'Done',
-            'Goals',
-            'Settings',
-            'Today',
-          ]) {
+          for (final label in ['Next', 'Goals', 'Settings', 'Today']) {
             await tester.tap(find.text(label).last);
             for (var i = 0; i < 8; i++) {
               await tester.pump(const Duration(milliseconds: 100));
             }
             expect(tester.takeException(), isNull, reason: 'tab $label');
+          }
+
+          // "Completed" is a page now, opened from Today's app bar
+          await tester.tap(find.byKey(const ValueKey('open-completed')));
+          for (var i = 0; i < 8; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(tester.takeException(), isNull, reason: 'completed page');
+          await tester.binding.handlePopRoute(); // system back
+          for (var i = 0; i < 8; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
           }
           // signed-in layout of the Settings tab too
           await appState.signIn(

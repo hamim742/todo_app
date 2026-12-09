@@ -686,4 +686,46 @@ void main() {
       },
     );
   });
+
+  group('first start with no connection', () {
+    test('the app opens and works on the phone; the first connection sends everything', () async {
+      final server = FakeServer()..offline = true;
+      await inApp(server, () async {
+        final s = await started();
+        expect(s.status, StartStatus.ready, reason: 'no retry screen');
+        expect(s.isLocalOnly, isTrue);
+        expect(s.isGuest, isTrue);
+        expect(
+          await s.addTask(title: 'Pay electricity bill', dueAt: inHours(5)),
+          isNull,
+        );
+        expect(titles(s), ['Pay electricity bill']);
+        expect(server.tasks, isEmpty);
+
+        server.offline = false;
+        await s.refresh(silent: true);
+        await s.flushOutbox();
+        expect(s.isLocalOnly, isFalse, reason: 'joined as a real guest');
+        expect(serverTitles(server), ['Pay electricity bill']);
+        expect(titles(s), ['Pay electricity bill']);
+      });
+    });
+
+    test(
+      'still offline on the next start: the saved tasks are there again',
+      () async {
+        final server = FakeServer()..offline = true;
+        await inApp(server, () async {
+          final s = await started();
+          await s.addTask(title: 'Buy medicine', dueAt: inHours(2));
+          await Future<void>.delayed(
+            const Duration(milliseconds: 20),
+          ); // let the save land
+          final again = await started();
+          expect(again.isLocalOnly, isTrue);
+          expect(titles(again), ['Buy medicine']);
+        });
+      },
+    );
+  });
 }

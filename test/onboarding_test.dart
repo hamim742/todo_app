@@ -91,7 +91,7 @@ void main() {
   ) async {
     await http.runWithClient(() async {
       await boot(tester);
-      expect(find.text('Welcome to Ghonta 👋'), findsOneWidget);
+      expect(find.text('Welcome to Shomoymoto 👋'), findsOneWidget);
       expect(find.text('Step 1 of 4'), findsOneWidget);
       expect(key('ob-back'), findsNothing, reason: 'no Back on the first step');
       expect(find.text('Skip'), findsOneWidget);
@@ -114,11 +114,11 @@ void main() {
 
       // 1 — language applies at once and is remembered
       await tapKey(tester, 'ob-lang-bn');
-      expect(find.text('ঘণ্টায় স্বাগতম 👋'), findsOneWidget);
+      expect(find.text('সময়মতো-তে স্বাগতম 👋'), findsOneWidget);
       expect(find.text('ধাপ ১/৪'), findsOneWidget);
       expect((await prefs()).getString('uiLang'), 'bn');
       await tapKey(tester, 'ob-lang-en');
-      expect(find.text('Welcome to Ghonta 👋'), findsOneWidget);
+      expect(find.text('Welcome to Shomoymoto 👋'), findsOneWidget);
       await tapKey(tester, 'ob-next');
 
       // 2 — name: the default "Guest" is not prefilled; it is saved to the account
@@ -392,7 +392,7 @@ void main() {
     addTearDown(() => defaultAppLang = AppLang.en);
     await http.runWithClient(() async {
       await boot(tester);
-      expect(find.text('ঘণ্টায় স্বাগতম 👋'), findsOneWidget);
+      expect(find.text('সময়মতো-তে স্বাগতম 👋'), findsOneWidget);
       expect(find.text('এড়িয়ে যান'), findsOneWidget);
     }, server.client);
   });

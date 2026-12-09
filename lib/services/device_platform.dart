@@ -36,7 +36,7 @@ abstract class DevicePlatform {
 }
 
 class _AndroidDevicePlatform implements DevicePlatform {
-  static const _channel = MethodChannel('com.ghonta.app/device');
+  static const _channel = MethodChannel('com.shomoymoto.app/device');
 
   bool get _android => !kIsWeb && Platform.isAndroid;
 

@@ -130,8 +130,10 @@ class TaskCard extends StatelessWidget {
                       width: 5,
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 300),
-                        color: priorityColor(task.priority)
-                            .withValues(alpha: done ? 0.35 : 1),
+                        color: priorityColor(
+                          task.priority,
+                          Theme.of(context).brightness,
+                        ).withValues(alpha: done ? 0.35 : 1),
                       ),
                     ),
                     InkWell(

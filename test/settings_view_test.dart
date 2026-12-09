@@ -60,7 +60,7 @@ void main() {
       final server = FakeServer();
       await http.runWithClient(() async {
         await openSettings(tester);
-        expect(find.text("You're using Ghonta as a guest"), findsOneWidget);
+        expect(find.text("You're using Shomoymoto as a guest"), findsOneWidget);
         expect(find.text('Create account'), findsOneWidget);
         expect(
           find.textContaining('By continuing you agree to our'),
@@ -82,8 +82,8 @@ void main() {
           'HELP & FEEDBACK',
           'Contact support',
           'Send feedback',
-          'Rate Ghonta',
-          'Share Ghonta',
+          'Rate Shomoymoto',
+          'Share Shomoymoto',
           'ABOUT',
           'Version',
           'Open-source licenses',
@@ -97,8 +97,8 @@ void main() {
             reason: 'overflow while showing "$text"',
           );
         }
-        await scrollTo(tester, find.textContaining('Ghonta · v'));
-        expect(find.textContaining('Ghonta · v'), findsOneWidget);
+        await scrollTo(tester, find.textContaining('Shomoymoto · v'));
+        expect(find.textContaining('Shomoymoto · v'), findsOneWidget);
         expect(tester.takeException(), isNull);
       }, server.client);
     });
@@ -121,7 +121,7 @@ void main() {
         expect(find.text('Hamim'), findsWidgets);
         expect(find.text('hamim@example.com'), findsOneWidget);
         expect(find.text('Synced'), findsOneWidget);
-        expect(find.text("You're using Ghonta as a guest"), findsNothing);
+        expect(find.text("You're using Shomoymoto as a guest"), findsNothing);
         await scrollTo(tester, find.text('Sign out'));
         expect(find.text('Sign out'), findsOneWidget);
         await scrollTo(tester, find.text('Delete account'));
@@ -313,7 +313,7 @@ void main() {
         await openSettings(tester);
         final fake = _FakeGoogle()..fail = GoogleNotConfigured();
         appState.googleAuth = fake;
-        await tester.tap(find.text('Google').first);
+        await tester.tap(find.byKey(const ValueKey('google-signin')));
         await settle(tester, 800);
         expect(find.text('Google sign-in needs setup'), findsOneWidget);
         expect(find.textContaining('Authentication'), findsOneWidget);
@@ -338,14 +338,14 @@ void main() {
         appState.googleAuth = fake;
 
         fake.fail = GoogleCancelled();
-        await tester.tap(find.text('Google').first);
+        await tester.tap(find.byKey(const ValueKey('google-signin')));
         await settle(tester, 800);
         expect(find.byType(SnackBar), findsNothing);
         expect(find.text('Google sign-in needs setup'), findsNothing);
 
         server.googleUnavailable = true;
         fake.fail = null;
-        await tester.tap(find.text('Google').first);
+        await tester.tap(find.byKey(const ValueKey('google-signin')));
         await settle(tester, 800);
         expect(
           find.textContaining("isn't available right now"),
@@ -354,7 +354,7 @@ void main() {
 
         server.googleUnavailable = false;
         await tester.pump(const Duration(seconds: 4));
-        await tester.tap(find.text('Google').first);
+        await tester.tap(find.byKey(const ValueKey('google-signin')));
         await settle(tester, 1500);
         expect(appState.isGuest, isFalse);
         expect(fake.signOuts, 3);

@@ -70,6 +70,7 @@ List<VoiceChipData> voicePreviewChips(ParsedVoice p) => [
         'daily' => 'প্রতিদিন',
         'weekly' => 'প্রতি সপ্তাহে',
         'monthly' => 'প্রতি মাসে',
+        'yearly' => 'প্রতি বছর',
         _ => 'পুনরাবৃত্তি',
       }),
     ),
@@ -624,8 +625,8 @@ class _VoiceSheetState extends State<VoiceSheet>
       'বুঝেছি — নিচের তথ্যগুলো দেখে নিন',
     ),
     VoiceState.noSpeech => tr(
-      "Didn't catch that. Tap the mic and try again.",
-      'ঠিক বুঝতে পারিনি। মাইকে চেপে আবার বলুন।',
+      "Didn’t hear anything. Tap the mic once, speak, then tap again when done.",
+      'কিছু শুনতে পাইনি। মাইকে একবার ট্যাপ করুন, কথা বলুন, শেষ হলে আবার ট্যাপ করুন।',
     ),
     VoiceState.noSound => tr(
       'No sound is reaching the microphone.',
@@ -875,10 +876,10 @@ class _VoiceSheetState extends State<VoiceSheet>
   Widget _permissionHelp(ColorScheme scheme) => _HelpCard(
     scheme: scheme,
     message: tr(
-      'Allow the microphone so Ghonta can hear you. If you chose “Don’t ask again”, turn it on in '
-          'Settings → Apps → Ghonta → Permissions → Microphone.',
-      'ঘণ্টা যেন আপনার কথা শুনতে পারে, তাই মাইক্রোফোনের অনুমতি দিন। “আর জিজ্ঞেস করবেন না” বেছে থাকলে '
-          'Settings → Apps → Ghonta → Permissions → Microphone থেকে চালু করুন।',
+      'Allow the microphone so Shomoymoto can hear you. If you chose “Don’t ask again”, turn it on in '
+          'Settings → Apps → Shomoymoto → Permissions → Microphone.',
+      'সময়মতো যেন আপনার কথা শুনতে পারে, তাই মাইক্রোফোনের অনুমতি দিন। “আর জিজ্ঞেস করবেন না” বেছে থাকলে '
+          'Settings → Apps → Shomoymoto → Permissions → Microphone থেকে চালু করুন।',
     ),
     actions: [
       TextButton(

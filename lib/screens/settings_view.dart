@@ -457,7 +457,10 @@ class _SettingsViewState extends State<SettingsView>
     await showInfoDialog(
       context,
       icon: Icons.star_rounded,
-      title: tr("Ghonta isn't on the store yet", 'ঘণ্টা এখনো স্টোরে আসেনি'),
+      title: tr(
+        "Shomoymoto isn't on the store yet",
+        'সময়মতো এখনো স্টোরে আসেনি',
+      ),
       message: tr(
         'Once it is published you will be able to rate it here. Thank you for the support!',
         'প্রকাশিত হলে এখান থেকেই রেটিং দিতে পারবেন। পাশে থাকার জন্য ধন্যবাদ!',
@@ -480,22 +483,65 @@ class _SettingsViewState extends State<SettingsView>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FilledButton.icon(
-          onPressed: () => showAuthSheet(context, signUp: true),
+        // Google first: almost every Android phone in Bangladesh already has a Google account — one tap, no password.
+        // Styled per Google's sign-in branding: white button, the four-colour G, dark text.
+        FilledButton(
+          key: const ValueKey('google-signin'),
+          onPressed: _googleBusy ? null : _google,
           style: FilledButton.styleFrom(
             backgroundColor: Colors.white,
-            foregroundColor: AppColors.navy,
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            disabledBackgroundColor: Colors.white.withValues(alpha: 0.85),
+            foregroundColor: const Color(0xFF1F1F1F),
+            padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 12),
           ),
-          icon: const Icon(Icons.person_add_alt_1_rounded),
-          label: Text(
-            tr('Create account', 'অ্যাকাউন্ট খুলুন'),
-            style: TextStyle(fontWeight: FontWeight.w800),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 180),
+            child: _googleBusy
+                ? const SizedBox(
+                    key: ValueKey('b'),
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2.2),
+                  )
+                : Row(
+                    key: const ValueKey('g'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const GoogleLogo(size: 20),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          tr(
+                            'Continue with Google',
+                            'Google দিয়ে চালিয়ে যান',
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ),
         const SizedBox(height: 8),
         Row(
           children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => showAuthSheet(context, signUp: true),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Colors.white60),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                label: Text(
+                  tr('Create account', 'অ্যাকাউন্ট খুলুন'),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () => showAuthSheet(context, signUp: false),
@@ -505,43 +551,9 @@ class _SettingsViewState extends State<SettingsView>
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 icon: const Icon(Icons.login_rounded, size: 18),
-                label: Text(tr('Sign in', 'সাইন ইন')),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: _googleBusy ? null : _google,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: Colors.white60),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: _googleBusy
-                      ? const SizedBox(
-                          key: ValueKey('b'),
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Row(
-                          key: ValueKey('g'),
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.g_mobiledata_rounded, size: 28),
-                            Flexible(
-                              child: Text(
-                                'Google',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
+                label: Text(
+                  tr('Sign in', 'সাইন ইন'),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ),
@@ -593,8 +605,8 @@ class _SettingsViewState extends State<SettingsView>
               Expanded(
                 child: Text(
                   tr(
-                    "You're using Ghonta as a guest",
-                    'আপনি অতিথি হিসেবে ঘণ্টা ব্যবহার করছেন',
+                    "You're using Shomoymoto as a guest",
+                    'আপনি অতিথি হিসেবে সময়মতো ব্যবহার করছেন',
                   ),
                   style: TextStyle(
                     color: Colors.white,
@@ -830,7 +842,7 @@ class _SettingsViewState extends State<SettingsView>
     return SettingsRow(
       key: const ValueKey('verify-email-row'),
       icon: Icons.mark_email_unread_outlined,
-      color: AppColors.amber,
+      color: AppColors.warn(Theme.of(context).brightness),
       title: tr('Email not confirmed', 'ইমেইল যাচাই করা হয়নি'),
       subtitle: waiting
           ? tr(
@@ -1091,7 +1103,7 @@ class _SettingsViewState extends State<SettingsView>
           title: tr('Contact support', 'সাপোর্টে যোগাযোগ'),
           color: AppColors.today(b),
           onTap: () =>
-              _link(() => composeSupportMail(subject: 'Ghonta support')),
+              _link(() => composeSupportMail(subject: 'Shomoymoto support')),
         ),
         SettingsRow(
           icon: Icons.rate_review_outlined,
@@ -1099,23 +1111,23 @@ class _SettingsViewState extends State<SettingsView>
           color: AppColors.tomorrow(b),
           onTap: () => _link(
             () => composeSupportMail(
-              subject: 'Ghonta feedback',
+              subject: 'Shomoymoto feedback',
               note: tr(
-                'What would make Ghonta better?',
-                'ঘণ্টাকে আরও ভালো করতে কী করা যায়?',
+                'What would make Shomoymoto better?',
+                'সময়মতো-কে আরও ভালো করতে কী করা যায়?',
               ),
             ),
           ),
         ),
         SettingsRow(
           icon: Icons.star_outline_rounded,
-          title: tr('Rate Ghonta', 'ঘণ্টাকে রেটিং দিন'),
-          color: AppColors.amber,
+          title: tr('Rate Shomoymoto', 'সময়মতো-কে রেটিং দিন'),
+          color: AppColors.warn(Theme.of(context).brightness),
           onTap: _rate,
         ),
         SettingsRow(
           icon: Icons.share_outlined,
-          title: tr('Share Ghonta', 'ঘণ্টা শেয়ার করুন'),
+          title: tr('Share Shomoymoto', 'সময়মতো শেয়ার করুন'),
           color: AppColors.today(b),
           onTap: _share,
         ),
@@ -1334,8 +1346,8 @@ class _NotificationsSheetState extends State<NotificationsSheet>
             const SizedBox(height: 4),
             Text(
               tr(
-                'Ghonta needs these to ring on time, even when the app is closed.',
-                'অ্যাপ বন্ধ থাকলেও সময়মতো বাজতে ঘণ্টার এগুলো দরকার।',
+                'Shomoymoto needs these to ring on time, even when the app is closed.',
+                'অ্যাপ বন্ধ থাকলেও ঠিক সময়ে বাজতে সময়মতো-র এগুলো দরকার।',
               ),
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
@@ -1523,7 +1535,7 @@ class _HeroPill extends StatelessWidget {
   );
 }
 
-/// A small white badge with a bold "G" (no asset or package needed).
+/// A small white badge with Google's four-colour G (for the "signed in with Google" pill).
 class _GoogleG extends StatelessWidget {
   const _GoogleG();
 
@@ -1531,21 +1543,60 @@ class _GoogleG extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 16,
     height: 16,
-    alignment: Alignment.center,
+    padding: const EdgeInsets.all(2),
     decoration: const BoxDecoration(
       color: Colors.white,
       shape: BoxShape.circle,
     ),
-    child: const Text(
-      'G',
-      style: TextStyle(
-        color: Color(0xFF4285F4),
-        fontSize: 11,
-        fontWeight: FontWeight.w900,
-        height: 1,
-      ),
-    ),
+    child: const GoogleLogo(size: 12),
   );
+}
+
+/// Google's "G" mark, drawn (no image asset, no package): blue, green, yellow and red arcs plus the blue bar.
+class GoogleLogo extends StatelessWidget {
+  const GoogleLogo({super.key, this.size = 18});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Google',
+    child: CustomPaint(size: Size.square(size), painter: _GoogleLogoPainter()),
+  );
+}
+
+class _GoogleLogoPainter extends CustomPainter {
+  static const _gGreen = 0xFF34A853; // google-brand
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width * 0.22;
+    final r = (size.width - w) / 2;
+    final c = size.center(Offset.zero);
+    final rect = Rect.fromCircle(center: c, radius: r);
+    double deg(double d) => d * 3.141592653589793 / 180;
+    Paint p(int color) => Paint()
+      ..color = Color(color)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w;
+    // the G opens to the right, above the bar: blue only runs from the bar downwards
+    canvas.drawArc(rect, 0, deg(45), false, p(0xFF4285F4)); // blue, right
+    canvas.drawArc(rect, deg(45), deg(90), false, p(_gGreen)); // green, bottom
+    canvas.drawArc(
+      rect,
+      deg(135),
+      deg(80),
+      false,
+      p(0xFFFBBC05),
+    ); // yellow, left
+    canvas.drawArc(rect, deg(215), deg(100), false, p(0xFFEA4335)); // red, top
+    canvas.drawRect(
+      Rect.fromLTRB(c.dx, c.dy - w / 2, c.dx + r + w / 2, c.dy + w / 2),
+      Paint()..color = const Color(0xFF4285F4),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// tr("Google sign-in needs setup", 'Google সাইন-ইন সেটআপ করতে হবে'): an info dialog with the Firebase steps as a numbered list.

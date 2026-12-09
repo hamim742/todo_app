@@ -6,6 +6,7 @@ import '../main.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../utils/dates.dart';
+import '../utils/repeat.dart';
 import '../utils/smart_fill.dart';
 import '../utils/voice_parser.dart';
 import 'voice_sheet.dart';
@@ -16,7 +17,16 @@ Map<String, String> get _repeatOptions => <String, String>{
   'daily': tr('Every day', 'প্রতিদিন'),
   'weekly': tr('Every week', 'প্রতি সপ্তাহে'),
   'monthly': tr('Every month', 'প্রতি মাসে'),
+  'yearly': tr('Every year', 'প্রতি বছর'),
+  'weekdays': tr('On chosen days', 'নির্দিষ্ট বারে'),
 };
+
+/// Day chips in the order a Bangladeshi calendar shows them (Saturday first). Values: 0 = Sunday … 6 = Saturday.
+const _dayOrder = [6, 0, 1, 2, 3, 4, 5];
+String _dayShort(int d) => tr(
+  const ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d],
+  const ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'][d],
+);
 
 /// Reminder lead times, labelled in the current UI language.
 Map<int, String> get remindOptions => <int, String>{
@@ -87,7 +97,14 @@ class _TaskFormState extends State<_TaskForm> {
             ? _task!.remindBefore
             : 0);
   late String _priority = _task?.priority ?? 'medium';
-  late String _repeat = _task?.repeat ?? 'none';
+  late String _repeat = _repeatOptions.containsKey(_task?.repeat)
+      ? _task!.repeat
+      : 'none';
+
+  /// For 'weekdays': the chosen LOCAL weekdays (0 = Sunday … 6 = Saturday).
+  late Set<int> _days = (_task != null && _task!.repeat == 'weekdays')
+      ? utcToLocalDays(_task!.repeatDays, _task!.dueAt)
+      : {_due.weekday % 7};
   late String? _goalId = _task != null
       ? (appState.goals.any((g) => g.id == _task!.goalId)
             ? _task!.goalId
@@ -279,6 +296,7 @@ class _TaskFormState extends State<_TaskForm> {
             remindBefore: _remind,
             priority: _priority,
             repeat: _repeat,
+            repeatDays: localToUtcDays(_days, _due),
             goalId: _goalId,
             viaVoice: _viaVoice,
           )
@@ -290,6 +308,7 @@ class _TaskFormState extends State<_TaskForm> {
             remindBefore: _remind,
             priority: _priority,
             repeat: _repeat,
+            repeatDays: localToUtcDays(_days, _due),
             goalId: _goalId,
           );
     if (!mounted) return;
@@ -325,6 +344,49 @@ class _TaskFormState extends State<_TaskForm> {
     onSelected: (_) => onTap(),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
   );
+
+  /// Which days a 'weekdays' task repeats on, plus a one-tap "Sun–Thu" (the Bangladeshi work / school week).
+  Widget _dayPicker(BuildContext context) {
+    const workWeek = {0, 1, 2, 3, 4};
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final d in _dayOrder)
+                FilterChip(
+                  key: ValueKey('repeat-day-$d'),
+                  label: Text(_dayShort(d)),
+                  selected: _days.contains(d),
+                  showCheckmark: false,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (on) => setState(() {
+                    // never leave it empty: the last day stays selected
+                    if (on) {
+                      _days = {..._days, d};
+                    } else if (_days.length > 1) {
+                      _days = {..._days}..remove(d);
+                    }
+                  }),
+                ),
+            ],
+          ),
+          TextButton.icon(
+            key: const ValueKey('repeat-workweek'),
+            onPressed: () => setState(() => _days = {...workWeek}),
+            icon: const Icon(Icons.work_outline_rounded, size: 18),
+            label: Text(
+              tr('Sun–Thu (work / school)', 'রবি–বৃহস্পতি (অফিস / স্কুল)'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -553,6 +615,7 @@ class _TaskFormState extends State<_TaskForm> {
                 onChanged: (v) => setState(() => _repeat = v ?? 'none'),
               ),
             ),
+            if (_repeat == 'weekdays') _dayPicker(context),
             _label(tr('Priority', 'গুরুত্ব')),
             _Flash(
               active: _flash.contains('priority'),
@@ -566,7 +629,7 @@ class _TaskFormState extends State<_TaskForm> {
                       icon: Icon(
                         Icons.circle,
                         size: 11,
-                        color: priorityColor(p),
+                        color: priorityColor(p, Theme.of(context).brightness),
                       ),
                     ),
                 ],

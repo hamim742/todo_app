@@ -31,6 +31,8 @@ const String firebaseMessagingSenderId = String.fromEnvironment(
   'FIREBASE_MESSAGING_SENDER_ID',
   defaultValue: '339278604248',
 );
+// TODO(launch): this id belongs to the old package (com.ghonta.app). Add an Android app "com.shomoymoto.app" in the
+// Firebase console (with the debug, upload and Play signing SHA-1s) and put its app id here, or Google sign-in fails.
 const String firebaseAndroidAppId = String.fromEnvironment(
   'FIREBASE_ANDROID_APP_ID',
   defaultValue: '1:339278604248:android:a302f5424521e655eef4ad',
@@ -54,13 +56,13 @@ const String firebaseIosBundleId = String.fromEnvironment(
 /// Public website that hosts /privacy and /terms.
 const String legalBaseUrl = String.fromEnvironment(
   'LEGAL_BASE_URL',
-  defaultValue: 'https://ghonta.example.com',
+  defaultValue: 'https://shomoymoto.example.com',
 );
 
 /// Where support / feedback e-mails go.
 const String supportEmail = String.fromEnvironment(
   'SUPPORT_EMAIL',
-  defaultValue: 'support@ghonta.example.com',
+  defaultValue: 'support@shomoymoto.example.com',
 );
 
 /// Store listings (empty until the app is published).
@@ -68,4 +70,4 @@ const String playStoreUrl = String.fromEnvironment('PLAY_STORE_URL');
 const String appStoreUrl = String.fromEnvironment('APP_STORE_URL');
 
 /// Product name shown in the UI.
-const String appName = 'Ghonta';
+const String appName = 'Shomoymoto';

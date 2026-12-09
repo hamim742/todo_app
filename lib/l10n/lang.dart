@@ -11,7 +11,7 @@ enum AppLang { bn, en }
 /// SharedPreferences key of the chosen UI language ('bn' / 'en').
 const kUiLangPrefKey = 'uiLang';
 
-/// Language for a brand-new install. Ghonta is Bangla-first; the test suite switches this to English
+/// Language for a brand-new install. Shomoymoto is Bangla-first; the test suite switches this to English
 /// (test/flutter_test_config.dart) so existing English assertions keep working.
 AppLang defaultAppLang = AppLang.bn;
 

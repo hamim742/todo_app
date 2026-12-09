@@ -155,8 +155,8 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
               context,
               Icons.open_in_browser_rounded,
               tr(
-                'The link opens the Ghonta website. Set your new password there, then sign in here with it.',
-                'লিংকটি ঘণ্টার ওয়েবসাইটে খুলবে। সেখানে নতুন পাসওয়ার্ড দিন, তারপর সেই পাসওয়ার্ড দিয়ে এখানে সাইন ইন করুন।',
+                'The link opens the Shomoymoto website. Set your new password there, then sign in here with it.',
+                'লিংকটি সময়মতো-র ওয়েবসাইটে খুলবে। সেখানে নতুন পাসওয়ার্ড দিন, তারপর সেই পাসওয়ার্ড দিয়ে এখানে সাইন ইন করুন।',
               ),
             ),
           ],

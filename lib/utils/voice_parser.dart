@@ -229,6 +229,12 @@ ParsedVoice parseVoiceTask(String raw, {DateTime? now}) {
       (_word(r'every\s*day|daily|each\s+day|প্রতিদিন|প্রত্যহ|দৈনিক'), 'daily'),
       (_word(r'every\s*week|weekly|প্রতি\s*সপ্তাহ(?:ে)?|সাপ্তাহিক'), 'weekly'),
       (_word(r'every\s*month|monthly|প্রতি\s*মাস(?:ে)?|মাসিক'), 'monthly'),
+      (
+        _word(
+          r'every\s*year|yearly|annually|প্রতি\s*বছর(?:ে)?|প্রতি\s*বৎসর|বার্ষিক|বাৎসরিক',
+        ),
+        'yearly',
+      ),
     ]) {
       t = _take(s, re);
       if (t.m != null) {

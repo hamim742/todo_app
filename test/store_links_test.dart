@@ -24,12 +24,12 @@ void main() {
     test('encodes spaces as %20 (not +) and keeps newlines', () {
       final u = buildMailto(
         to: 'a@b.com',
-        subject: 'Ghonta support',
+        subject: 'Shomoymoto support',
         body: 'Hello world\nLine 2',
       );
       expect(u.scheme, 'mailto');
       expect(u.path, 'a@b.com');
-      expect(u.toString(), contains('subject=Ghonta%20support'));
+      expect(u.toString(), contains('subject=Shomoymoto%20support'));
       expect(u.toString(), isNot(contains('+')));
       expect(u.toString(), contains('body=Hello%20world%0ALine%202'));
     });
@@ -54,7 +54,7 @@ void main() {
       build: '45',
       platform: 'Android',
     );
-    expect(body, contains('Ghonta 1.2.3 (45)'));
+    expect(body, contains('Shomoymoto 1.2.3 (45)'));
     expect(body, contains('Platform: Android'));
     expect(body, isNot(contains('@')));
     expect(
@@ -71,11 +71,11 @@ void main() {
   test('exportFileName pads month and day', () {
     expect(
       exportFileName(DateTime(2026, 3, 5)),
-      'ghonta-export-2026-03-05.json',
+      'shomoymoto-export-2026-03-05.json',
     );
     expect(
       exportFileName(DateTime(2026, 12, 31)),
-      'ghonta-export-2026-12-31.json',
+      'shomoymoto-export-2026-12-31.json',
     );
   });
 

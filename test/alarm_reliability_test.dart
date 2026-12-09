@@ -243,7 +243,7 @@ void main() {
         tester.widget<Text>(find.byKey(const ValueKey('steps-title'))).data,
         startsWith('টেকনো'),
       );
-      expect(find.textContaining('সেটিংস → অ্যাপস → ঘণ্টা'), findsWidgets);
+      expect(find.textContaining('সেটিংস → অ্যাপস → সময়মতো'), findsWidgets);
       expect(tester.takeException(), isNull);
       await close(tester);
     });

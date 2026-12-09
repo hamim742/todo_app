@@ -60,8 +60,8 @@ class AlarmGuide {
 
 // The last two steps are the same for every phone.
 const _lockInRecents = GuideStep(
-  'Open the recent apps screen, find Ghonta and lock it (pull the card down or tap the lock icon) so the phone never closes it.',
-  'রিসেন্ট অ্যাপস খুলে ঘণ্টা খুঁজুন এবং লক করে দিন (কার্ড নিচে টানুন বা লক আইকনে চাপুন), যাতে ফোন অ্যাপটা বন্ধ না করে।',
+  'Open the recent apps screen, find Shomoymoto and lock it (pull the card down or tap the lock icon) so the phone never closes it.',
+  'রিসেন্ট অ্যাপস খুলে সময়মতো খুঁজুন এবং লক করে দিন (কার্ড নিচে টানুন বা লক আইকনে চাপুন), যাতে ফোন অ্যাপটা বন্ধ না করে।',
 );
 const _thenTest = GuideStep(
   'Come back here and press “Test my alarm”. Lock your screen and wait a minute.',
@@ -75,12 +75,12 @@ AlarmGuide alarmGuideFor(PhoneFamily family) => switch (family) {
     'টেকনো · ইনফিনিক্স · আইটেল',
     [
       GuideStep(
-        'Open Settings → Apps → Ghonta → Battery and choose “Unrestricted” (on some phones: “No restrictions”).',
-        'সেটিংস → অ্যাপস → ঘণ্টা → ব্যাটারি খুলে “Unrestricted” বেছে নিন (কিছু ফোনে: “No restrictions”)।',
+        'Open Settings → Apps → Shomoymoto → Battery and choose “Unrestricted” (on some phones: “No restrictions”).',
+        'সেটিংস → অ্যাপস → সময়মতো → ব্যাটারি খুলে “Unrestricted” বেছে নিন (কিছু ফোনে: “No restrictions”)।',
       ),
       GuideStep(
-        'Open Phone Master → Autostart management (on some phones: Settings → Apps → Autostart) and turn Ghonta on.',
-        'Phone Master → Autostart management খুলুন (কিছু ফোনে: সেটিংস → অ্যাপস → Autostart) এবং ঘণ্টা চালু করুন।',
+        'Open Phone Master → Autostart management (on some phones: Settings → Apps → Autostart) and turn Shomoymoto on.',
+        'Phone Master → Autostart management খুলুন (কিছু ফোনে: সেটিংস → অ্যাপস → Autostart) এবং সময়মতো চালু করুন।',
       ),
       GuideStep(
         'Open Settings → Battery and turn off Power saving / Ultra power saving.',
@@ -96,8 +96,8 @@ AlarmGuide alarmGuideFor(PhoneFamily family) => switch (family) {
     'শাওমি · রেডমি · পোকো',
     [
       GuideStep(
-        'Open Settings → Apps → Manage apps → Ghonta → Autostart and turn it on.',
-        'সেটিংস → অ্যাপস → Manage apps → ঘণ্টা → Autostart খুলে চালু করুন।',
+        'Open Settings → Apps → Manage apps → Shomoymoto → Autostart and turn it on.',
+        'সেটিংস → অ্যাপস → Manage apps → সময়মতো → Autostart খুলে চালু করুন।',
       ),
       GuideStep(
         'On the same page open “Battery saver” and choose “No restrictions”.',
@@ -108,8 +108,8 @@ AlarmGuide alarmGuideFor(PhoneFamily family) => switch (family) {
         'একই পেজে “Other permissions” খুলে “Show on Lock screen” আর “Display pop-up windows while running in the background” চালু করুন।',
       ),
       GuideStep(
-        'Open Settings → Notifications → Ghonta and make sure notifications are on.',
-        'সেটিংস → নোটিফিকেশন → ঘণ্টা খুলে নোটিফিকেশন চালু আছে কি না দেখুন।',
+        'Open Settings → Notifications → Shomoymoto and make sure notifications are on.',
+        'সেটিংস → নোটিফিকেশন → সময়মতো খুলে নোটিফিকেশন চালু আছে কি না দেখুন।',
       ),
       _lockInRecents,
       _thenTest,
@@ -121,16 +121,16 @@ AlarmGuide alarmGuideFor(PhoneFamily family) => switch (family) {
     'রিয়েলমি · অপো · ওয়ানপ্লাস',
     [
       GuideStep(
-        'Open Settings → Apps → App management → Ghonta → App info and turn on “Allow auto-launch” (also called “Auto launch”).',
-        'সেটিংস → অ্যাপস → App management → ঘণ্টা খুলে “Allow auto-launch” (বা “Auto launch”) চালু করুন।',
+        'Open Settings → Apps → App management → Shomoymoto → App info and turn on “Allow auto-launch” (also called “Auto launch”).',
+        'সেটিংস → অ্যাপস → App management → সময়মতো খুলে “Allow auto-launch” (বা “Auto launch”) চালু করুন।',
       ),
       GuideStep(
         'On the same page open “Battery usage” and turn on “Allow background activity”.',
         'একই পেজে “Battery usage” খুলে “Allow background activity” চালু করুন।',
       ),
       GuideStep(
-        'Open Settings → Battery, find Ghonta and choose “Don’t optimise” (or “Allow background activity”).',
-        'সেটিংস → ব্যাটারি খুলে ঘণ্টা খুঁজুন এবং “Don’t optimise” (বা “Allow background activity”) বেছে নিন।',
+        'Open Settings → Battery, find Shomoymoto and choose “Don’t optimise” (or “Allow background activity”).',
+        'সেটিংস → ব্যাটারি খুলে সময়মতো খুঁজুন এবং “Don’t optimise” (বা “Allow background activity”) বেছে নিন।',
       ),
       _lockInRecents,
       _thenTest,
@@ -142,16 +142,16 @@ AlarmGuide alarmGuideFor(PhoneFamily family) => switch (family) {
     'ভিভো · আইকিউ',
     [
       GuideStep(
-        'Open Settings → Battery → Background power consumption management and allow Ghonta (also called “High background power consumption”).',
-        'সেটিংস → ব্যাটারি → Background power consumption management খুলে ঘণ্টাকে অনুমতি দিন (একে “High background power consumption”-ও বলে)।',
+        'Open Settings → Battery → Background power consumption management and allow Shomoymoto (also called “High background power consumption”).',
+        'সেটিংস → ব্যাটারি → Background power consumption management খুলে সময়মতো-কে অনুমতি দিন (একে “High background power consumption”-ও বলে)।',
       ),
       GuideStep(
-        'Open Settings → Apps → Autostart (or iManager → App manager → Autostart manager) and turn Ghonta on.',
-        'সেটিংস → অ্যাপস → Autostart (বা iManager → App manager → Autostart manager) খুলে ঘণ্টা চালু করুন।',
+        'Open Settings → Apps → Autostart (or iManager → App manager → Autostart manager) and turn Shomoymoto on.',
+        'সেটিংস → অ্যাপস → Autostart (বা iManager → App manager → Autostart manager) খুলে সময়মতো চালু করুন।',
       ),
       GuideStep(
-        'Open Settings → Apps → Ghonta → Battery and choose “Unrestricted”.',
-        'সেটিংস → অ্যাপস → ঘণ্টা → ব্যাটারি খুলে “Unrestricted” বেছে নিন।',
+        'Open Settings → Apps → Shomoymoto → Battery and choose “Unrestricted”.',
+        'সেটিংস → অ্যাপস → সময়মতো → ব্যাটারি খুলে “Unrestricted” বেছে নিন।',
       ),
       _lockInRecents,
       _thenTest,
@@ -167,12 +167,12 @@ AlarmGuide alarmGuideFor(PhoneFamily family) => switch (family) {
         'সেটিংস → ব্যাটারি (বা Battery and device care) → Background usage limits খুলুন।',
       ),
       GuideStep(
-        'Open “Never sleeping apps” and add Ghonta. If Ghonta is in “Sleeping apps” or “Deep sleeping apps”, remove it.',
-        '“Never sleeping apps”-এ ঘণ্টা যোগ করুন। ঘণ্টা “Sleeping apps” বা “Deep sleeping apps”-এ থাকলে সরিয়ে দিন।',
+        'Open “Never sleeping apps” and add Shomoymoto. If Shomoymoto is in “Sleeping apps” or “Deep sleeping apps”, remove it.',
+        '“Never sleeping apps”-এ সময়মতো যোগ করুন। সময়মতো “Sleeping apps” বা “Deep sleeping apps”-এ থাকলে সরিয়ে দিন।',
       ),
       GuideStep(
-        'Open Settings → Apps → Ghonta → Battery and choose “Unrestricted”.',
-        'সেটিংস → অ্যাপস → ঘণ্টা → ব্যাটারি খুলে “Unrestricted” বেছে নিন।',
+        'Open Settings → Apps → Shomoymoto → Battery and choose “Unrestricted”.',
+        'সেটিংস → অ্যাপস → সময়মতো → ব্যাটারি খুলে “Unrestricted” বেছে নিন।',
       ),
       _lockInRecents,
       _thenTest,
@@ -184,8 +184,8 @@ AlarmGuide alarmGuideFor(PhoneFamily family) => switch (family) {
     'হুয়াওয়ে · অনার',
     [
       GuideStep(
-        'Open Settings → Battery → App launch and find Ghonta.',
-        'সেটিংস → ব্যাটারি → App launch খুলে ঘণ্টা খুঁজুন।',
+        'Open Settings → Battery → App launch and find Shomoymoto.',
+        'সেটিংস → ব্যাটারি → App launch খুলে সময়মতো খুঁজুন।',
       ),
       GuideStep(
         'Turn off “Manage automatically”, then turn on all three: Auto-launch, Secondary launch and Run in background.',
@@ -201,12 +201,12 @@ AlarmGuide alarmGuideFor(PhoneFamily family) => switch (family) {
     'গুগল পিক্সেল ও অনুরূপ ফোন',
     [
       GuideStep(
-        'Open Settings → Apps → Ghonta → App battery usage and choose “Unrestricted”.',
-        'সেটিংস → অ্যাপস → ঘণ্টা → App battery usage খুলে “Unrestricted” বেছে নিন।',
+        'Open Settings → Apps → Shomoymoto → App battery usage and choose “Unrestricted”.',
+        'সেটিংস → অ্যাপস → সময়মতো → App battery usage খুলে “Unrestricted” বেছে নিন।',
       ),
       GuideStep(
-        'Open Settings → Apps → Special app access → Alarms & reminders and allow Ghonta.',
-        'সেটিংস → অ্যাপস → Special app access → Alarms & reminders খুলে ঘণ্টাকে অনুমতি দিন।',
+        'Open Settings → Apps → Special app access → Alarms & reminders and allow Shomoymoto.',
+        'সেটিংস → অ্যাপস → Special app access → Alarms & reminders খুলে সময়মতো-কে অনুমতি দিন।',
       ),
       GuideStep(
         'Turn off Battery Saver while you test.',
@@ -221,12 +221,12 @@ AlarmGuide alarmGuideFor(PhoneFamily family) => switch (family) {
     'আপনার ফোন',
     [
       GuideStep(
-        'Open Settings → Apps → Ghonta → Battery and choose “Unrestricted” (or “Don’t optimise”).',
-        'সেটিংস → অ্যাপস → ঘণ্টা → ব্যাটারি খুলে “Unrestricted” (বা “Don’t optimise”) বেছে নিন।',
+        'Open Settings → Apps → Shomoymoto → Battery and choose “Unrestricted” (or “Don’t optimise”).',
+        'সেটিংস → অ্যাপস → সময়মতো → ব্যাটারি খুলে “Unrestricted” (বা “Don’t optimise”) বেছে নিন।',
       ),
       GuideStep(
-        'If your phone has an “Autostart”, “Auto-launch” or “Background activity” setting, turn it on for Ghonta.',
-        'আপনার ফোনে “Autostart”, “Auto-launch” বা “Background activity” থাকলে ঘণ্টার জন্য চালু করুন।',
+        'If your phone has an “Autostart”, “Auto-launch” or “Background activity” setting, turn it on for Shomoymoto.',
+        'আপনার ফোনে “Autostart”, “Auto-launch” বা “Background activity” থাকলে সময়মতো-র জন্য চালু করুন।',
       ),
       GuideStep(
         'Turn off Battery Saver / Power saving while you test.',

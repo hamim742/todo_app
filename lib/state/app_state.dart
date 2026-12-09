@@ -449,10 +449,13 @@ class AppState extends ChangeNotifier {
       try {
         await _guestLogin();
       } on ApiException catch (e) {
-        startError = e.message;
-        status = StartStatus.failed;
-        notifyListeners();
-        return;
+        if (!_canStartOffline(e)) {
+          startError = e.message;
+          status = StartStatus.failed;
+          notifyListeners();
+          return;
+        }
+        _startLocalGuest(); // no connection on the very first start: work on the phone, join the server later
       }
     }
 
@@ -475,7 +478,14 @@ class AppState extends ChangeNotifier {
     track(
       AnalyticsEvent.appOpen,
     ); // (once per cold start; does nothing unless the user opted in)
-    await refresh();
+    if (isLocalOnly) {
+      _nextRetryAt = DateTime.now().add(
+        const Duration(seconds: 20),
+      ); // the ticker tries the server again
+    } else {
+      await refresh();
+    }
+    await applyPendingDone(); // "Done" pressed on an alarm while the app was closed
     // the welcome tour asks at its own step (and when it ends); without it we ask once, as always
     if (!onboardingPending) _askNotificationPermissionOnce();
     unawaited(refreshAlarmNudge());
@@ -561,6 +571,53 @@ class AppState extends ChangeNotifier {
     _planningTimer = null;
   }
 
+  // ------------------------------------------------------------------ offline first start
+  /// Id prefix of the phone-only guest used until the server has been reached once.
+  static const kLocalUserPrefix = 'local-';
+
+  /// Working without any server session yet (first start with no connection). Tasks live on the phone and in the
+  /// outbox; the first successful connection creates the guest account and sends them.
+  bool get isLocalOnly =>
+      api.token == null && (user?.id.startsWith(kLocalUserPrefix) ?? false);
+
+  static bool _canStartOffline(ApiException e) =>
+      e.isNetwork || (e.statusCode ?? 0) >= 500;
+
+  void _startLocalGuest() {
+    final deviceId = _p!.getString('deviceId') ?? _randomHex(16);
+    user = SessionUser(
+      id: '$kLocalUserPrefix$deviceId',
+      name: tr('Guest', 'অতিথি'),
+      email: 'device${SessionUser.guestSuffix}',
+      provider: 'guest',
+    );
+    offline = true;
+    _attachCache();
+    firstLoadDone =
+        true; // an empty list is a real answer here, not "still loading"
+  }
+
+  bool _connecting = false;
+
+  /// Phone-only guest → real guest account. Quiet: on failure it just backs off and tries again later.
+  Future<void> _connectLocalGuest() async {
+    if (_connecting || !isLocalOnly) return;
+    _connecting = true;
+    try {
+      await _guestLogin();
+      offline = false;
+      _retryStep = 0;
+      _nextRetryAt = null;
+      notifyListeners();
+    } on ApiException {
+      final secs = (20 * pow(2, _retryStep)).clamp(20, 300).toInt();
+      _retryStep = min(_retryStep + 1, 6);
+      _nextRetryAt = DateTime.now().add(Duration(seconds: secs));
+    } finally {
+      _connecting = false;
+    }
+  }
+
   Future<bool>? _guestInFlight;
   Future<bool> _guestLogin() => _guestInFlight ??= _doGuestLogin().whenComplete(
     () => _guestInFlight = null,
@@ -597,6 +654,13 @@ class AppState extends ChangeNotifier {
     if (u is Map<String, dynamic>) {
       user = SessionUser.fromJson(u);
       await p.setString('user', jsonEncode(user!.toJson()));
+      final old = _cacheOwner;
+      if (old != null && old.startsWith(kLocalUserPrefix) && old != user!.id) {
+        // the phone-only guest's tasks and unsent changes now belong to the real guest (sent by the next sync)
+        _cacheOwner = user!.id;
+        await _persist();
+        await _store?.remove(old);
+      }
       _attachCache();
       _applyServerPlanning(u);
     }
@@ -717,6 +781,7 @@ class AppState extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
+    await _connectLocalGuest();
     try {
       final data = await api.post(
         '/auth/upgrade',
@@ -736,6 +801,7 @@ class AppState extends ChangeNotifier {
     required String password,
     bool bringTasks = false,
   }) async {
+    await _connectLocalGuest();
     if (bringTasks && isGuest) await _flushBeforeLeaving(); // unsent guest changes must reach the server before the merge
     try {
       final data = await api.post(
@@ -757,6 +823,7 @@ class AppState extends ChangeNotifier {
 
   /// Google sign-in. From a guest, this device's tasks always come along (the server keeps them).
   Future<AuthOutcome> signInWithGoogle() async {
+    await _connectLocalGuest();
     if (isGuest) await _flushBeforeLeaving();
     try {
       final idToken = await googleAuth.fetchIdToken();
@@ -1008,6 +1075,14 @@ class AppState extends ChangeNotifier {
 
   // ------------------------------------------------------------------ loading
   Future<void> refresh({bool silent = false}) async {
+    if (isLocalOnly) {
+      await _connectLocalGuest();
+      if (isLocalOnly) {
+        offline = true;
+        notifyListeners();
+        return; // still no server: what is on the phone is the truth
+      }
+    }
     if (!silent) {
       loading = true;
       error = null;
@@ -1357,6 +1432,13 @@ class AppState extends ChangeNotifier {
     if (crossed || newDay) {
       notifyListeners(); // task just became "missed" / day rolled over
     }
+    if (isLocalOnly &&
+        !_connecting &&
+        (_nextRetryAt == null || !now.isBefore(_nextRetryAt!))) {
+      unawaited(
+        refresh(silent: true),
+      ); // first start was offline: join the server once it is reachable
+    }
     // unsent changes: try again when the back-off allows
     if (_outbox.isNotEmpty &&
         _flushing == null &&
@@ -1397,6 +1479,20 @@ class AppState extends ChangeNotifier {
 
   /// Called when a snooze action fired in the notification shade.
   Future<void> onNotificationSnoozed(String taskId) => refresh(silent: true);
+
+  /// "Done" pressed on an alarm (just now, or while the app was closed): tick those tasks off here, which also
+  /// syncs them and creates the next occurrence of a repeating task.
+  Future<void> applyPendingDone() async {
+    final p = _p;
+    if (p == null) return;
+    final ids = await takePendingDone(p);
+    for (final raw in ids) {
+      final id = _aliases[raw] ?? raw;
+      final i = tasks.indexWhere((x) => x.id == id);
+      if (i < 0 || tasks[i].completed) continue;
+      await toggleDone(tasks[i]);
+    }
+  }
 
   Future<void> _runSync() async {
     _syncRunning = true;
@@ -1470,14 +1566,30 @@ class AppState extends ChangeNotifier {
     // Like the server: completing a repeating task creates its next occurrence. Provisional — the server's own
     // copy replaces it after the sync (it has no queued change of its own, so no duplicate is ever sent).
     final repeats = done && original.repeat != 'none';
+    // the server already made the next one (it does when the time passes): don't add a second
+    final key = repeatSeriesKey(original);
+    final hasNext =
+        repeats &&
+        tasks.any(
+          (x) =>
+              !x.completed &&
+              x.id != original.id &&
+              x.dueAt.isAfter(original.dueAt) &&
+              repeatSeriesKey(x) == key,
+        );
     Task? next;
-    if (repeats) {
+    if (repeats && !hasNext) {
       next = original.copyWith(
         id: _newLocalId(),
         completed: false,
         clearSnooze: true,
         clearCompletedAt: true,
-        dueAt: nextOccurrence(original.dueAt, original.repeat, now),
+        dueAt: nextOccurrence(
+          original.dueAt,
+          original.repeat,
+          now,
+          original.repeatDays,
+        ),
       );
       tasks.add(next);
     }
@@ -1551,9 +1663,11 @@ class AppState extends ChangeNotifier {
     int remindBefore = 0,
     String priority = 'medium',
     String repeat = 'none',
+    List<int> repeatDays = const [],
     String? goalId,
     bool viaVoice = false,
   }) async {
+    final days = repeat == 'weekdays' ? repeatDays : const <int>[];
     final desc = (description == null || description.isEmpty)
         ? null
         : description;
@@ -1566,6 +1680,7 @@ class AppState extends ChangeNotifier {
       priority: priority,
       completed: false,
       repeat: repeat,
+      repeatDays: days,
       goalId: goalId,
     );
     tasks.add(local);
@@ -1582,6 +1697,7 @@ class AppState extends ChangeNotifier {
         'remindBefore': remindBefore,
         'priority': priority,
         'repeat': repeat,
+        if (days.isNotEmpty) 'repeatDays': days,
         'goalId': goalId,
       },
     );
@@ -1606,8 +1722,10 @@ class AppState extends ChangeNotifier {
     required int remindBefore,
     required String priority,
     required String repeat,
+    List<int> repeatDays = const [],
     String? goalId,
   }) async {
+    final days = repeat == 'weekdays' ? repeatDays : const <int>[];
     final i = tasks.indexWhere((x) => x.id == t.id);
     if (i < 0) return null;
     final original = tasks[i];
@@ -1628,6 +1746,7 @@ class AppState extends ChangeNotifier {
       remindBefore: remindBefore,
       priority: priority,
       repeat: repeat,
+      repeatDays: days,
       goalId: goalId,
       clearGoal: goalId == null,
       clearSnooze: timeChanged,
@@ -1640,6 +1759,7 @@ class AppState extends ChangeNotifier {
       'remindBefore': remindBefore,
       'priority': priority,
       'repeat': repeat,
+      'repeatDays': days,
       'goalId': goalId,
     };
     // Still waiting to be created: just fold the edit into the create — nothing to send twice.

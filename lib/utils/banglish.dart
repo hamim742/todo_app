@@ -43,6 +43,7 @@ final List<(RegExp, String)> _rules = [
   (_re(r'pr[oa]ti?din(?:e)?|prodin|roj|rojke'), 'প্রতিদিন'),
   (_re(r'pr[oa]ti\s*sh?optaho(?:e)?'), 'প্রতি সপ্তাহ'),
   (_re(r'pr[oa]ti\s*mash?(?:e)?'), 'প্রতি মাস'),
+  (_re(r'pr[oa]ti\s*b[oa]chh?[oa]re?|pr[oa]ti\s*bosor'), 'প্রতি বছর'),
   // ---- priority
   (_re(r'(?:joruri|jaruri|zaruri|joruree)'), 'জরুরি'),
   (_re(r'gurutto?\s*pu?rno'), 'গুরুত্বপূর্ণ'),

@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/rendering.dart' show Color;
 
 /// The app palette is navy / blue / sky / aqua + red (overdue, delete) + amber (late, snooze). Green is not part of it.
-/// (The only green allowed anywhere is Google's own logo, which is an asset and not drawn in code.)
+/// (The only green allowed anywhere is Google's own "G" mark — drawn in code on the sign-in button. That one line
+/// carries the marker `google-brand` and is skipped.)
 bool _green(int r, int g, int b) {
   final hsv = HSVColor.fromColor(Color.fromARGB(255, r, g, b));
   return hsv.hue >= 70 &&
@@ -55,6 +56,7 @@ void main() {
       for (var i = 0; i < lines.length; i++) {
         final l = lines[i];
         if (l.trimLeft().startsWith('//')) continue;
+        if (l.contains('google-brand')) continue; // Google's own logo colours
         for (final m in hex.allMatches(l)) {
           final v = [
             for (var k = 1; k <= 3; k++) int.parse(m.group(k)!, radix: 16),

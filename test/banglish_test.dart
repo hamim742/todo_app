@@ -42,6 +42,13 @@ void main() {
       remind: null,
     ),
     (
+      'proti bochor ammur birthday',
+      'Ammur birthday',
+      null,
+      repeat: 'yearly',
+      remind: null,
+    ),
+    (
       'protidin raat 10tay oshudh khabo',
       'Oshudh khabo',
       '2026-12-01T22:00',

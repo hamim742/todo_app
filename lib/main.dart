@@ -61,6 +61,7 @@ Future<void> main() async {
   await appState.loadSettings();
   NotificationService.instance.onSnoozed = (id) =>
       appState.onNotificationSnoozed(id);
+  NotificationService.instance.onDone = (_) => appState.applyPendingDone();
   // tapping a "plan tomorrow" notification (app open, or cold start) runs the voice → new-task flow
   NotificationService.instance.onPlanTapped = appState.requestPlanTomorrow;
   if (NotificationService.instance.takeLaunchedForPlan()) {
@@ -74,7 +75,7 @@ Future<void> main() async {
       ),
       error: true,
     );
-    appState.tabRequest.value = 5;
+    appState.tabRequest.value = 3; // Settings
   };
   runApp(const TodoApp());
   appState.start();
@@ -113,7 +114,7 @@ class _TodoAppState extends State<TodoApp> {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: appState.themeMode,
       builder: (context, mode, _) => MaterialApp(
-        title: tr('Ghonta', 'ঘণ্টা'),
+        title: tr('Shomoymoto', 'সময়মতো'),
         debugShowCheckedModeBanner: false,
         scaffoldMessengerKey: messengerKey,
         theme: buildTheme(Brightness.light),
@@ -122,6 +123,11 @@ class _TodoAppState extends State<TodoApp> {
         locale: appLocale,
         supportedLocales: const [Locale('bn'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        // screens without an app bar (splash, retry) get the same readable status-bar icons
+        builder: (context, child) => AnnotatedRegion(
+          value: systemBarsFor(Theme.of(context).brightness),
+          child: child ?? const SizedBox.shrink(),
+        ),
         home: const _Gate(),
       ),
     );
@@ -203,7 +209,7 @@ class _SplashState extends State<_Splash> with SingleTickerProviderStateMixin {
             ),
             const SizedBox(height: 22),
             Text(
-              tr('Ghonta', 'ঘণ্টা'),
+              tr('Shomoymoto', 'সময়মতো'),
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),

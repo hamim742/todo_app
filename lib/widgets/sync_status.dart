@@ -23,7 +23,7 @@ class SyncStatusBar extends StatelessWidget {
     }
 
     final b = Theme.of(context).brightness;
-    final tone = offline ? AppColors.amber : AppColors.today(b);
+    final tone = offline ? AppColors.warn(b) : AppColors.today(b);
     final String text;
     if (offline) {
       text = pending > 0

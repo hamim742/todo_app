@@ -108,7 +108,7 @@ class Analytics {
     }
   }
 
-  /// Whether the one-time "help improve Ghonta?" card at the end of the tour has been answered already.
+  /// Whether the one-time "help improve Shomoymoto?" card at the end of the tour has been answered already.
   bool get asked => _p?.getBool(kAskedKey) ?? false;
   Future<void> markAsked() async {
     try {

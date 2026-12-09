@@ -1,4 +1,4 @@
-# Ghonta — Play Store & App Store checklist
+# Shomoymoto (সময়মতো) — Play Store & App Store checklist
 
 What is already done in the code, and what **you** still have to decide or do. Nothing here has been
 submitted or tested on a store; treat the policy notes as a starting point and re-check the current
@@ -13,29 +13,27 @@ store rules before submitting (they change).
 | Terms acceptance when creating an account | Create-account sheet (required checkbox) |
 | Data export | Settings → *Export my data* (JSON via the share sheet) |
 | Support / feedback / rate / share | Settings → Help & feedback (`SUPPORT_EMAIL`, store URLs) |
-| App name **Ghonta**, app icon (adaptive on Android) | `android/.../AndroidManifest.xml`, `ios/Runner/Info.plist`, `assets/icon/` |
+| App name **Shomoymoto**, app icon (adaptive on Android) | `android/.../AndroidManifest.xml`, `ios/Runner/Info.plist`, `assets/icon/` |
 | Release builds **block cleartext (http)** traffic | `usesCleartextTraffic` now only in `android/app/src/debug` and `profile` |
 | Release signing scaffold | `android/app/build.gradle.kts` reads `android/key.properties` (ignored by git) |
 
 ## 1. Things you must decide / do yourself
 
 ### 1.1 Unique app ID (do this BEFORE the first upload — it can never change afterwards)
-Pick e.g. `com.yourname.ghonta` and change it in:
-- `android/app/build.gradle.kts` → `namespace` **and** `applicationId`
-- `android/app/src/main/kotlin/com/example/app/MainActivity.kt` → `package` line **and** move the file to the matching folder (`.../kotlin/com/yourname/ghonta/`)
+Done: the package is **`com.shomoymoto.app`** (Android `namespace` + `applicationId`, Kotlin folder `kotlin/com/shomoymoto/app/`, iOS/macOS bundle id). It can never change after the first upload.
 - iOS: Xcode → Runner target → *Bundle Identifier* (`PRODUCT_BUNDLE_IDENTIFIER` in `ios/Runner.xcodeproj/project.pbxproj`; the `RunnerTests` ones too)
 - **Google sign-in (Firebase):** register the Android app in Firebase console with the *new* package name + your SHA-1/SHA-256 (debug *and* release/Play-signing), then use that app's new `appId` in `FIREBASE_ANDROID_APP_ID` (see 1.3b). The notification receivers in the manifest are plugin classes — they do **not** change with the app ID.
 
 ### 1.2 Android signing key
 ```bash
-keytool -genkey -v -keystore ~/ghonta-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+keytool -genkey -v -keystore ~/shomoymoto-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
 ```
 Create `android/key.properties` (already git-ignored — never commit it or the `.jks`):
 ```
 storePassword=...
 keyPassword=...
 keyAlias=upload
-storeFile=/absolute/path/to/ghonta-upload.jks
+storeFile=/absolute/path/to/shomoymoto-upload.jks
 ```
 Without this file, release builds fall back to the debug key (fine locally, **not accepted by Play**). Back up the keystore; enrol in *Play App Signing*.
 
@@ -80,7 +78,7 @@ Guideline 4.8: an app that offers a third-party login (Google) must also offer a
 This is not implemented — your decision.
 
 ### 1.6 ⚠️ Google Play: exact alarms
-The manifest declares `SCHEDULE_EXACT_ALARM` **and** `USE_EXACT_ALARM`. Play only allows `USE_EXACT_ALARM` for alarm-clock/timer and calendar-style apps and asks you to justify it in the Play Console *Permissions declaration*; a to-do reminder app may be challenged. Safer path: keep `SCHEDULE_EXACT_ALARM` (the app already asks the user and falls back to inexact alarms) and delete the `USE_EXACT_ALARM` line unless you declare the app as an alarm/calendar-type app. `POST_NOTIFICATIONS` (Android 13+) is requested at runtime; `RECEIVE_BOOT_COMPLETED` re-schedules alarms after a reboot.
+Done: `USE_EXACT_ALARM` was removed; only `SCHEDULE_EXACT_ALARM` is declared. (Background: Play only allows `USE_EXACT_ALARM` for alarm-clock/timer and calendar-style apps and asks you to justify it in the Play Console *Permissions declaration*; a to-do reminder app may be challenged. Safer path: keep `SCHEDULE_EXACT_ALARM` (the app already asks the user and falls back to inexact alarms) and delete the `USE_EXACT_ALARM` line unless you declare the app as an alarm/calendar-type app.) `POST_NOTIFICATIONS` (Android 13+) is requested at runtime; `RECEIVE_BOOT_COMPLETED` re-schedules alarms after a reboot.
 
 ### 1.7 Account deletion URL
 Play's Data-safety form asks for a **web page** where users can request deletion. Point it to the website's Settings → Delete account (or a short page explaining the in-app steps + your support e-mail).
@@ -109,13 +107,13 @@ Collected by the developer's backend (MongoDB Atlas), nothing else. **No ads, no
 
 ## 3. Store listing — suggested text (edit freely)
 
-**Name:** Ghonta — Ghonta  
+**Name:** Shomoymoto — Shomoymoto  
 **Play short description (≤80):** Plan tasks, get real alarms, never miss a deadline. Sync across devices.  
 **Apple subtitle (≤30):** Tasks, alarms & goals  
 **Apple keywords (≤100):** todo,reminder,tasks,planner,alarm,checklist,goals,habit,productivity,schedule
 
 **Full description:**
-> Ghonta keeps your day simple. Add a task with a date and time, and Ghonta rings an alarm exactly when it matters — even when the app is closed.
+> Shomoymoto keeps your day simple. Add a task with a date and time, and Shomoymoto rings an alarm exactly when it matters — even when the app is closed.
 >
 > • Today, Tomorrow, Upcoming and Missed views, colour-coded at a glance  
 > • Real alarm-style reminders with one-tap Snooze  

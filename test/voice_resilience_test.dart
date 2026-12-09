@@ -84,7 +84,8 @@ class Rig {
 }
 
 const noMatch = 'error_no_match';
-const didntCatch = "Didn't catch that. Tap the mic and try again.";
+const didntCatch =
+    'Didn’t hear anything. Tap the mic once, speak, then tap again when done.';
 
 void main() {
   setUp(() {
@@ -335,7 +336,9 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text("Didn't catch that. Tap the mic and try again."),
+          find.text(
+            "Didn’t hear anything. Tap the mic once, speak, then tap again when done.",
+          ),
           findsNothing,
         );
         expect(fake.starts, 1, reason: 'a dead mic is not retried');
