@@ -78,8 +78,9 @@ void main() {
       await pumpFor(tester, 300);
       expect(
         tester
-            .widget<Text>(find.byKey(const ValueKey('voice-transcript')))
-            .data,
+            .widget<TextField>(find.byKey(const ValueKey('voice-transcript')))
+            .controller!
+            .text,
         'call mom tomorrow',
       );
       expect(
@@ -234,18 +235,35 @@ void main() {
   );
 
   testWidgets(
-    'Bangla not installed: explains, offers English, and nothing crashes',
+    'Bangla missing from the offline list is still TRIED (online recognisers support it)',
     (tester) async {
       await appState.setVoiceLanguage('bn');
       final fake = FakeSpeech()..locales = ['en_US', 'hi_IN'];
       await Harness(tester, fake).open();
+      expect(fake.starts, 1);
+      expect(fake.lastLocale, 'bn_BD');
+      expect(find.text('শুনছি… বলুন'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Bangla really unsupported (engine says so): explains, offers keyboard + English, nothing crashes',
+    (tester) async {
+      await appState.setVoiceLanguage('bn');
+      final fake = FakeSpeech()..locales = ['en_US', 'hi_IN'];
+      await Harness(tester, fake).open();
+      fake.issue(
+        SpeechIssue.languageUnavailable,
+        'error_language_not_supported',
+      );
+      await pumpFor(tester, 300);
 
       expect(
         find.text('Bangla voice isn’t available on this phone'),
         findsOneWidget,
       );
       expect(find.textContaining('Bengali'), findsOneWidget);
-      expect(fake.starts, 0);
+      expect(find.text('Type / dictate'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Use English'));
       await tester.tap(find.text('Use English'));
@@ -255,6 +273,42 @@ void main() {
       expect(find.text('Listening… go ahead'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'the heard text is editable: typing fixes it and the preview re-reads it (Banglish too)',
+    (tester) async {
+      final fake = FakeSpeech();
+      await Harness(tester, fake).open();
+      fake.hear('call mum', isFinal: true);
+      await pumpFor(tester, 300);
+      expect(find.text('Call mum'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('voice-transcript')),
+        'kal bikel 5tay mayke phone korbo',
+      );
+      await pumpFor(tester, 300);
+      expect(find.text('Mayke phone korbo'), findsOneWidget);
+      expect(find.text('Got it — check the details below'), findsOneWidget);
+    },
+  );
+
+  testWidgets('editing while it is still listening stops the recogniser', (
+    tester,
+  ) async {
+    final fake = FakeSpeech();
+    await Harness(tester, fake).open();
+    fake.hear('buy', isFinal: false);
+    await pumpFor(tester, 200);
+    final before = fake.cancels;
+    await tester.enterText(
+      find.byKey(const ValueKey('voice-transcript')),
+      'buy milk',
+    );
+    await pumpFor(tester, 300);
+    expect(fake.cancels, greaterThan(before));
+    expect(find.text('Buy milk'), findsOneWidget);
+  });
 
   testWidgets(
     'a recogniser that reports no locales still gets a try (Bangla -> bn_BD)',

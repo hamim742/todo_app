@@ -252,7 +252,10 @@ void main() {
           findsOneWidget,
         );
         expect(find.textContaining('Extended controls'), findsOneWidget);
-        expect(find.textContaining('isn’t muted or blocked'), findsOneWidget);
+        expect(
+          find.textContaining('muted or used by another app'),
+          findsOneWidget,
+        );
         expect(find.text('Type it instead'), findsOneWidget);
         expect(
           fake.cancels,
@@ -420,6 +423,11 @@ void main() {
       await appState.setVoiceLanguage('bn');
       final fake = FakeSpeech()..locales = ['en_US'];
       await Rig(tester, fake).open();
+      fake.issue(
+        SpeechIssue.languageUnavailable,
+        'error_language_not_supported',
+      );
+      await pumpFor(tester, 300);
       expect(
         find.text('Bangla voice isn’t available on this phone'),
         findsOneWidget,

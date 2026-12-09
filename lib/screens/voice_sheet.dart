@@ -151,6 +151,8 @@ class _VoiceSheetState extends State<VoiceSheet>
   VoiceState _state = VoiceState.starting;
   List<String> _locales = const [];
   String _transcript = '';
+  final TextEditingController _field = TextEditingController();
+  final FocusNode _focus = FocusNode();
   ParsedVoice? _parsed;
   String? _message;
   bool _settingsFailed = false;
@@ -166,6 +168,8 @@ class _VoiceSheetState extends State<VoiceSheet>
     _finalFallback?.cancel();
     _levelCheck?.cancel();
     _service.cancel();
+    _field.dispose();
+    _focus.dispose();
     _breath.dispose();
     _level.dispose();
     super.dispose();
@@ -197,16 +201,11 @@ class _VoiceSheetState extends State<VoiceSheet>
     await _service.cancel();
     if (!mounted) return;
     // No locale list (some devices report none): try the standard ids and let the recogniser decide.
+    // The locale list only reports what is installed OFFLINE; Google's recogniser usually still understands Bangla
+    // online. So never refuse up front: try the standard id and let the engine say if it really can't.
     final id =
         pickSpeechLocale(_lang, _locales) ??
-        (_locales.isEmpty ? (_lang == 'bn' ? 'bn_BD' : 'en_US') : null);
-    if (id == null) {
-      return setState(
-        () => _state = _lang == 'bn'
-            ? VoiceState.languageUnavailable
-            : VoiceState.unavailable,
-      );
-    }
+        (_lang == 'bn' ? 'bn_BD' : 'en_US');
     if (!auto) _retries = 0;
     _retrying = false;
     _samples.clear();
@@ -215,7 +214,7 @@ class _VoiceSheetState extends State<VoiceSheet>
     setState(() {
       _state = VoiceState.listening;
       if (!auto) {
-        _transcript = '';
+        _setTranscript('');
         _parsed = null;
         _message = null;
         _detail = null;
@@ -287,11 +286,37 @@ class _VoiceSheetState extends State<VoiceSheet>
       return _endedWithoutWords();
     }
     setState(() {
-      _transcript = t;
-      _parsed = t.isEmpty ? null : parseVoiceTask(t);
+      _setTranscript(t);
       if (isFinal) _state = t.isEmpty ? VoiceState.noSpeech : VoiceState.heard;
     });
     if (isFinal) _stopped();
+  }
+
+  void _setTranscript(String t) {
+    _transcript = t;
+    _parsed = t.trim().isEmpty ? null : parseVoiceTask(t);
+    if (_field.text != t) {
+      _field.value = TextEditingValue(
+        text: t,
+        selection: TextSelection.collapsed(offset: t.length),
+      );
+    }
+  }
+
+  /// The user typed / dictated with the keyboard / fixed a word: stop listening, keep their text, re-read it.
+  void _onEdited(String t) {
+    if (_state == VoiceState.listening || _state == VoiceState.processing) {
+      _service.cancel();
+      _stopped();
+    }
+    setState(() {
+      _transcript = t;
+      _parsed = t.trim().isEmpty ? null : parseVoiceTask(t);
+      _heardWords = t.trim().isNotEmpty;
+      _state = t.trim().isEmpty ? VoiceState.noSpeech : VoiceState.heard;
+      _message = null;
+      _detail = null;
+    });
   }
 
   /// The session ended and nothing was recognised.
@@ -514,15 +539,73 @@ class _VoiceSheetState extends State<VoiceSheet>
   Widget _noSoundHelp(ColorScheme scheme) => _HelpCard(
     scheme: scheme,
     message: tr(
-      'The microphone is on, but nothing is coming through.\n\n'
-          '• On an emulator: open Extended controls (…) → Microphone → turn ON “Virtual microphone uses host audio input”, '
-          'and allow the emulator to use the microphone in macOS System Settings → Privacy & Security → Microphone.\n'
-          '• On a phone: check the microphone isn’t muted or blocked, and that no other app is using it.',
-      'মাইক্রোফোন চালু আছে, কিন্তু কোনো শব্দ আসছে না।\n\n'
-          '• ফোনে: মাইক্রোফোন মিউট বা ব্লক করা আছে কি না, আর অন্য কোনো অ্যাপ এটা ব্যবহার করছে কি না দেখুন।\n'
-          '• এমুলেটরে: Extended controls (…) → Microphone → “Virtual microphone uses host audio input” চালু করুন।',
+      'No sound is coming through. On a phone, check the mic isn’t muted or used by another app. On an emulator: '
+          'Extended controls (…) → Microphone → “Virtual microphone uses host audio input”. You can still type below.',
+      'কোনো শব্দ আসছে না। ফোনে মাইক মিউট বা অন্য অ্যাপে ব্যস্ত কি না দেখুন। এমুলেটরে: Extended controls (…) → '
+          'Microphone → “Virtual microphone uses host audio input” চালু করুন। নিচে লিখেও দিতে পারেন।',
     ),
   );
+
+  /// What was heard — and the place to fix it. Tap to edit, or use the keyboard's own microphone (works in Bangla and
+  /// Banglish even when the in-app recogniser can't).
+  Widget _transcriptField(ColorScheme scheme, TextTheme text) {
+    final listening = _state == VoiceState.listening;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: listening
+              ? scheme.primary.withValues(alpha: 0.6)
+              : scheme.outlineVariant,
+        ),
+      ),
+      child: TextField(
+        key: const ValueKey('voice-transcript'),
+        controller: _field,
+        focusNode: _focus,
+        onChanged: _onEdited,
+        minLines: 1,
+        maxLines: 3,
+        textInputAction: TextInputAction.done,
+        keyboardType: TextInputType.multiline,
+        style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        decoration: InputDecoration(
+          isDense: true,
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+          hintText: listening
+              ? tr('Your words will appear here…', 'আপনার কথা এখানে দেখা যাবে…')
+              : tr(
+                  'Speak, or type here — Bangla, English or Banglish',
+                  'বলুন, বা এখানে লিখুন — বাংলা, English বা Banglish',
+                ),
+          hintStyle: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: scheme.onSurfaceVariant,
+          ),
+          suffixIcon: _transcript.isEmpty
+              ? null
+              : IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: tr('Clear', 'মুছুন'),
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  onPressed: () {
+                    _service.cancel();
+                    _stopped();
+                    setState(() {
+                      _setTranscript('');
+                      _state = VoiceState.noSpeech;
+                    });
+                    _focus.requestFocus();
+                  },
+                ),
+        ),
+      ),
+    );
+  }
 
   bool get _canUse =>
       _state != VoiceState.starting && (_parsed?.title.isNotEmpty ?? false);
@@ -600,20 +683,25 @@ class _VoiceSheetState extends State<VoiceSheet>
                   children: [
                     Text(
                       tr('Speak your task', 'বলে কাজ যোগ করুন'),
-                      style: text.headlineSmall?.copyWith(
+                      style: text.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
                       tr(
-                        'Say what and when — I’ll fill in the details. $example',
-                        'কী আর কখন বলুন — বাকিটা আমি পূরণ করে দেব। $example',
+                        'Say what and when. $example',
+                        'কী আর কখন বলুন। $example',
                       ),
-                      style: TextStyle(color: scheme.onSurfaceVariant),
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 10),
                     SegmentedButton<String>(
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity(vertical: -2),
+                      ),
                       showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(value: 'bn', label: Text('বাংলা')),
@@ -622,7 +710,7 @@ class _VoiceSheetState extends State<VoiceSheet>
                       selected: {_lang},
                       onSelectionChanged: (s) => _setLanguage(s.first),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 6),
                     Center(
                       child: _MicButton(
                         state: _state,
@@ -631,7 +719,7 @@ class _VoiceSheetState extends State<VoiceSheet>
                         onTap: _tapMic,
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 2),
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 200),
                       child: Text(
@@ -639,6 +727,7 @@ class _VoiceSheetState extends State<VoiceSheet>
                         key: ValueKey(_statusText),
                         textAlign: TextAlign.center,
                         style: TextStyle(
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: switch (_state) {
                             VoiceState.listening => scheme.primary,
@@ -667,39 +756,8 @@ class _VoiceSheetState extends State<VoiceSheet>
                       ),
                     if (_state == VoiceState.noSound) _noSoundHelp(scheme),
                     if (_showsDetail) _detailLine(scheme),
-                    const SizedBox(height: 14),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      constraints: const BoxConstraints(minHeight: 84),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: _state == VoiceState.listening
-                              ? scheme.primary.withValues(alpha: 0.6)
-                              : scheme.outlineVariant,
-                        ),
-                      ),
-                      child: Text(
-                        _transcript.isEmpty
-                            ? (_state == VoiceState.listening
-                                  ? tr(
-                                      'Your words will appear here…',
-                                      'আপনার কথা এখানে দেখা যাবে…',
-                                    )
-                                  : '—')
-                            : _transcript,
-                        key: const ValueKey('voice-transcript'),
-                        style: text.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          height: 1.35,
-                          color: _transcript.isEmpty
-                              ? scheme.onSurfaceVariant
-                              : scheme.onSurface,
-                        ),
-                      ),
-                    ),
+                    const SizedBox(height: 10),
+                    _transcriptField(scheme, text),
                     AnimatedSize(
                       duration: const Duration(milliseconds: 220),
                       curve: Curves.easeOutCubic,
@@ -707,7 +765,7 @@ class _VoiceSheetState extends State<VoiceSheet>
                       child: _parsed == null || _parsed!.title.isEmpty
                           ? const SizedBox(width: double.infinity)
                           : Padding(
-                              padding: const EdgeInsets.only(top: 14),
+                              padding: const EdgeInsets.only(top: 10),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -724,15 +782,15 @@ class _VoiceSheetState extends State<VoiceSheet>
                                   Text(
                                     _parsed!.title,
                                     key: const ValueKey('voice-title'),
-                                    style: text.titleMedium?.copyWith(
+                                    style: text.titleSmall?.copyWith(
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
                                   if (chips.isNotEmpty) ...[
-                                    const SizedBox(height: 10),
+                                    const SizedBox(height: 8),
                                     Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
+                                      spacing: 6,
+                                      runSpacing: 6,
                                       children: [
                                         for (final c in chips) _PreviewChip(c),
                                       ],
@@ -747,7 +805,7 @@ class _VoiceSheetState extends State<VoiceSheet>
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
@@ -768,14 +826,14 @@ class _VoiceSheetState extends State<VoiceSheet>
                           : tr('Try again', 'আবার চেষ্টা করুন'),
                     ),
                     style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: _canUse
@@ -784,7 +842,7 @@ class _VoiceSheetState extends State<VoiceSheet>
                     icon: const Icon(Icons.check_rounded),
                     label: Text(tr('Use this', 'এটাই নিন')),
                     style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -795,8 +853,8 @@ class _VoiceSheetState extends State<VoiceSheet>
             ),
             // pinned (not scrolled away on a short phone): the way out when speech can't be relied on
             if (_offersTyping) _typeInstead(scheme),
-            const SizedBox(height: 4),
             TextButton(
+              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
               onPressed: () => Navigator.pop(context),
               child: Text(tr('Cancel', 'বাতিল')),
             ),
@@ -838,15 +896,20 @@ class _VoiceSheetState extends State<VoiceSheet>
   Widget _languageHelp(ColorScheme scheme) => _HelpCard(
     scheme: scheme,
     message: tr(
-      'To speak Bangla, install it in your phone’s voice settings (Settings → Google → Voice typing / Speech services → '
-          'Languages → Bengali), or use the microphone on your keyboard. You can also speak English.',
-      'বাংলায় বলতে ফোনের ভয়েস সেটিংসে বাংলা ইনস্টল করুন (Settings → Google → Voice typing / Speech services → '
-          'Languages → Bengali), অথবা কিবোর্ডের মাইক্রোফোন ব্যবহার করুন। ইংরেজিতেও বলতে পারেন।',
+      'This phone’s voice service can’t do Bangla. Tap the box and use your keyboard’s 🎤 (Gboard supports Bangla), '
+          'or install it: Settings → Google → Voice typing → Languages → Bengali.',
+      'এই ফোনের ভয়েস সার্ভিস বাংলা বুঝছে না। নিচের বাক্সে চেপে কিবোর্ডের 🎤 ব্যবহার করুন (Gboard-এ বাংলা চলে), '
+          'অথবা Settings → Google → Voice typing → Languages → Bengali ইনস্টল করুন।',
     ),
     actions: [
+      TextButton.icon(
+        onPressed: _focus.requestFocus,
+        icon: const Icon(Icons.keyboard_alt_outlined, size: 18),
+        label: Text(tr('Type / dictate', 'লিখুন / বলুন')),
+      ),
       TextButton(
         onPressed: () => _setLanguage('en'),
-        child: Text(tr('Use English', 'ইংরেজি ব্যবহার করুন')),
+        child: Text(tr('Use English', 'ইংরেজি')),
       ),
     ],
   );
@@ -864,17 +927,41 @@ class _HelpCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(top: 12),
-    padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+    margin: const EdgeInsets.only(top: 6),
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
     decoration: BoxDecoration(
       color: AppColors.amber.withValues(alpha: 0.14),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(message, style: TextStyle(color: scheme.onSurface, height: 1.35)),
-        if (actions.isNotEmpty) Wrap(spacing: 4, children: actions),
+        Text(
+          message,
+          style: TextStyle(
+            color: scheme.onSurface,
+            height: 1.3,
+            fontSize: 12.5,
+          ),
+        ),
+        if (actions.isNotEmpty)
+          Wrap(
+            spacing: 2,
+            children: [
+              for (final a in actions)
+                Theme(
+                  data: Theme.of(context).copyWith(
+                    textButtonTheme: TextButtonThemeData(
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                    ),
+                  ),
+                  child: a,
+                ),
+            ],
+          ),
       ],
     ),
   );
@@ -950,8 +1037,8 @@ class _MicButton extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: SizedBox(
-          width: 150,
-          height: 150,
+          width: 104,
+          height: 104,
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -964,8 +1051,8 @@ class _MicButton extends StatelessWidget {
                   return Transform.scale(
                     scale: scale,
                     child: Container(
-                      width: 104,
-                      height: 104,
+                      width: 76,
+                      height: 76,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color:
@@ -981,8 +1068,8 @@ class _MicButton extends StatelessWidget {
               AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
                 curve: Curves.easeOutCubic,
-                width: 88,
-                height: 88,
+                width: 64,
+                height: 64,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: listening
@@ -997,14 +1084,14 @@ class _MicButton extends StatelessWidget {
                     if (listening)
                       BoxShadow(
                         color: AppColors.blue.withValues(alpha: 0.35),
-                        blurRadius: 22,
-                        offset: const Offset(0, 8),
+                        blurRadius: 16,
+                        offset: const Offset(0, 5),
                       ),
                   ],
                 ),
                 child: busy
                     ? Padding(
-                        padding: const EdgeInsets.all(28),
+                        padding: const EdgeInsets.all(20),
                         child: CircularProgressIndicator(
                           strokeWidth: 3,
                           color: scheme.primary,
@@ -1012,7 +1099,7 @@ class _MicButton extends StatelessWidget {
                       )
                     : Icon(
                         listening ? Icons.mic_rounded : Icons.mic_none_rounded,
-                        size: 40,
+                        size: 30,
                         color: listening
                             ? Colors.white
                             : scheme.onPrimaryContainer,

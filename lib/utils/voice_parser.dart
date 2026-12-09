@@ -3,6 +3,9 @@
 //   "Call mom tomorrow at 5 pm"          ->  title "Call mom",     tomorrow 17:00
 // Pure and dependency-free. This is a line-for-line port of frontend/src/utils/voiceParser.ts: both are tested
 // against the same shared/voice-fixtures.json, so the app and the website behave identically.
+// Banglish (Bangla in English letters: "kal bikel 5tay mayke phone korbo") is first rewritten by banglish.dart.
+
+import 'banglish.dart';
 
 /// What was understood from a spoken sentence.
 class ParsedVoice {
@@ -181,8 +184,9 @@ final _digitsOnly = RegExp(r'^\d+$');
 /// Understands [raw] (as typed or spoken) relative to [now] (defaults to the current time).
 ParsedVoice parseVoiceTask(String raw, {DateTime? now}) {
   final nowT = now ?? DateTime.now();
-  final language = _hasBangla.hasMatch(raw) ? 'bn' : 'en';
-  var s = ' ${_toAscii(raw).replaceAll(RegExp('[।,;!?"“”]'), ' ')} ';
+  final spoken = normalizeBanglish(raw);
+  final language = _hasBangla.hasMatch(spoken) ? 'bn' : 'en';
+  var s = ' ${_toAscii(spoken).replaceAll(RegExp('[।,;!?"“”]'), ' ')} ';
   ({RegExpMatch? m, String rest}) t;
 
   // ---- reminder lead time: "30 minutes before" / "১০ মিনিট আগে (মনে করাও)"
