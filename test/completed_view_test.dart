@@ -60,6 +60,16 @@ void main() {
       // grouping labels
       expect(find.text('Today'), findsWidgets);
       expect(find.text('Yesterday'), findsOneWidget);
+      // the same hint as the website sits under the list
+      await tester.dragUntilVisible(
+        find.text('Tap the check to move a task back to pending.'),
+        find.byType(ListView).first,
+        const Offset(0, -300),
+      );
+      expect(
+        find.text('Tap the check to move a task back to pending.'),
+        findsOneWidget,
+      );
       expect(find.text('Late today'), findsOneWidget);
       expect(find.text('Late by 2 h'), findsOneWidget);
       expect(find.text('Still pending'), findsNothing);

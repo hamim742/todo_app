@@ -106,7 +106,7 @@ void main() {
       );
 
       expect(find.textContaining('30 days left'), findsOneWidget);
-      expect(find.textContaining('Overdue by 2 days'), findsOneWidget);
+      expect(find.textContaining('2 days overdue'), findsOneWidget);
       expect(
         find.text('No target date'),
         findsNothing,
@@ -140,7 +140,7 @@ void main() {
           'Finish my course',
           'Read 12 books',
           'Launch my app',
-          'Exercise 3×/week',
+          'Exercise 3 times a week',
         ]) {
           expect(find.text(e), findsOneWidget, reason: e);
         }
@@ -171,7 +171,7 @@ void main() {
       await tester.tap(find.byType(FloatingActionButton));
       await settle(tester, 800);
       expect(find.text('Add goal'), findsOneWidget);
-      expect(find.text('Target date'), findsOneWidget);
+      expect(find.text('Target date (optional)'), findsOneWidget);
       for (final chip in ['No date', 'In 1 month', 'In 3 months', 'Pick…']) {
         expect(find.text(chip), findsOneWidget, reason: chip);
       }
@@ -242,14 +242,14 @@ void main() {
     final server = FakeServer()..addGoal('Dream', pending: 1);
     await openGoals(tester, server, () async {
       await openMenu(tester, 'Dream', 'Delete goal');
-      expect(find.text('Delete goal?'), findsOneWidget);
+      expect(find.text('Delete this goal?'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await settle(tester, 600);
       expect(find.text('Dream'), findsOneWidget);
       expect(server.requests, isNot(contains('DELETE /goals/goal0')));
 
       await openMenu(tester, 'Dream', 'Delete goal');
-      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete goal'));
       await settle(tester, 1500);
       expect(server.requests, contains('DELETE /goals/goal0'));
       expect(find.text('Dream'), findsNothing);
@@ -311,7 +311,7 @@ void main() {
       await tester.tap(find.text('Goals').last);
       await settle(tester, 1500);
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('Due tomorrow'), findsOneWidget);
+      expect(find.textContaining('1 day left'), findsOneWidget);
       expect(
         Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
         Brightness.dark,

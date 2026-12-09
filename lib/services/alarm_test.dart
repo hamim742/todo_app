@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'analytics.dart';
 import 'notification_service.dart';
 
 /// The notification side of "Test my alarm". The real one talks to [NotificationService]; tests use a fake.
@@ -112,6 +113,9 @@ class AlarmTestController extends ChangeNotifier {
   }
 
   Future<void> _record(bool ok) async {
+    track(
+      ok ? AnalyticsEvent.reminderTestOk : AnalyticsEvent.reminderTestFailed,
+    );
     history = [
       AlarmTestResult(_now(), ok),
       ...history,

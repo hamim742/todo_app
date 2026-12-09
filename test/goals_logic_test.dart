@@ -40,11 +40,11 @@ void main() {
     });
 
     test(
-      'tomorrow / today use their own wording (whatever the time of day)',
+      'tomorrow is "1 day left", today is "Due today" (whatever the time of day)',
       () {
         expect(
           goalDeadline(DateTime(2026, 12, 2, 0, 5), now)!.label,
-          'Due tomorrow',
+          '1 day left',
         );
         final t = goalDeadline(DateTime(2026, 12, 1, 8), now)!;
         expect(t.label, 'Due today');
@@ -58,11 +58,11 @@ void main() {
 
     test('overdue counts whole calendar days, singular for one', () {
       final one = goalDeadline(DateTime(2026, 11, 30, 23, 59), now)!;
-      expect(one.label, 'Overdue by 1 day');
+      expect(one.label, '1 day overdue');
       expect(one.tone, DeadlineTone.overdue);
       expect(
         goalDeadline(DateTime(2026, 11, 28), now)!.label,
-        'Overdue by 3 days',
+        '3 days overdue',
       );
     });
 
@@ -73,7 +73,7 @@ void main() {
       );
       expect(
         goalDeadline(DateTime(2026, 12, 29), DateTime(2027, 1, 2))!.label,
-        'Overdue by 4 days',
+        '4 days overdue',
       );
     });
   });

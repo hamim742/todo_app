@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/lang.dart';
 import '../main.dart';
+import '../services/analytics.dart';
 import '../services/device_platform.dart';
 import '../services/notification_service.dart';
 import '../theme.dart';
+import '../widgets/analytics_opt_in.dart';
 import '../utils/voice_parser.dart';
 import 'voice_sheet.dart';
 
@@ -104,14 +106,15 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     });
   }
 
-  Future<void> _close({bool toToday = false}) async {
-    await appState.completeOnboarding();
+  Future<void> _close({bool toToday = false, bool skipped = false}) async {
+    await appState.completeOnboarding(skipped: skipped);
+    await Analytics.instance.markAsked();
     if (!mounted) return;
     if (toToday) appState.tabRequest.value = 0;
     Navigator.of(context).pop();
   }
 
-  void _back() => _step == 0 ? _close() : _go(_step - 1);
+  void _back() => _step == 0 ? _close(skipped: true) : _go(_step - 1);
 
   // ------------------------------------------------------------------ actions
   Future<void> _saveName() async {
@@ -149,10 +152,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       },
     );
     if (!mounted || spoken == null) return;
-    await _create(spoken);
+    await _create(spoken, viaVoice: true);
   }
 
-  Future<void> _create(ParsedVoice parsed) async {
+  Future<void> _create(ParsedVoice parsed, {bool viaVoice = false}) async {
     final title = parsed.title.trim();
     if (title.isEmpty) return;
     setState(() {
@@ -167,6 +170,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       remindBefore: parsed.remindBefore ?? appState.defaultRemind,
       priority: parsed.priority ?? 'medium',
       repeat: parsed.repeat ?? 'none',
+      viaVoice: viaVoice,
     );
     if (!mounted) return;
     setState(() => _creating = false);
@@ -698,6 +702,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             style: TextStyle(color: scheme.error, fontWeight: FontWeight.w600),
           ),
         ),
+      const AnalyticsOptInCard(),
     ],
   );
 
@@ -749,7 +754,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             Expanded(
               child: TextButton(
                 key: const ValueKey('ob-skip'),
-                onPressed: () => _close(),
+                onPressed: () => _close(skipped: true),
                 child: Text(
                   _step == 3
                       ? tr('Skip, I\'ll do it later', 'এখন না, পরে করব')

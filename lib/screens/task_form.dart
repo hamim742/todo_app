@@ -110,11 +110,17 @@ class _TaskFormState extends State<_TaskForm> {
   SmartFillSuggestion? _suggest;
   String _smartDismissed = '';
 
+  /// The title came from the microphone (counted as "created by voice"; only the fact, never the words).
+  bool _viaVoice = false;
+
   @override
   void initState() {
     super.initState();
     final p = widget.prefill;
-    if (p != null && _task == null) _fill(p);
+    if (p != null && _task == null) {
+      _fill(p);
+      _viaVoice = p.title.isNotEmpty;
+    }
   }
 
   static int _nearestRemind(int minutes) => remindOptions.keys.reduce(
@@ -162,7 +168,10 @@ class _TaskFormState extends State<_TaskForm> {
       },
     );
     if (!mounted || r == null) return;
-    setState(() => _fill(r));
+    setState(() {
+      _fill(r);
+      _viaVoice = true;
+    });
   }
 
   void _onTitleChanged(String text) {
@@ -271,6 +280,7 @@ class _TaskFormState extends State<_TaskForm> {
             priority: _priority,
             repeat: _repeat,
             goalId: _goalId,
+            viaVoice: _viaVoice,
           )
         : await appState.updateTask(
             _task!,

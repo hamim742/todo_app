@@ -18,6 +18,8 @@ import '../utils/dates.dart' show timeLabel;
 import '../utils/sign_in_method.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/common.dart';
+import '../services/analytics.dart';
+import '../widgets/analytics_opt_in.dart';
 import '../widgets/legal_links.dart';
 import '../widgets/settings_widgets.dart';
 import 'alarm_reliability_screen.dart';
@@ -1016,6 +1018,22 @@ class _SettingsViewState extends State<SettingsView>
     caption: tr('Data & privacy', 'ডাটা ও গোপনীয়তা'),
     index: index,
     children: [
+      ValueListenableBuilder<bool>(
+        valueListenable: Analytics.instance.enabled,
+        builder: (context, on, _) => SettingsRow(
+          key: const ValueKey('analytics-row'),
+          icon: Icons.insights_rounded,
+          title: analyticsTitle(),
+          subtitle: analyticsExplain(),
+          showChevron: false,
+          trailing: Switch(
+            key: const ValueKey('analytics-switch'),
+            value: on,
+            onChanged: (v) => Analytics.instance.setOptIn(v),
+          ),
+          onTap: () => Analytics.instance.setOptIn(!on),
+        ),
+      ),
       SettingsRow(
         icon: Icons.ios_share_rounded,
         title: tr('Export my data', 'আমার ডাটা ডাউনলোড'),

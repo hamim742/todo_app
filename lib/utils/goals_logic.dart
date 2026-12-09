@@ -5,7 +5,7 @@ import '../l10n/lang.dart';
 
 enum DeadlineTone { far, today, overdue }
 
-/// "30 days left" / "Due today" / "Overdue by 3 days".
+/// "30 days left" / "1 day left" / "Due today" / "3 days overdue" — the same wording as the website.
 class GoalDeadline {
   const GoalDeadline(this.label, this.tone);
   final String label;
@@ -19,7 +19,7 @@ GoalDeadline? goalDeadline(DateTime? target, DateTime now) {
   if (d < 0) {
     return GoalDeadline(
       tr(
-        'Overdue by ${-d} day${d == -1 ? '' : 's'}',
+        d == -1 ? '1 day overdue' : '${-d} days overdue',
         '${n(-d)} দিন পেরিয়ে গেছে',
       ),
       DeadlineTone.overdue,
@@ -28,10 +28,10 @@ GoalDeadline? goalDeadline(DateTime? target, DateTime now) {
   if (d == 0) {
     return GoalDeadline(tr('Due today', 'আজ শেষ দিন'), DeadlineTone.today);
   }
-  if (d == 1) {
-    return GoalDeadline(tr('Due tomorrow', 'কাল শেষ দিন'), DeadlineTone.far);
-  }
-  return GoalDeadline(tr('$d days left', '${n(d)} দিন বাকি'), DeadlineTone.far);
+  return GoalDeadline(
+    tr(d == 1 ? '1 day left' : '$d days left', 'আর ${n(d)} দিন বাকি'),
+    DeadlineTone.far,
+  );
 }
 
 /// A goal is achieved when it has tasks and every one is done.

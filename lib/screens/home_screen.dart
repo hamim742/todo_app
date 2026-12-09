@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +8,7 @@ import '../main.dart';
 import '../utils/bangla_calendar.dart';
 import '../models/models.dart';
 import '../theme.dart';
+import '../services/analytics.dart';
 import '../services/planning.dart';
 import '../utils/dates.dart';
 import '../utils/voice_parser.dart';
@@ -138,6 +141,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Back in the foreground: pick up changes quietly (also re-derives "missed").
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      unawaited(Analytics.instance.flush()); // send the usage counts (if the user opted in) before going to the background
+    }
     if (state == AppLifecycleState.resumed) {
       appState.refresh(silent: true);
       appState.recheckEmailVerification(); // confirmed in the e-mail on the website → drop the reminder

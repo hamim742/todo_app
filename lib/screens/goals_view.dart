@@ -15,16 +15,16 @@ import '../utils/dates.dart' show fullDate;
 /// Example goals offered on the empty screen — tapping one opens the New-goal dialog with it filled in.
 List<String> get goalExamples => isBn
     ? [
-        'কোর্স শেষ করা',
-        '১২টি বই পড়া',
-        'আমার অ্যাপ চালু করা',
+        'কোর্সটা শেষ করা',
+        '১২টা বই পড়া',
+        'নিজের অ্যাপ চালু করা',
         'সপ্তাহে ৩ দিন ব্যায়াম',
       ]
     : [
         'Finish my course',
         'Read 12 books',
         'Launch my app',
-        'Exercise 3×/week',
+        'Exercise 3 times a week',
       ];
 
 class GoalsView extends StatelessWidget {
@@ -51,12 +51,12 @@ class GoalsView extends StatelessWidget {
   Future<void> _confirmDelete(BuildContext context, Goal g) async {
     final ok = await showConfirmDialog(
       context,
-      title: tr('Delete goal?', 'লক্ষ্য মুছবেন?'),
+      title: tr('Delete this goal?', 'এই লক্ষ্যটি মুছবেন?'),
       message: tr(
-        '"${g.title}" will be removed. Its tasks stay in your list.',
-        '"${g.title}" মুছে যাবে। এর কাজগুলো আপনার তালিকায় থেকে যাবে।',
+        '“${g.title}” will be removed. Its tasks are kept and just lose the link to the goal.',
+        '“${g.title}” মুছে যাবে। এর কাজগুলো থাকবে, শুধু লক্ষ্যের সাথে সংযোগ থাকবে না।',
       ),
-      confirmLabel: tr('Delete', 'মুছুন'),
+      confirmLabel: tr('Delete goal', 'লক্ষ্য মুছুন'),
       icon: Icons.delete_outline_rounded,
       tone: AppDialogTone.danger,
       onConfirm: () => appState.deleteGoal(g),
@@ -213,27 +213,19 @@ class _GoalsHero extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
+                  tr('Your goals', 'আপনার লক্ষ্য'),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
                   goalsHeadline(totals),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  empty
-                      ? tr(
-                          'Break big dreams into tasks and watch your progress grow.',
-                          'বড় স্বপ্নকে ছোট ছোট কাজে ভাগ করুন, আর দেখুন কতটা এগোলেন।',
-                        )
-                      : tr(
-                          'Average progress of goals in progress',
-                          'চলমান লক্ষ্যগুলোর গড় অগ্রগতি',
-                        ),
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    fontSize: 13,
                   ),
                 ),
                 if (!empty) ...[
@@ -346,15 +338,21 @@ class _GoalCard extends StatelessWidget {
 
     return FadeSlideIn(
       index: index,
-      child: Opacity(
-        opacity: achieved ? 0.9 : 1,
+      child: KeyedSubtree(
         child: Container(
           margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
           decoration: BoxDecoration(
-            color: scheme.surfaceContainerLow,
+            // an achieved goal gets an aqua tint, like on the website
+            color: achieved
+                ? (dark
+                      ? AppColors.aqua.withValues(alpha: 0.07)
+                      : AppColors.aqua.withValues(alpha: 0.22))
+                : scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.7),
+              color: achieved
+                  ? AppColors.aqua.withValues(alpha: dark ? 0.25 : 0.8)
+                  : scheme.outlineVariant.withValues(alpha: 0.7),
             ),
             boxShadow: [
               BoxShadow(
@@ -396,8 +394,8 @@ class _GoalCard extends StatelessWidget {
                             if (achieved)
                               chip(
                                 tr('Achieved', 'অর্জিত'),
-                                softFg,
-                                softBg,
+                                Colors.white,
+                                AppColors.blue,
                                 icon: Icons.emoji_events_rounded,
                               )
                             else if (deadline != null)
@@ -542,26 +540,24 @@ class GoalRing extends StatelessWidget {
       builder: (context, v, _) => SizedBox(
         width: size,
         height: size,
-        child: CustomPaint(
-          painter: _GradientRingPainter(
-            v,
-            scheme.outlineVariant.withValues(alpha: 0.6),
-          ),
-          child: Center(
-            child: achieved
-                ? Icon(
-                    Icons.emoji_events_rounded,
-                    size: 26,
-                    color: AppColors.done(Theme.of(context).brightness),
-                  )
-                : Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: scheme.onSurface,
-                    ),
-                  ),
+        child: Semantics(
+          label: tr('$label complete', '$label সম্পন্ন'),
+          excludeSemantics: true,
+          child: CustomPaint(
+            painter: _GradientRingPainter(
+              v,
+              scheme.outlineVariant.withValues(alpha: 0.6),
+            ),
+            child: Center(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -691,7 +687,7 @@ class _GoalsEmpty extends StatelessWidget {
             Text(
               tr(
                 'Set a goal you care about',
-                'আপনার পছন্দের একটি লক্ষ্য ঠিক করুন',
+                'আপনার কাছে গুরুত্বপূর্ণ একটা লক্ষ্য ঠিক করুন',
               ),
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
@@ -699,8 +695,8 @@ class _GoalsEmpty extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               tr(
-                'A goal groups related tasks and shows how far along you are. Try one of these:',
-                'লক্ষ্য সম্পর্কিত কাজগুলোকে একসাথে রাখে আর দেখায় আপনি কতটা এগিয়েছেন। এগুলোর একটা দিয়ে শুরু করুন:',
+                'Goals group related tasks and show how far along you are. Try one of these:',
+                'লক্ষ্য একই ধরনের কাজগুলোকে একসাথে রাখে আর দেখায় আপনি কতদূর এগোলেন। এগুলোর একটা চেষ্টা করুন:',
               ),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium
@@ -821,12 +817,15 @@ class _GoalDialog extends StatelessWidget {
                 context,
                 tr('Goal', 'লক্ষ্য'),
                 icon: Icons.flag_outlined,
-                hint: tr('e.g. Finish my course', 'যেমন: কোর্স শেষ করা'),
+                hint: tr(
+                  'What do you want to achieve?',
+                  'আপনি কী অর্জন করতে চান?',
+                ),
               ),
             ),
             const SizedBox(height: 16),
             Text(
-              tr('Target date', 'শেষ তারিখ'),
+              tr('Target date (optional)', 'লক্ষ্যের তারিখ (ঐচ্ছিক)'),
               style: Theme.of(context).textTheme.labelLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
@@ -841,12 +840,12 @@ class _GoalDialog extends StatelessWidget {
                   () => pick(null),
                 ),
                 chip(
-                  tr('In 1 month', '১ মাসে'),
+                  tr('In 1 month', '১ মাসের মধ্যে'),
                   !f.picked && sameDay(f.target, inMonths(1)),
                   () => pick(inMonths(1)),
                 ),
                 chip(
-                  tr('In 3 months', '৩ মাসে'),
+                  tr('In 3 months', '৩ মাসের মধ্যে'),
                   !f.picked && sameDay(f.target, inMonths(3)),
                   () => pick(inMonths(3)),
                 ),

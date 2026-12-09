@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
+import '../services/analytics.dart';
 import '../services/api_client.dart';
 import '../services/device_platform.dart';
 import '../services/firebase_google.dart';
@@ -100,6 +101,7 @@ class AppState extends ChangeNotifier {
     if (_storeInstance?.prefs != p) _storeInstance = OfflineStore(p);
     return _storeInstance;
   }
+
   String? get _uid => (user?.id.isNotEmpty ?? false) ? user!.id : null;
 
   // ------------------------------------------------------------------ session & settings
@@ -153,14 +155,21 @@ class AppState extends ChangeNotifier {
   DeviceInfo? _device;
 
   /// The tour was finished or skipped: never show it again (Settings can start it on request).
-  Future<void> completeOnboarding() async {
+  Future<void> completeOnboarding({bool skipped = false}) async {
+    track(
+      skipped
+          ? AnalyticsEvent.onboardingSkipped
+          : AnalyticsEvent.onboardingDone,
+    );
     onboardingPending = false;
     await (_p ??= await SharedPreferences.getInstance()).setBool(
       kOnboardedKey,
       true,
     );
     notifyListeners();
-    unawaited(_askNotificationPermissionOnce()); // skipped the step → still ask once, as before the tour existed
+    unawaited(
+      _askNotificationPermissionOnce(),
+    ); // skipped the step → still ask once, as before the tour existed
     unawaited(refreshAlarmNudge());
   }
 
@@ -189,7 +198,8 @@ class AppState extends ChangeNotifier {
     _device ??= await DevicePlatform.instance.deviceInfo();
     final d = _device;
     alarmNudge.value =
-        d != null && brandKillsAlarms(d.manufacturer, d.brand) &&
+        d != null &&
+        brandKillsAlarms(d.manufacturer, d.brand) &&
         !_lastAlarmTestWorked(p);
   }
 
@@ -315,6 +325,7 @@ class AppState extends ChangeNotifier {
   /// Reads persisted settings; call before runApp so the first frame already has the right theme.
   Future<void> loadSettings() async {
     _p ??= await SharedPreferences.getInstance();
+    await Analytics.instance.ensureInit(_p);
     themeMode.value = parseThemeMode(_p!.getString('themeMode'));
     appLang.value = parseAppLang(_p!.getString(kUiLangKey));
     hijriAdjust = (_p!.getInt(kHijriAdjustKey) ?? defaultHijriAdjust).clamp(
@@ -360,8 +371,10 @@ class AppState extends ChangeNotifier {
 
   /// Switches the whole app's language (applied live) and re-labels scheduled notifications.
   Future<void> setUiLanguage(AppLang lang) async {
+    final changed = appLang.value != lang;
     appLang.value = lang;
     notifyListeners();
+    if (changed) track(AnalyticsEvent.languageChanged);
     await (_p ??= await SharedPreferences.getInstance()).setString(
       kUiLangKey,
       lang.name,
@@ -417,6 +430,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     _p ??= await SharedPreferences.getInstance();
+    await Analytics.instance.ensureInit(_p);
     api.reauth = _reauth;
     api.token = _p!.getString('token');
     signInMethod = _p!.getString(kSignInMethodKey);
@@ -458,6 +472,9 @@ class AppState extends ChangeNotifier {
       const Duration(seconds: 2),
       () => unawaited(refreshPlanning()),
     );
+    track(
+      AnalyticsEvent.appOpen,
+    ); // (once per cold start; does nothing unless the user opted in)
     await refresh();
     // the welcome tour asks at its own step (and when it ends); without it we ask once, as always
     if (!onboardingPending) _askNotificationPermissionOnce();
@@ -486,6 +503,7 @@ class AppState extends ChangeNotifier {
   /// Back to a pristine, not-started state (the app state is a global singleton shared by widget tests).
   @visibleForTesting
   void resetForTest() {
+    Analytics.instance.resetForTest();
     stopTicker();
     for (final t in _pendingDeletes.values) {
       t.cancel();
@@ -706,6 +724,7 @@ class AppState extends ChangeNotifier {
         retryOn401: false,
       ) as Map<String, dynamic>;
       await _adopt(data, resetData: false, method: signInMethodEmail);
+      track(AnalyticsEvent.signedUp);
       return const AuthOutcome();
     } on ApiException catch (e) {
       return AuthOutcome(error: e.message);
@@ -1477,6 +1496,8 @@ class AppState extends ChangeNotifier {
         if (next != null) tasks.removeWhere((x) => x.id == next!.id);
         _replace(original);
         _recountGoals();
+      } else if (done) {
+        track(AnalyticsEvent.taskCompleted);
       }
       return err;
     } finally {
@@ -1531,6 +1552,7 @@ class AppState extends ChangeNotifier {
     String priority = 'medium',
     String repeat = 'none',
     String? goalId,
+    bool viaVoice = false,
   }) async {
     final desc = (description == null || description.isEmpty)
         ? null
@@ -1565,7 +1587,14 @@ class AppState extends ChangeNotifier {
     );
     // a refusal (e.g. a blank title) removes the provisional task again
     final err = await _commit(op);
-    if (err == null) unawaited(refreshAlarmNudge()); // first task → maybe nudge about alarm settings
+    if (err == null) {
+      track(
+        viaVoice ? AnalyticsEvent.taskCreatedVoice : AnalyticsEvent.taskCreated,
+      );
+      unawaited(
+        refreshAlarmNudge(),
+      ); // first task → maybe nudge about alarm settings
+    }
     return err;
   }
 
@@ -1738,6 +1767,7 @@ class AppState extends ChangeNotifier {
         },
       ),
     );
+    if (err == null) track(AnalyticsEvent.goalCreated);
     return err; // a refusal removed the provisional goal (see _reject)
   }
 

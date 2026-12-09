@@ -105,6 +105,36 @@ class _CompletedViewState extends State<CompletedView> {
                       completedStyle: true,
                     ),
                 ],
+                if (groups.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.done_all_rounded,
+                          size: 15,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            tr(
+                              'Tap the check to move a task back to pending.',
+                              'টিক চিহ্নে চাপ দিলে কাজটা আবার বাকি তালিকায় যাবে।',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
