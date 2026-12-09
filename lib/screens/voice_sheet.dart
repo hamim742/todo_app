@@ -71,7 +71,7 @@ List<VoiceChipData> voicePreviewChips(ParsedVoice p) => [
         'weekly' => 'প্রতি সপ্তাহে',
         'monthly' => 'প্রতি মাসে',
         'yearly' => 'প্রতি বছর',
-        _ => 'পুনরাবৃত্তি',
+        _ => 'রিপিট',
       }),
     ),
   if (p.remindBefore != null)
@@ -414,7 +414,7 @@ class _VoiceSheetState extends State<VoiceSheet>
           _state = VoiceState.error;
           _message = tr(
             'The speech service needs an internet connection. Check your connection and try again.',
-            'ভয়েস সার্ভিসের জন্য ইন্টারনেট লাগবে। সংযোগ দেখে আবার চেষ্টা করুন।',
+            'ভয়েস সার্ভিসের জন্য ইন্টারনেট লাগবে। নেট কানেকশন দেখে আবার চেষ্টা করুন।',
           );
         case SpeechIssue.busy:
           _state = VoiceState.error;
@@ -910,7 +910,7 @@ class _VoiceSheetState extends State<VoiceSheet>
       ),
       TextButton(
         onPressed: () => _setLanguage('en'),
-        child: Text(tr('Use English', 'ইংরেজি')),
+        child: Text(tr('Use English', 'ইংরেজিতে বলুন')),
       ),
     ],
   );

@@ -10,6 +10,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../config.dart';
 import '../models/models.dart';
+import '../utils/ramadan.dart';
 import '../utils/repeat.dart';
 import 'planning.dart';
 import 'snooze.dart';
@@ -17,6 +18,7 @@ import '../l10n/lang.dart';
 
 const _channelId = 'task_alarm';
 const _planningChannelId = 'planning';
+const _ramadanChannelId = 'ramadan';
 
 /// The "Test my alarm" notification (Settings → Alarm reliability). Its id sits above every task / planning id.
 const kTestAlarmId = 2147483000;
@@ -195,8 +197,8 @@ InitializationSettings _initSettings() => InitializationSettings(
 String snoozeActionLabel(int minutes) =>
     tr('Snooze ${snoozeLabel(minutes)}', '${snoozeLabel(minutes)} স্নুজ');
 
-/// "Done" / "সম্পন্ন" — ticks the task off right from the alarm.
-String doneActionLabel() => tr('Done', 'সম্পন্ন');
+/// "Done" / "হয়ে গেছে" — ticks the task off right from the alarm.
+String doneActionLabel() => tr('Done', 'হয়ে গেছে');
 
 /// The alarm body text for a task (also used for the snooze payload).
 String alarmBody(Task t, DateTime now) => t.isSnoozed(now)
@@ -229,7 +231,7 @@ NotificationDetails alarmDetails(
 NotificationDetails planningDetails() => NotificationDetails(
   android: AndroidNotificationDetails(
     _planningChannelId,
-    tr('Daily planning', 'প্রতিদিনের পরিকল্পনা'),
+    tr('Daily planning', 'প্রতিদিনের প্ল্যান'),
     channelDescription: tr(
       'A nudge to add tomorrow’s tasks',
       'আগামীকালের কাজ যোগ করার রিমাইন্ডার',
@@ -241,6 +243,21 @@ NotificationDetails planningDetails() => NotificationDetails(
     enableVibration: false,
   ),
   iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+);
+
+/// Iftar reminders: heads-up with sound, but not insistent like the alarm channel.
+NotificationDetails ramadanDetails() => NotificationDetails(
+  android: AndroidNotificationDetails(
+    _ramadanChannelId,
+    tr('Ramadan', 'রমজান'),
+    channelDescription: tr('Iftar reminders', 'ইফতারের রিমাইন্ডার'),
+    importance: Importance.high,
+    priority: Priority.high,
+    category: AndroidNotificationCategory.reminder,
+    playSound: true,
+    enableVibration: true,
+  ),
+  iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
 );
 
 AndroidNotificationDetails _androidAlarmDetails(
@@ -583,6 +600,7 @@ class NotificationService {
     Iterable<Task> tasks, {
     int snoozeMinutes = defaultSnoozeMinutes,
     List<PlannedNotification> planning = const [],
+    List<RamadanAlarm> ramadan = const [],
   }) async {
     if (!_ready) return;
     await _plugin.cancelAll();
@@ -609,8 +627,25 @@ class NotificationService {
       );
     }
 
-    // iOS keeps only the 64 soonest pending notifications: leave room for the planning ones
-    final room = (_maxScheduled + 4 - planning.length).clamp(20, _maxScheduled);
+    // Sehri wakes you like an alarm clock; Iftar is a normal (sounding) reminder
+    for (final r in ramadan) {
+      await _scheduleAt(
+        _plugin,
+        id: r.id,
+        title: r.title,
+        body: r.body,
+        at: tz.TZDateTime.from(r.at, tz.local),
+        details: r.event == FastEvent.sehri
+            ? alarmDetails(snoozeMinutes, withActions: false)
+            : ramadanDetails(),
+      );
+    }
+
+    // iOS keeps only the 64 soonest pending notifications: leave room for the planning and Ramadan ones
+    final room = (_maxScheduled + 4 - planning.length - ramadan.length).clamp(
+      20,
+      _maxScheduled,
+    );
     for (final a in upcoming.take(room)) {
       final body = a.body();
       await _scheduleAt(

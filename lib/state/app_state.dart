@@ -19,6 +19,8 @@ import '../l10n/lang.dart';
 import '../services/snooze.dart';
 import '../utils/alarm_guide.dart';
 import '../utils/dates.dart';
+import '../utils/prayer_times.dart';
+import '../utils/ramadan.dart';
 import '../utils/repeat.dart';
 import '../utils/sign_in_method.dart';
 
@@ -123,6 +125,24 @@ class AppState extends ChangeNotifier {
 
   /// Minutes used by the first "Snooze" button on alarm notifications and highlighted in the in-app sheet.
   int snoozeMinutes = defaultSnoozeMinutes;
+
+  // ------------------------------------------------------------------ Ramadan mode (device settings)
+  /// Show the Sehri/Iftar card on Today during Ramadan (and the days before it).
+  bool ramadanEnabled = true;
+  String ramadanDistrictId = kDefaultDistrictId;
+
+  /// Minutes before Sehri ends / before Iftar that the alarm rings; null = that alarm is off (the default).
+  int? sehriAlarmLead;
+  int? iftarAlarmLead;
+
+  District get ramadanDistrict => districtById(ramadanDistrictId);
+  RamadanInfo ramadan([DateTime? now]) =>
+      ramadanInfo(now ?? clock(), adjustDays: hijriAdjust);
+  bool get showRamadan =>
+      ramadanEnabled && showRamadanCard(clock(), adjustDays: hijriAdjust);
+
+  /// "Now" for Ramadan mode; tests pin it so the Today screen doesn't change with the real calendar.
+  static DateTime Function() clock = DateTime.now;
 
   // ------------------------------------------------------------------ daily planning reminder
   PlanningSettings? _planning;
@@ -333,6 +353,11 @@ class AppState extends ChangeNotifier {
       2,
     );
     defaultRemind = _p!.getInt('defaultRemind') ?? 0;
+    ramadanEnabled = _p!.getBool(kRamadanOnKey) ?? true;
+    ramadanDistrictId = districtById(_p!.getString(kRamadanDistrictKey)).id;
+    final sl = _p!.getInt(kSehriLeadKey), il = _p!.getInt(kIftarLeadKey);
+    sehriAlarmLead = kSehriLeadOptions.contains(sl) ? sl : null;
+    iftarAlarmLead = kIftarLeadOptions.contains(il) ? il : null;
     final vl = _p!.getString('voiceLanguage');
     _voiceLanguage = (vl == 'bn' || vl == 'en') ? vl : null;
     final sn = _p!.getInt(kSnoozeMinutesKey);
@@ -389,6 +414,126 @@ class AppState extends ChangeNotifier {
       kHijriAdjustKey,
       hijriAdjust,
     );
+  }
+
+  static const kRamadanOnKey = 'ramadanOn';
+  static const kRamadanDistrictKey = 'ramadanDistrict';
+  static const kSehriLeadKey = 'sehriAlarmLead';
+  static const kIftarLeadKey = 'iftarAlarmLead';
+  static const kRamadanGoalsKey = 'ramadanGoals';
+
+  Future<void> setRamadanEnabled(bool on) async {
+    ramadanEnabled = on;
+    notifyListeners();
+    _scheduleSync();
+    await (_p ??= await SharedPreferences.getInstance()).setBool(
+      kRamadanOnKey,
+      on,
+    );
+  }
+
+  Future<void> setRamadanDistrict(String id) async {
+    ramadanDistrictId = districtById(id).id;
+    notifyListeners();
+    _scheduleSync();
+    await (_p ??= await SharedPreferences.getInstance()).setString(
+      kRamadanDistrictKey,
+      ramadanDistrictId,
+    );
+  }
+
+  /// [minutes] null turns the alarm off.
+  Future<void> setFastAlarm(FastEvent e, int? minutes) async {
+    final key = e == FastEvent.sehri ? kSehriLeadKey : kIftarLeadKey;
+    if (e == FastEvent.sehri) {
+      sehriAlarmLead = minutes;
+    } else {
+      iftarAlarmLead = minutes;
+    }
+    notifyListeners();
+    _scheduleSync();
+    final p = _p ??= await SharedPreferences.getInstance();
+    minutes == null ? await p.remove(key) : await p.setInt(key, minutes);
+  }
+
+  /// Adds a ready-made Ramadan goal and its tasks. Remembers the goal so its daily task stops repeating after Eid.
+  Future<String?> addRamadanGoal(RamadanGoal kind) async {
+    final now = DateTime.now();
+    final r = ramadan(now);
+    final tpl = ramadanGoalTemplate(kind, r, ramadanDistrict, now);
+    final pending = addGoal(tpl.title, tpl.target);
+    final localId = goals.first.id; // addGoal inserts synchronously
+    final err = await pending;
+    if (err != null) return err;
+    final goalId = _aliases[localId] ?? localId;
+    for (final t in tpl.tasks) {
+      final e = await addTask(
+        title: t.title,
+        dueAt: t.dueAt,
+        repeat: t.repeat,
+        goalId: _aliases[goalId] ?? goalId,
+      );
+      if (e != null) return e;
+    }
+    final p = _p ??= await SharedPreferences.getInstance();
+    final saved = p.getStringList(kRamadanGoalsKey) ?? [];
+    await p.setStringList(kRamadanGoalsKey, [
+      ...saved,
+      '${_aliases[goalId] ?? goalId}|${r.eid.toIso8601String()}',
+    ]);
+    return null;
+  }
+
+  /// After Eid: the Ramadan goals' repeating tasks stop repeating, and occurrences dated on/after Eid go away.
+  bool _endingRamadan = false;
+  Future<void> _endRamadanRepeats() async {
+    final p = _p;
+    if (p == null || _endingRamadan) return;
+    _endingRamadan = true;
+    try {
+      await _endRamadanRepeatsNow(p);
+    } finally {
+      _endingRamadan = false;
+    }
+  }
+
+  Future<void> _endRamadanRepeatsNow(SharedPreferences p) async {
+    final saved = p.getStringList(kRamadanGoalsKey);
+    if (saved == null || saved.isEmpty) return;
+    final now = DateTime.now();
+    final keep = <String>[];
+    for (final entry in saved) {
+      final parts = entry.split('|');
+      final eid = parts.length == 2 ? DateTime.tryParse(parts[1]) : null;
+      if (eid == null) continue;
+      if (now.isBefore(eid)) {
+        keep.add(entry);
+        continue;
+      }
+      final gid = _aliases[parts[0]] ?? parts[0];
+      if (isLocalId(gid)) {
+        keep.add(entry); // not on the server yet — try again later
+        continue;
+      }
+      for (final t in List.of(tasks)) {
+        if (t.goalId != gid || t.completed) continue;
+        if (!t.dueAt.isBefore(DateTime(eid.year, eid.month, eid.day))) {
+          deleteWithUndo(t);
+        } else if (t.repeat != 'none') {
+          await updateTask(
+            t,
+            title: t.title,
+            description: t.description,
+            dueAt: t.dueAt,
+            remindBefore: t.remindBefore,
+            priority: t.priority,
+            repeat: 'none',
+            goalId: t.goalId,
+          );
+        }
+      }
+    }
+    await p.setStringList(kRamadanGoalsKey, keep);
   }
 
   Future<void> setDefaultRemind(int minutes) async {
@@ -587,7 +732,7 @@ class AppState extends ChangeNotifier {
     final deviceId = _p!.getString('deviceId') ?? _randomHex(16);
     user = SessionUser(
       id: '$kLocalUserPrefix$deviceId',
-      name: tr('Guest', 'অতিথি'),
+      name: tr('Guest', 'গেস্ট'),
       email: 'device${SessionUser.guestSuffix}',
       provider: 'guest',
     );
@@ -847,7 +992,7 @@ class AppState extends ChangeNotifier {
         error: e.statusCode == 503
             ? tr(
                 "Google sign-in isn't available right now. Please use email and password, or try again later.",
-                'Google সাইন-ইন এখন পাওয়া যাচ্ছে না। ইমেইল ও পাসওয়ার্ড ব্যবহার করুন, অথবা পরে আবার চেষ্টা করুন।',
+                'Google লগইন এখন পাওয়া যাচ্ছে না। ইমেইল ও পাসওয়ার্ড ব্যবহার করুন, অথবা পরে আবার চেষ্টা করুন।',
               )
             : e.message,
       );
@@ -1135,6 +1280,7 @@ class AppState extends ChangeNotifier {
     firstLoadDone = true;
     _scheduleSync();
     unawaited(_persist());
+    unawaited(_endRamadanRepeats());
   }
 
   // ------------------------------------------------------------------ sending the outbox
@@ -1516,6 +1662,15 @@ class AppState extends ChangeNotifier {
             tasks: tasks,
             bangla: isBn,
           ),
+          ramadan: ramadanEnabled
+              ? planRamadanAlarms(
+                  now: clock(),
+                  r: ramadan(),
+                  district: ramadanDistrict,
+                  sehriLead: sehriAlarmLead,
+                  iftarLead: iftarAlarmLead,
+                )
+              : const [],
         );
       } catch (_) {}
     }

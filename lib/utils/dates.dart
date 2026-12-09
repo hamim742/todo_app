@@ -66,7 +66,7 @@ String dueLabel(DateTime d, DateTime now) =>
 
 String completeOnLabel(DateTime due) => tr(
   'You can complete this on ${shortDate(due)}',
-  '${shortDate(due)} তারিখে এটা সম্পন্ন করা যাবে',
+  '${shortDate(due)} তারিখে এটা শেষ করা যাবে',
 );
 
 String greeting(DateTime now) {

@@ -54,7 +54,7 @@ class GoalsView extends StatelessWidget {
       title: tr('Delete this goal?', 'এই লক্ষ্যটি মুছবেন?'),
       message: tr(
         '“${g.title}” will be removed. Its tasks are kept and just lose the link to the goal.',
-        '“${g.title}” মুছে যাবে। এর কাজগুলো থাকবে, শুধু লক্ষ্যের সাথে সংযোগ থাকবে না।',
+        '“${g.title}” মুছে যাবে। এর কাজগুলো থাকবে, শুধু এই লক্ষ্যের সাথে আর যুক্ত থাকবে না।',
       ),
       confirmLabel: tr('Delete goal', 'লক্ষ্য মুছুন'),
       icon: Icons.delete_outline_rounded,
@@ -121,7 +121,7 @@ class GoalsView extends StatelessWidget {
               ],
               if (sections.achieved.isNotEmpty) ...[
                 SectionHeader(
-                  title: tr('Achieved', 'অর্জিত'),
+                  title: tr('Achieved', 'পূরণ হয়েছে'),
                   color: AppColors.tomorrow(b),
                   icon: Icons.emoji_events_rounded,
                   count: sections.achieved.length,
@@ -237,7 +237,7 @@ class _GoalsHero extends StatelessWidget {
                       pill(
                         tr(
                           '${totals.done} task${totals.done == 1 ? '' : 's'} done',
-                          '${n(totals.done)}টি কাজ সম্পন্ন',
+                          '${n(totals.done)}টি কাজ শেষ',
                         ),
                       ),
                       pill(
@@ -393,7 +393,7 @@ class _GoalCard extends StatelessWidget {
                             const SizedBox(height: 8),
                             if (achieved)
                               chip(
-                                tr('Achieved', 'অর্জিত'),
+                                tr('Achieved', 'পূরণ হয়েছে'),
                                 Colors.white,
                                 AppColors.blue,
                                 icon: Icons.emoji_events_rounded,
@@ -428,7 +428,7 @@ class _GoalCard extends StatelessWidget {
                           value: 'edit',
                           child: _MenuRow(
                             Icons.edit_outlined,
-                            tr('Edit goal', 'লক্ষ্য সম্পাদনা'),
+                            tr('Edit goal', 'লক্ষ্য এডিট করুন'),
                           ),
                         ),
                         PopupMenuItem(
@@ -453,7 +453,7 @@ class _GoalCard extends StatelessWidget {
                       chip(
                         tr(
                           '${goal.completed} done',
-                          '${n(goal.completed)}টি সম্পন্ন',
+                          '${n(goal.completed)}টি শেষ',
                         ),
                         softFg,
                         softBg,
@@ -541,7 +541,7 @@ class GoalRing extends StatelessWidget {
         width: size,
         height: size,
         child: Semantics(
-          label: tr('$label complete', '$label সম্পন্ন'),
+          label: tr('$label complete', '$label শেষ'),
           excludeSemantics: true,
           child: CustomPaint(
             painter: _GradientRingPainter(
@@ -696,7 +696,7 @@ class _GoalsEmpty extends StatelessWidget {
             Text(
               tr(
                 'Goals group related tasks and show how far along you are. Try one of these:',
-                'লক্ষ্য একই ধরনের কাজগুলোকে একসাথে রাখে আর দেখায় আপনি কতদূর এগোলেন। এগুলোর একটা চেষ্টা করুন:',
+                'লক্ষ্য একই ধরনের কাজগুলোকে একসাথে রাখে আর দেখায় আপনি কতদূর এগোলেন। যেমন:',
               ),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium
@@ -746,7 +746,7 @@ class _GoalDialog extends StatelessWidget {
     return AppFormDialog<_GoalForm>(
       icon: Icons.flag_rounded,
       title: editing
-          ? tr('Edit goal', 'লক্ষ্য সম্পাদনা')
+          ? tr('Edit goal', 'লক্ষ্য এডিট করুন')
           : tr('New goal', 'নতুন লক্ষ্য'),
       message: editing
           ? tr(
@@ -755,10 +755,10 @@ class _GoalDialog extends StatelessWidget {
             )
           : tr(
               'Group tasks under a goal and watch your progress grow.',
-              'কাজগুলো একটি লক্ষ্যের অধীনে রাখুন আর অগ্রগতি দেখুন।',
+              'কাজগুলো একটা লক্ষ্যের মধ্যে রাখুন, দেখুন কতদূর এগোলেন।',
             ),
       confirmLabel: editing
-          ? tr('Save changes', 'পরিবর্তন সংরক্ষণ')
+          ? tr('Save changes', 'সেভ করুন')
           : tr('Add goal', 'লক্ষ্য যোগ করুন'),
       create: () => _GoalForm()
         ..name.text = goal?.title ?? initialTitle ?? ''
@@ -819,13 +819,13 @@ class _GoalDialog extends StatelessWidget {
                 icon: Icons.flag_outlined,
                 hint: tr(
                   'What do you want to achieve?',
-                  'আপনি কী অর্জন করতে চান?',
+                  'আপনার লক্ষ্য কী?',
                 ),
               ),
             ),
             const SizedBox(height: 16),
             Text(
-              tr('Target date (optional)', 'লক্ষ্যের তারিখ (ঐচ্ছিক)'),
+              tr('Target date (optional)', 'শেষ তারিখ (চাইলে দিন)'),
               style: Theme.of(context).textTheme.labelLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
@@ -852,7 +852,7 @@ class _GoalDialog extends StatelessWidget {
                 chip(
                   f.picked && f.target != null
                       ? fullDate(f.target!)
-                      : tr('Pick…', 'বাছুন…'),
+                      : tr('Pick…', 'তারিখ বাছুন…'),
                   f.picked && f.target != null,
                   () async {
                     final d = await showDatePicker(

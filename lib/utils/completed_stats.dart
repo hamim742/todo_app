@@ -159,5 +159,5 @@ List<DayGroup> groupByCompletionDay(List<Task> tasks, DateTime now) {
 
 String doneTimeLabel(Task t) => tr(
   'Done ${timeLabel(completionTime(t))}',
-  '${timeLabel(completionTime(t))}-এ সম্পন্ন',
+  '${timeLabel(completionTime(t))}-এ শেষ',
 );

@@ -438,7 +438,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         tr('What should we call you?', 'আপনাকে কী নামে ডাকব?'),
         tr(
           'We\'ll use it to greet you on the Today screen.',
-          'আজকের স্ক্রিনে এই নামে আপনাকে শুভেচ্ছা জানাব।',
+          'আজকের স্ক্রিনে এই নামে আপনাকে ডাকব।',
         ),
       ),
       const SizedBox(height: 16),
@@ -499,11 +499,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             scheme,
             key: 'ob-exact',
             icon: Icons.alarm_rounded,
-            title: tr('Exact alarms', 'নির্দিষ্ট সময়ের অ্যালার্ম'),
+            title: tr('Exact alarms', 'ঠিক সময়ে অ্যালার্ম'),
             done: _perm.exactAlarms == true,
             doneText: tr(
               'Exact alarms are allowed',
-              'নির্দিষ্ট সময়ের অ্যালার্ম চালু আছে',
+              'ঠিক সময়ে বাজার অনুমতি আছে',
             ),
             action: tr('Allow exact alarms', 'অ্যালার্ম চালু করুন'),
             onAction: () => DevicePlatform.instance.openExactAlarmSettings(),
@@ -515,7 +515,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             icon: Icons.battery_charging_full_rounded,
             title: tr('Battery', 'ব্যাটারি'),
             done: _batteryOk == true,
-            doneText: tr('Shomoymoto is not limited', 'সময়মতো-র উপর কোনো সীমা নেই'),
+            doneText: tr('Shomoymoto is not limited', 'ব্যাটারি সেভার সময়মতো-কে আটকাবে না'),
             action: tr('Open battery settings', 'ব্যাটারি সেটিংস খুলুন'),
             onAction: () => DevicePlatform.instance.openBatterySettings(),
             note: _batteryOk == false

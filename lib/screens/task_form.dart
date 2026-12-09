@@ -13,7 +13,7 @@ import 'voice_sheet.dart';
 import '../l10n/lang.dart';
 
 Map<String, String> get _repeatOptions => <String, String>{
-  'none': tr('Does not repeat', 'পুনরাবৃত্তি নেই'),
+  'none': tr('Does not repeat', 'রিপিট হবে না'),
   'daily': tr('Every day', 'প্রতিদিন'),
   'weekly': tr('Every week', 'প্রতি সপ্তাহে'),
   'monthly': tr('Every month', 'প্রতি মাসে'),
@@ -279,7 +279,7 @@ class _TaskFormState extends State<_TaskForm> {
       _timeError = (_task == null && !_due.isAfter(DateTime.now()))
           ? tr(
               'That time has already passed — pick a later time',
-              'এই সময় পেরিয়ে গেছে — পরের কোনো সময় বেছে নিন',
+              'এই সময় পার হয়ে গেছে — পরের কোনো সময় দিন',
             )
           : null;
       _error = null;
@@ -410,7 +410,7 @@ class _TaskFormState extends State<_TaskForm> {
             Text(
               _task == null
                   ? tr('New task', 'নতুন কাজ')
-                  : tr('Edit task', 'কাজ সম্পাদনা'),
+                  : tr('Edit task', 'কাজ এডিট করুন'),
               style: Theme.of(context).textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
@@ -476,7 +476,7 @@ class _TaskFormState extends State<_TaskForm> {
               textCapitalization: TextCapitalization.sentences,
               decoration: fieldDecoration(
                 context,
-                tr('Notes (optional)', 'নোট (ঐচ্ছিক)'),
+                tr('Notes (optional)', 'নোট (চাইলে লিখুন)'),
                 icon: Icons.notes_rounded,
               ),
             ),
@@ -503,7 +503,7 @@ class _TaskFormState extends State<_TaskForm> {
                 _chip(
                   _customDay || (diff != 0 && diff != 1 && diff != 7)
                       ? shortDate(_due)
-                      : tr('Pick…', 'বাছুন…'),
+                      : tr('Pick…', 'তারিখ বাছুন…'),
                   _customDay || (diff != 0 && diff != 1 && diff != 7),
                   _pickDate,
                   icon: Icons.event_rounded,
@@ -586,7 +586,7 @@ class _TaskFormState extends State<_TaskForm> {
                 initialValue: _remind,
                 decoration: fieldDecoration(
                   context,
-                  tr('Remind me', 'মনে করাবে'),
+                  tr('Remind me', 'রিমাইন্ডার'),
                   icon: Icons.notifications_active_outlined,
                 ),
                 items: [
@@ -605,7 +605,7 @@ class _TaskFormState extends State<_TaskForm> {
                 initialValue: _repeat,
                 decoration: fieldDecoration(
                   context,
-                  tr('Repeat', 'পুনরাবৃত্তি'),
+                  tr('Repeat', 'রিপিট'),
                   icon: Icons.repeat_rounded,
                 ),
                 items: [
@@ -643,7 +643,7 @@ class _TaskFormState extends State<_TaskForm> {
                 initialValue: _goalId,
                 decoration: fieldDecoration(
                   context,
-                  tr('Goal (optional)', 'লক্ষ্য (ঐচ্ছিক)'),
+                  tr('Goal (optional)', 'লক্ষ্য (চাইলে বেছে নিন)'),
                   icon: Icons.flag_outlined,
                 ),
                 items: [
@@ -680,8 +680,8 @@ class _TaskFormState extends State<_TaskForm> {
                       )
                     : Text(
                         _task == null
-                            ? tr('Save task', 'কাজ সংরক্ষণ')
-                            : tr('Save changes', 'পরিবর্তন সংরক্ষণ'),
+                            ? tr('Save task', 'কাজ সেভ করুন')
+                            : tr('Save changes', 'সেভ করুন'),
                         key: const ValueKey('t'),
                         style: const TextStyle(
                           fontSize: 16,
@@ -771,7 +771,7 @@ class _SmartFillChip extends StatelessWidget {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: tr('Fill from text: ', 'লেখা থেকে পূরণ: '),
+                        text: tr('Fill from text: ', 'লেখা থেকে বুঝলাম: '),
                         style: TextStyle(fontWeight: FontWeight.w800),
                       ),
                       TextSpan(text: suggestion.summary),
@@ -787,7 +787,7 @@ class _SmartFillChip extends StatelessWidget {
                 key: const ValueKey('smart-fill-apply'),
                 onPressed: onApply,
                 child: Text(
-                  tr('Apply', 'প্রয়োগ করুন'),
+                  tr('Apply', 'বসিয়ে দিন'),
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),

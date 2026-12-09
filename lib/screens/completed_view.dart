@@ -80,7 +80,7 @@ class _CompletedViewState extends State<CompletedView> {
                     ),
                     message: tr(
                       'No completed tasks match "${_filter.label}".',
-                      '"${_filter.label}" ফিল্টারে কোনো সম্পন্ন কাজ নেই।',
+                      '"${_filter.label}" ফিল্টারে শেষ করা কোনো কাজ নেই।',
                     ),
                     action: FilledButton.tonalIcon(
                       onPressed: () =>
@@ -208,7 +208,7 @@ class _Hero extends StatelessWidget {
                                 stats.doneTotal == 1
                                     ? '  task completed'
                                     : '  tasks completed',
-                                'টি কাজ সম্পন্ন',
+                                'টি কাজ শেষ',
                               ),
                               style: const TextStyle(
                                 fontSize: 16,
@@ -503,7 +503,7 @@ class _AchievementEmpty extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             Text(
-              tr('No completed tasks yet', 'এখনো কোনো কাজ সম্পন্ন হয়নি'),
+              tr('No completed tasks yet', 'এখনো কোনো কাজ শেষ হয়নি'),
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),

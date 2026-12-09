@@ -7,7 +7,7 @@ import '../theme.dart';
 /// One plain sentence about what the optional analytics share (used by Settings and the welcome tour).
 String analyticsExplain() => tr(
   'Anonymous usage counts only. Never your tasks, your email or anything you type. You can turn it off any time.',
-  'শুধু নামহীন ব্যবহারের হিসাব। আপনার কাজ, ইমেইল বা লেখা কিছুই নয়। যেকোনো সময় বন্ধ করতে পারবেন।',
+  'শুধু নাম-পরিচয় ছাড়া ব্যবহারের হিসাব। আপনার কাজ, ইমেইল বা লেখা কিছুই নয়। যেকোনো সময় বন্ধ করতে পারবেন।',
 );
 
 String analyticsTitle() =>

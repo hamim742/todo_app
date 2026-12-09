@@ -25,6 +25,7 @@ import '../widgets/settings_widgets.dart';
 import 'alarm_reliability_screen.dart';
 import 'auth_sheet.dart';
 import 'onboarding.dart';
+import 'ramadan_screen.dart';
 import 'task_form.dart' show remindOptions;
 import '../l10n/lang.dart';
 
@@ -104,7 +105,7 @@ class _SettingsViewState extends State<SettingsView>
       showToast(
         tr(
           'Confirmation email sent · check your inbox (and Spam)',
-          'যাচাইয়ের ইমেইল পাঠানো হয়েছে · ইনবক্স (ও স্প্যাম) দেখুন',
+          'ভেরিফিকেশন ইমেইল পাঠানো হয়েছে · ইনবক্স (ও স্প্যাম) দেখুন',
         ),
       );
       _armVerifyCooldownTimer();
@@ -112,7 +113,7 @@ class _SettingsViewState extends State<SettingsView>
       showToast(
         tr(
           'Your email is already confirmed',
-          'আপনার ইমেইল আগেই যাচাই করা হয়েছে',
+          'আপনার ইমেইল আগেই ভেরিফাই করা হয়েছে',
         ),
       );
     }
@@ -132,9 +133,9 @@ class _SettingsViewState extends State<SettingsView>
         o.merged > 0
             ? tr(
                 'Signed in with Google · ${o.merged} task${o.merged == 1 ? '' : 's'} moved',
-                'Google দিয়ে সাইন ইন হয়েছে · ${n(o.merged)}টি কাজ যুক্ত হয়েছে',
+                'Google দিয়ে লগইন হয়েছে · ${n(o.merged)}টি কাজ যুক্ত হয়েছে',
               )
-            : tr('Signed in with Google', 'Google দিয়ে সাইন ইন হয়েছে'),
+            : tr('Signed in with Google', 'Google দিয়ে লগইন হয়েছে'),
       );
     }
   }
@@ -142,12 +143,12 @@ class _SettingsViewState extends State<SettingsView>
   Future<void> _signOut() async {
     final yes = await showConfirmDialog(
       context,
-      title: tr('Sign out?', 'সাইন আউট করবেন?'),
+      title: tr('Sign out?', 'লগআউট করবেন?'),
       message: tr(
         'Your tasks stay safe in your account. This phone goes back to an empty guest session until you sign in again.',
-        'আপনার কাজগুলো অ্যাকাউন্টে নিরাপদে থাকবে। আবার সাইন ইন না করা পর্যন্ত এই ফোন খালি অতিথি সেশনে ফিরে যাবে।',
+        'আপনার কাজগুলো অ্যাকাউন্টে নিরাপদে থাকবে। আবার লগইন না করা পর্যন্ত এই ফোনে নতুন করে গেস্ট হিসেবে শুরু হবে।',
       ),
-      confirmLabel: tr('Sign out', 'সাইন আউট'),
+      confirmLabel: tr('Sign out', 'লগআউট'),
       icon: Icons.logout_rounded,
     );
     if (yes != true || !mounted) return;
@@ -155,7 +156,7 @@ class _SettingsViewState extends State<SettingsView>
     await appState.signOut();
     if (!mounted) return;
     setState(() => _signOutBusy = false);
-    showToast(tr('Signed out', 'সাইন আউট হয়েছে'));
+    showToast(tr('Signed out', 'লগআউট হয়েছে'));
   }
 
   Future<void> _refresh() async {
@@ -167,7 +168,7 @@ class _SettingsViewState extends State<SettingsView>
       showToast(
         tr(
           "You're offline — showing saved data",
-          'আপনি অফলাইনে — সংরক্ষিত তথ্য দেখানো হচ্ছে',
+          'আপনি অফলাইনে — আগের সেভ করা তথ্য দেখাচ্ছে',
         ),
       );
       return;
@@ -247,7 +248,7 @@ class _SettingsViewState extends State<SettingsView>
     showToast(
       tr(
         'Saved on this phone — it will sync to your account when you’re back online',
-        'এই ফোনে সংরক্ষিত — অনলাইনে ফিরলে আপনার অ্যাকাউন্টে সিঙ্ক হবে',
+        'এই ফোনে সেভ হয়েছে — নেট এলে অ্যাকাউন্টে সিঙ্ক হবে',
       ),
       error: true,
     );
@@ -268,7 +269,7 @@ class _SettingsViewState extends State<SettingsView>
     final p = appState.planning;
     final v = await showOptionSheet<int>(
       context,
-      title: tr('Planning window', 'পরিকল্পনার সময়সীমা'),
+      title: tr('Planning window', 'প্ল্যান করার সময়'),
       options: {
         for (final m in planningWindowOptions)
           m: tr('$m minutes', '${n(m)} মিনিট'),
@@ -278,7 +279,7 @@ class _SettingsViewState extends State<SettingsView>
           : PlanningSettings.defaults.windowMinutes,
       footer: tr(
         'How long the planning time stays open. If tomorrow is still empty at the end you get a “last call”.',
-        'পরিকল্পনার সময় কতক্ষণ খোলা থাকবে। শেষে আগামীকাল তখনো খালি থাকলে একটা “শেষ রিমাইন্ডার” পাবেন।',
+        'প্ল্যান করার সময় কতক্ষণ চলবে। শেষে আগামীকাল তখনো খালি থাকলে একটা “শেষ রিমাইন্ডার” পাবেন।',
       ),
     );
     if (v != null && mounted) await _setPlanning(p.copyWith(windowMinutes: v));
@@ -289,16 +290,13 @@ class _SettingsViewState extends State<SettingsView>
     final scheme = Theme.of(context).colorScheme;
     final p = appState.planning;
     return SettingsGroup(
-      caption: tr('Planning', 'পরিকল্পনা'),
+      caption: tr('Planning', 'প্ল্যান'),
       index: index,
       children: [
         SettingsRow(
           key: const ValueKey('planning-toggle'),
           icon: Icons.edit_calendar_rounded,
-          title: tr(
-            'Daily planning reminder',
-            'প্রতিদিনের পরিকল্পনা রিমাইন্ডার',
-          ),
+          title: tr('Daily planning reminder', 'প্রতিদিনের প্ল্যান রিমাইন্ডার'),
           subtitle: p.enabled
               ? tr(
                   '${p.summary} · reminds you to add tomorrow’s tasks',
@@ -348,7 +346,7 @@ class _SettingsViewState extends State<SettingsView>
                     SettingsRow(
                       key: const ValueKey('planning-window'),
                       icon: Icons.timelapse_rounded,
-                      title: tr('Window', 'সময়সীমা'),
+                      title: tr('Window', 'কতক্ষণ'),
                       color: AppColors.tomorrow(b),
                       value: tr(
                         '${p.windowMinutes} min',
@@ -374,7 +372,7 @@ class _SettingsViewState extends State<SettingsView>
     final now = DateTime.now();
     final v = await showOptionSheet<int>(
       context,
-      title: tr('Hijri date adjustment', 'হিজরি তারিখ সমন্বয়'),
+      title: tr('Hijri date adjustment', 'হিজরি তারিখ মিলিয়ে নিন'),
       options: {
         for (var d = -2; d <= 2; d++)
           d: '${_hijriAdjustLabel(d)} · ${isBn ? toHijriDate(now, adjustDays: d).bangla : toHijriDate(now, adjustDays: d).latin}',
@@ -463,7 +461,7 @@ class _SettingsViewState extends State<SettingsView>
       ),
       message: tr(
         'Once it is published you will be able to rate it here. Thank you for the support!',
-        'প্রকাশিত হলে এখান থেকেই রেটিং দিতে পারবেন। পাশে থাকার জন্য ধন্যবাদ!',
+        'স্টোরে এলে এখান থেকেই রেটিং দিতে পারবেন। পাশে থাকার জন্য ধন্যবাদ!',
       ),
       buttonLabel: tr('OK', 'ঠিক আছে'),
     );
@@ -552,7 +550,7 @@ class _SettingsViewState extends State<SettingsView>
                 ),
                 icon: const Icon(Icons.login_rounded, size: 18),
                 label: Text(
-                  tr('Sign in', 'সাইন ইন'),
+                  tr('Sign in', 'লগইন'),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -606,7 +604,7 @@ class _SettingsViewState extends State<SettingsView>
                 child: Text(
                   tr(
                     "You're using Shomoymoto as a guest",
-                    'আপনি অতিথি হিসেবে সময়মতো ব্যবহার করছেন',
+                    'আপনি গেস্ট হিসেবে সময়মতো ব্যবহার করছেন',
                   ),
                   style: TextStyle(
                     color: Colors.white,
@@ -730,7 +728,7 @@ class _SettingsViewState extends State<SettingsView>
         SignInPill.google => _HeroPill(
           key: ValueKey('pill-google'),
           leading: _GoogleG(),
-          label: tr('Signed in with Google', 'Google দিয়ে সাইন ইন'),
+          label: tr('Signed in with Google', 'Google দিয়ে লগইন'),
         ),
         SignInPill.both => _HeroPill(
           key: ValueKey('pill-both'),
@@ -751,7 +749,7 @@ class _SettingsViewState extends State<SettingsView>
             size: 14,
             color: Colors.white,
           ),
-          label: tr('Signed in with email', 'ইমেইল দিয়ে সাইন ইন'),
+          label: tr('Signed in with email', 'ইমেইল দিয়ে লগইন'),
         ),
       },
     ];
@@ -826,7 +824,7 @@ class _SettingsViewState extends State<SettingsView>
           ),
         SettingsRow(
           icon: Icons.logout_rounded,
-          title: tr('Sign out', 'সাইন আউট'),
+          title: tr('Sign out', 'লগআউট'),
           destructive: true,
           busy: _signOutBusy,
           showChevron: false,
@@ -843,7 +841,7 @@ class _SettingsViewState extends State<SettingsView>
       key: const ValueKey('verify-email-row'),
       icon: Icons.mark_email_unread_outlined,
       color: AppColors.warn(Theme.of(context).brightness),
-      title: tr('Email not confirmed', 'ইমেইল যাচাই করা হয়নি'),
+      title: tr('Email not confirmed', 'ইমেইল ভেরিফাই করা হয়নি'),
       subtitle: waiting
           ? tr(
               'Link sent · check your inbox (and Spam)',
@@ -851,7 +849,7 @@ class _SettingsViewState extends State<SettingsView>
             )
           : tr(
               'Tap to send the confirmation email again',
-              'যাচাইয়ের ইমেইল আবার পাঠাতে চাপুন',
+              'ভেরিফিকেশন ইমেইল আবার পাঠাতে চাপুন',
             ),
       trailing: waiting
           ? null
@@ -878,7 +876,7 @@ class _SettingsViewState extends State<SettingsView>
         ? scheme.outline
         : (bad ? scheme.error : AppColors.done(Theme.of(context).brightness));
     final text = unknown
-        ? tr('Managed by the system', 'সিস্টেম নিয়ন্ত্রণ করছে')
+        ? tr('Managed by the system', 'ফোন নিজেই ঠিক রাখে')
         : (bad
               ? tr('Needs permission', 'অনুমতি দরকার')
               : tr(
@@ -913,7 +911,7 @@ class _SettingsViewState extends State<SettingsView>
   Widget _preferencesGroup(int index) {
     final b = Theme.of(context).brightness;
     return SettingsGroup(
-      caption: tr('Preferences', 'পছন্দসমূহ'),
+      caption: tr('Preferences', 'সাধারণ'),
       index: index,
       children: [
         SettingsControlRow(
@@ -944,7 +942,7 @@ class _SettingsViewState extends State<SettingsView>
         ),
         SettingsControlRow(
           icon: Icons.palette_outlined,
-          title: tr('Appearance', 'চেহারা'),
+          title: tr('Appearance', 'থিম'),
           child: ValueListenableBuilder<ThemeMode>(
             valueListenable: appState.themeMode,
             builder: (context, mode, _) => SizedBox(
@@ -955,7 +953,7 @@ class _SettingsViewState extends State<SettingsView>
                   ButtonSegment(
                     value: ThemeMode.system,
                     icon: Icon(Icons.brightness_auto_rounded, size: 18),
-                    label: Text(tr('System', 'সিস্টেম')),
+                    label: Text(tr('System', 'ফোনের মতো')),
                   ),
                   ButtonSegment(
                     value: ThemeMode.light,
@@ -981,10 +979,10 @@ class _SettingsViewState extends State<SettingsView>
         SettingsRow(
           key: const ValueKey('alarm-reliability-row'),
           icon: Icons.verified_user_outlined,
-          title: tr('Alarm reliability', 'অ্যালার্ম ঠিকভাবে বাজানো'),
+          title: tr('Alarm reliability', 'অ্যালার্ম ঠিকমতো বাজবে তো?'),
           subtitle: tr(
             'Steps for your phone and “Test my alarm”',
-            'আপনার ফোনের ধাপ আর “আমার অ্যালার্ম পরীক্ষা করুন”',
+            'আপনার ফোনের ধাপ আর “অ্যালার্ম টেস্ট করুন”',
           ),
           color: AppColors.today(b),
           onTap: _openAlarmReliability,
@@ -1014,10 +1012,24 @@ class _SettingsViewState extends State<SettingsView>
           onTap: _pickVoiceLanguage,
         ),
         SettingsRow(
+          key: const ValueKey('ramadan-row'),
+          icon: Icons.dark_mode_rounded,
+          title: tr('Ramadan', 'রমজান'),
+          subtitle: tr(
+            'Sehri & Iftar times, alarms, Ramadan goals',
+            'সেহরি-ইফতারের সময়, অ্যালার্ম, রমজানের লক্ষ্য',
+          ),
+          color: AppColors.warn(b),
+          value: isBn
+              ? appState.ramadanDistrict.bn
+              : appState.ramadanDistrict.en,
+          onTap: () => openRamadan(context),
+        ),
+        SettingsRow(
           key: const ValueKey('calendar-row'),
           icon: Icons.calendar_month_rounded,
           title: tr('Calendar', 'ক্যালেন্ডার'),
-          subtitle: tr('Hijri date adjustment', 'হিজরি তারিখ সমন্বয়'),
+          subtitle: tr('Hijri date adjustment', 'হিজরি তারিখ মিলিয়ে নিন'),
           color: AppColors.tomorrow(b),
           value: _hijriAdjustLabel(appState.hijriAdjust),
           onTap: _pickHijriAdjust,
@@ -1073,7 +1085,7 @@ class _SettingsViewState extends State<SettingsView>
             : tr('Delete account', 'অ্যাকাউন্ট মুছুন'),
         subtitle: tr(
           'Permanent — this cannot be undone',
-          'স্থায়ী — এটা আর ফেরানো যাবে না',
+          'একবার মুছলে আর ফেরত আনা যাবে না',
         ),
         destructive: true,
         onTap: _delete,
@@ -1090,7 +1102,7 @@ class _SettingsViewState extends State<SettingsView>
         SettingsRow(
           key: const ValueKey('tour-row'),
           icon: Icons.waving_hand_outlined,
-          title: tr('Show the welcome tour again', 'স্বাগত ট্যুর আবার দেখুন'),
+          title: tr('Show the welcome tour again', 'শুরুর গাইড আবার দেখুন'),
           subtitle: tr(
             'Language, name, alerts and your first task, step by step',
             'ভাষা, নাম, অ্যালার্ট আর প্রথম কাজ, ধাপে ধাপে',
@@ -1136,12 +1148,12 @@ class _SettingsViewState extends State<SettingsView>
   }
 
   Widget _aboutGroup(int index) => SettingsGroup(
-    caption: tr('About', 'সম্পর্কে'),
+    caption: tr('About', 'অ্যাপ সম্পর্কে'),
     index: index,
     children: [
       SettingsRow(
         icon: Icons.info_outline_rounded,
-        title: tr('Version', 'সংস্করণ'),
+        title: tr('Version', 'ভার্সন'),
         value: nums('${AppInfo.version} (${AppInfo.build})'),
         showChevron: false,
       ),
@@ -1165,7 +1177,7 @@ class _SettingsViewState extends State<SettingsView>
             : (appState.offline
                   ? tr(
                       'Offline — showing saved data',
-                      'অফলাইন — সংরক্ষিত তথ্য দেখানো হচ্ছে',
+                      'অফলাইন — আগের সেভ করা তথ্য দেখাচ্ছে',
                     )
                   : null),
         busy: _refreshBusy,
@@ -1220,7 +1232,7 @@ class _SettingsViewState extends State<SettingsView>
 
 // ---------------------------------------------------------------------- sheets & dialogs (own their controllers)
 
-/// Notification / exact-alarm permission status with the existing tr("Allow", 'অনুমতি দিন') and tr("Send test alarm", 'টেস্ট অ্যালার্ম পাঠান') actions.
+/// Notification / exact-alarm permission status with the existing tr("Allow", 'অনুমতি দিন') and tr("Send test alarm", 'টেস্ট অ্যালার্ম বাজান') actions.
 class NotificationsSheet extends StatefulWidget {
   const NotificationsSheet({super.key});
 
@@ -1288,7 +1300,7 @@ class _NotificationsSheetState extends State<NotificationsSheet>
   Widget _row(String label, bool? granted) {
     final scheme = Theme.of(context).colorScheme;
     final text = granted == null
-        ? tr('Managed by the system', 'সিস্টেম নিয়ন্ত্রণ করছে')
+        ? tr('Managed by the system', 'ফোন নিজেই ঠিক রাখে')
         : (granted
               ? tr('Allowed', 'অনুমতি আছে')
               : tr('Not allowed', 'অনুমতি নেই'));
@@ -1353,10 +1365,7 @@ class _NotificationsSheetState extends State<NotificationsSheet>
             ),
             const SizedBox(height: 16),
             _row(tr('Notifications', 'নোটিফিকেশন'), _perm.notifications),
-            _row(
-              tr('Exact alarms', 'নির্দিষ্ট সময়ের অ্যালার্ম'),
-              _perm.exactAlarms,
-            ),
+            _row(tr('Exact alarms', 'ঠিক সময়ে অ্যালার্ম'), _perm.exactAlarms),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -1383,7 +1392,7 @@ class _NotificationsSheetState extends State<NotificationsSheet>
                           child: CircularProgressIndicator(strokeWidth: 2.2),
                         )
                       : const Icon(Icons.alarm_add_rounded, size: 18),
-                  label: Text(tr('Send test alarm', 'টেস্ট অ্যালার্ম পাঠান')),
+                  label: Text(tr('Send test alarm', 'টেস্ট অ্যালার্ম বাজান')),
                 ),
               ],
             ),
@@ -1411,11 +1420,11 @@ class DeleteAccountDialog extends StatelessWidget {
       message: isGuest
           ? tr(
               'This permanently deletes all your tasks and goals stored on our server for this phone. It cannot be undone.',
-              'এই ফোনের জন্য আমাদের সার্ভারে রাখা আপনার সব কাজ ও লক্ষ্য স্থায়ীভাবে মুছে যাবে। এটা আর ফেরানো যাবে না।',
+              'এই ফোনের জন্য আমাদের সার্ভারে রাখা আপনার সব কাজ ও লক্ষ্য স্থায়ীভাবে মুছে যাবে। পরে আর ফেরত আনা যাবে না।',
             )
           : tr(
               'This permanently deletes your account, all your tasks and goals. Because your account is synced, they will be removed from all your devices too. It cannot be undone.',
-              'আপনার অ্যাকাউন্ট, সব কাজ ও লক্ষ্য স্থায়ীভাবে মুছে যাবে। অ্যাকাউন্ট সিঙ্ক করা থাকায় সব ডিভাইস থেকেও মুছে যাবে। এটা আর ফেরানো যাবে না।',
+              'আপনার অ্যাকাউন্ট, সব কাজ ও লক্ষ্য স্থায়ীভাবে মুছে যাবে। অ্যাকাউন্ট সিঙ্ক করা থাকায় সব ডিভাইস থেকেও মুছে যাবে। পরে আর ফেরত আনা যাবে না।',
             ),
       confirmLabel: isGuest
           ? tr('Delete everything', 'সব মুছে ফেলুন')
@@ -1599,13 +1608,13 @@ class _GoogleLogoPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// tr("Google sign-in needs setup", 'Google সাইন-ইন সেটআপ করতে হবে'): an info dialog with the Firebase steps as a numbered list.
+/// tr("Google sign-in needs setup", 'Google লগইন সেটআপ করতে হবে'): an info dialog with the Firebase steps as a numbered list.
 Future<void> showGoogleSetupDialog(BuildContext context) {
   final muted = Theme.of(context).colorScheme.onSurfaceVariant;
   return showInfoDialog(
     context,
     icon: Icons.settings_suggest_rounded,
-    title: tr('Google sign-in needs setup', 'Google সাইন-ইন সেটআপ করতে হবে'),
+    title: tr('Google sign-in needs setup', 'Google লগইন সেটআপ করতে হবে'),
     buttonLabel: tr('Got it', 'বুঝেছি'),
     content: Column(
       mainAxisSize: MainAxisSize.min,
@@ -1630,7 +1639,7 @@ Future<void> showGoogleSetupDialog(BuildContext context) {
         Text(
           tr(
             'Email and password sign-in works without any of this.',
-            'ইমেইল ও পাসওয়ার্ড দিয়ে সাইন ইন এগুলো ছাড়াই কাজ করে।',
+            'ইমেইল ও পাসওয়ার্ড দিয়ে লগইন এগুলো ছাড়াই কাজ করে।',
           ),
           style: TextStyle(color: muted, fontSize: 13),
         ),
@@ -1651,7 +1660,7 @@ class _NameDialog extends StatelessWidget {
         'This is how your name appears in the app.',
         'অ্যাপে আপনার নাম এভাবে দেখাবে।',
       ),
-      confirmLabel: tr('Save', 'সংরক্ষণ'),
+      confirmLabel: tr('Save', 'সেভ করুন'),
       create: () => TextEditingController(text: appState.user?.name),
       dispose: (c) => c.dispose(),
       validate: (c) =>
@@ -1699,7 +1708,7 @@ class _PasswordDialog extends StatelessWidget {
       validate: (f) => (f.old.text.isEmpty || f.next.text.length < 6)
           ? tr(
               'Enter your current password and a new one (6+ characters)',
-              'বর্তমান পাসওয়ার্ড ও নতুন পাসওয়ার্ড (৬+ অক্ষর) লিখুন',
+              'এখনকার পাসওয়ার্ড ও নতুন পাসওয়ার্ড (৬+ অক্ষর) লিখুন',
             )
           : null,
       builder: (context, f, scope) => Column(
@@ -1712,7 +1721,7 @@ class _PasswordDialog extends StatelessWidget {
             onChanged: (_) => scope.rebuild(),
             decoration: fieldDecoration(
               context,
-              tr('Current password', 'বর্তমান পাসওয়ার্ড'),
+              tr('Current password', 'এখনকার পাসওয়ার্ড'),
               icon: Icons.lock_outline_rounded,
             ),
           ),

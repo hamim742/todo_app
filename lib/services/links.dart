@@ -73,9 +73,9 @@ String platformLabel(TargetPlatform p) => switch (p) {
 String shareMessage(String storeUrl) => storeUrl.isEmpty
     ? tr(
         'I use Shomoymoto to plan my tasks and never miss a reminder.',
-        'আমি সময়মতো দিয়ে কাজের পরিকল্পনা করি, কোনো রিমাইন্ডার আর মিস হয় না।',
+        'আমি সময়মতো দিয়ে কাজের প্ল্যান করি, কোনো রিমাইন্ডার আর মিস হয় না।',
       )
     : tr(
         'I use Shomoymoto to plan my tasks and never miss a reminder. Get it here: $storeUrl',
-        'আমি সময়মতো দিয়ে কাজের পরিকল্পনা করি, কোনো রিমাইন্ডার আর মিস হয় না। এখান থেকে নিন: $storeUrl',
+        'আমি সময়মতো দিয়ে কাজের প্ল্যান করি, কোনো রিমাইন্ডার আর মিস হয় না। এখান থেকে নিন: $storeUrl',
       );

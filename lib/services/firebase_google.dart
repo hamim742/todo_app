@@ -38,12 +38,12 @@ String friendlyGoogleError(String code) {
     case 'network-request-failed':
       return tr(
         'No internet connection. Check your network and try again.',
-        'ইন্টারনেট সংযোগ নেই। নেটওয়ার্ক দেখে আবার চেষ্টা করুন।',
+        'ইন্টারনেট নেই। নেট কানেকশন দেখে আবার চেষ্টা করুন।',
       );
     case 'operation-not-allowed':
       return tr(
         'Google sign-in is not enabled for this project yet.',
-        'Google সাইন-ইন এখনো চালু করা হয়নি।',
+        'Google লগইন এখনো চালু করা হয়নি।',
       );
     case 'user-disabled':
       return tr(
@@ -58,12 +58,12 @@ String friendlyGoogleError(String code) {
     case 'account-exists-with-different-credential':
       return tr(
         'An account already exists with this email. Sign in with your password instead.',
-        'এই ইমেইলে আগে থেকেই একটি অ্যাকাউন্ট আছে। পাসওয়ার্ড দিয়ে সাইন ইন করুন।',
+        'এই ইমেইলে আগে থেকেই একটি অ্যাকাউন্ট আছে। পাসওয়ার্ড দিয়ে লগইন করুন।',
       );
     default:
       return tr(
         'Google sign-in failed ($code). Please try again.',
-        'Google সাইন-ইন হয়নি ($code)। আবার চেষ্টা করুন।',
+        'Google লগইন হয়নি ($code)। আবার চেষ্টা করুন।',
       );
   }
 }

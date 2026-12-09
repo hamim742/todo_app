@@ -17,6 +17,7 @@ import '../widgets/sync_status.dart';
 import 'alarm_reliability_screen.dart';
 import 'completed_view.dart';
 import 'onboarding.dart';
+import 'ramadan_screen.dart';
 import 'goals_view.dart';
 import 'settings_view.dart';
 import 'task_form.dart';
@@ -288,7 +289,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
               IconButton(
                 key: const ValueKey('alarm-nudge-close'),
-                tooltip: tr('Dismiss', 'বন্ধ করুন'),
+                tooltip: tr('Dismiss', 'পরে দেখব'),
                 icon: const Icon(Icons.close_rounded, size: 20),
                 onPressed: appState.dismissAlarmNudge,
               ),
@@ -351,6 +352,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
         ),
       ),
+      if (appState.showRamadan)
+        const FadeSlideIn(index: 2, child: RamadanCard()),
       _alarmNudge(),
       if (overdue.isNotEmpty) ...[
         SectionHeader(
@@ -428,7 +431,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           title: tr('Nothing coming up', 'সামনে কোনো কাজ নেই'),
           message: tr(
             'Plan something — tap “New task”.',
-            'কিছু পরিকল্পনা করুন — “নতুন কাজ” চাপুন।',
+            '“নতুন কাজ” চেপে কিছু যোগ করুন।',
           ),
         ),
       ]);
@@ -506,7 +509,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               if (_index == 0)
                 IconButton(
                   key: const ValueKey('open-completed'),
-                  tooltip: tr('Completed tasks', 'সম্পন্ন কাজ'),
+                  tooltip: tr('Completed tasks', 'শেষ করা কাজ'),
                   icon: const Icon(Icons.task_alt_rounded),
                   onPressed: _openCompleted,
                 ),
@@ -663,7 +666,7 @@ class _ProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final pct = total == 0 ? 0.0 : done / total;
     final String headline = total == 0
-        ? tr('A clear day', 'আজ দিন ফাঁকা')
+        ? tr('A clear day', 'আজকের দিনটা ফাঁকা')
         : tr(
             '$done of $total done',
             '${bnDigits('$total')}টির মধ্যে ${bnDigits('$done')}টি শেষ',
@@ -671,7 +674,7 @@ class _ProgressCard extends StatelessWidget {
     final String sub = total == 0
         ? tr(
             'Nothing planned today — add a task.',
-            'আজ কোনো পরিকল্পনা নেই — একটা কাজ যোগ করুন।',
+            'আজ কোনো কাজ রাখা নেই — একটা যোগ করুন।',
           )
         : done == total
         ? tr('All done for today 🎉', 'আজকের সব কাজ শেষ 🎉')
@@ -783,7 +786,7 @@ class PlanTomorrowCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    tr('Plan tomorrow', 'আগামীকালের পরিকল্পনা'),
+                    tr('Plan tomorrow', 'আগামীকালের প্ল্যান'),
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w800),
                   ),
@@ -872,7 +875,7 @@ class MissedScreen extends StatelessWidget {
                             child: Text(
                               tr(
                                 '${tasks.length} task${tasks.length == 1 ? '' : 's'} slipped by. Finish them any time and they move to Completed.',
-                                '${bnDigits('${tasks.length}')}টি কাজের সময় পেরিয়ে গেছে। যেকোনো সময় শেষ করলে সেগুলো “সম্পন্ন”-এ চলে যাবে।',
+                                '${bnDigits('${tasks.length}')}টি কাজের সময় পেরিয়ে গেছে। যেকোনো সময় শেষ করলে সেগুলো “শেষ করা কাজ”-এ চলে যাবে।',
                               ),
                             ),
                           ),
@@ -903,7 +906,7 @@ class CompletedScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(tr('Completed', 'সম্পন্ন'))),
+    appBar: AppBar(title: Text(tr('Completed', 'শেষ করা কাজ'))),
     body: ListenableBuilder(
       listenable: appState,
       builder: (context, _) => const CompletedView(),

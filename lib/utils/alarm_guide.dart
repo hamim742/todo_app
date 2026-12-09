@@ -65,7 +65,7 @@ const _lockInRecents = GuideStep(
 );
 const _thenTest = GuideStep(
   'Come back here and press “Test my alarm”. Lock your screen and wait a minute.',
-  'এখানে ফিরে এসে “আমার অ্যালার্ম পরীক্ষা করুন” চাপুন। স্ক্রিন লক করে এক মিনিট অপেক্ষা করুন।',
+  'এখানে ফিরে এসে “অ্যালার্ম টেস্ট করুন” চাপুন। স্ক্রিন লক করে এক মিনিট অপেক্ষা করুন।',
 );
 
 AlarmGuide alarmGuideFor(PhoneFamily family) => switch (family) {
@@ -210,7 +210,7 @@ AlarmGuide alarmGuideFor(PhoneFamily family) => switch (family) {
       ),
       GuideStep(
         'Turn off Battery Saver while you test.',
-        'পরীক্ষার সময় Battery Saver বন্ধ রাখুন।',
+        'টেস্টের সময় Battery Saver বন্ধ রাখুন।',
       ),
       _thenTest,
     ],
@@ -230,7 +230,7 @@ AlarmGuide alarmGuideFor(PhoneFamily family) => switch (family) {
       ),
       GuideStep(
         'Turn off Battery Saver / Power saving while you test.',
-        'পরীক্ষার সময় Battery Saver / Power saving বন্ধ রাখুন।',
+        'টেস্টের সময় Battery Saver / Power saving বন্ধ রাখুন।',
       ),
       _lockInRecents,
       _thenTest,

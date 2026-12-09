@@ -167,7 +167,7 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          tr('Alarm reliability', 'অ্যালার্ম ঠিকভাবে বাজানো'),
+          tr('Alarm reliability', 'অ্যালার্ম ঠিকমতো বাজবে তো?'),
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
@@ -182,7 +182,7 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
                 child: Text(
                   tr(
                     'Many phones stop apps in the background to save battery, and then alarms stay silent. Check these three things and test your alarm once.',
-                    'অনেক ফোন ব্যাটারি বাঁচাতে ব্যাকগ্রাউন্ডের অ্যাপ বন্ধ করে দেয়, তখন অ্যালার্ম বাজে না। এই তিনটা জিনিস দেখে একবার অ্যালার্ম পরীক্ষা করে নিন।',
+                    'অনেক ফোন ব্যাটারি বাঁচাতে ব্যাকগ্রাউন্ডের অ্যাপ বন্ধ করে দেয়, তখন অ্যালার্ম বাজে না। এই তিনটা জিনিস দেখে একবার অ্যালার্ম টেস্ট করে নিন।',
                   ),
                   style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),
                 ),
@@ -241,7 +241,7 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
         _checkRow(
           scheme,
           key: 'check-exact',
-          label: tr('Exact alarms', 'নির্দিষ্ট সময়ের অ্যালার্ম'),
+          label: tr('Exact alarms', 'ঠিক সময়ে অ্যালার্ম'),
           ok: _perm.exactAlarms,
           fixLabel: tr('Allow', 'অনুমতি দিন'),
           onFix: () async {
@@ -252,9 +252,9 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
         _checkRow(
           scheme,
           key: 'check-battery',
-          label: tr('Battery limits', 'ব্যাটারির সীমা'),
-          okText: tr('Not limited', 'সীমা নেই'),
-          badText: tr('May be limited', 'সীমা থাকতে পারে'),
+          label: tr('Battery limits', 'ব্যাটারি সেভার'),
+          okText: tr('Not limited', 'বাধা নেই'),
+          badText: tr('May be limited', 'বাধা দিতে পারে'),
           ok: _battery,
           fixLabel: tr('Fix', 'ঠিক করুন'),
           onFix: () =>
@@ -280,7 +280,7 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
             Text(
               tr(
                 'This phone manages these settings itself.',
-                'এই ফোন এই সেটিংসগুলো নিজেই সামলায়।',
+                'এই ফোন এগুলো নিজেই ঠিক রাখে।',
               ),
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
@@ -407,7 +407,7 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
                         child: CircularProgressIndicator(strokeWidth: 2.2),
                       )
                     : const Icon(Icons.alarm_add_rounded, size: 20),
-                label: Text(tr('Test my alarm', 'আমার অ্যালার্ম পরীক্ষা করুন')),
+                label: Text(tr('Test my alarm', 'অ্যালার্ম টেস্ট করুন')),
               ),
             ),
           ],
@@ -509,7 +509,7 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _heading(
-            tr('Test my alarm', 'আমার অ্যালার্ম পরীক্ষা করুন'),
+            tr('Test my alarm', 'অ্যালার্ম টেস্ট করুন'),
             Icons.alarm_on_rounded,
             scheme,
           ),
@@ -531,7 +531,7 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
                 child: Text(
                   tr(
                     'Follow the steps for your phone below, then test again.',
-                    'নিচে আপনার ফোনের ধাপগুলো অনুসরণ করে আবার পরীক্ষা করুন।',
+                    'নিচে আপনার ফোনের ধাপগুলো মেনে আবার টেস্ট করুন।',
                   ),
                   key: const ValueKey('test-failed-hint'),
                   style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),

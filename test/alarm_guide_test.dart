@@ -55,7 +55,7 @@ void main() {
           expect(
             g.steps.last.text,
             lang == AppLang.bn
-                ? contains('আমার অ্যালার্ম পরীক্ষা করুন')
+                ? contains('অ্যালার্ম টেস্ট করুন')
                 : contains('Test my alarm'),
           );
         });

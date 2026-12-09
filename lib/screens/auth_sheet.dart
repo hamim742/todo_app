@@ -94,9 +94,9 @@ class _AuthSheetState extends State<AuthSheet> {
             : outcome.merged > 0
             ? tr(
                 'Signed in · ${outcome.merged} task${outcome.merged == 1 ? '' : 's'} moved',
-                'সাইন ইন হয়েছে · ${n(outcome.merged)}টি কাজ যুক্ত হয়েছে',
+                'লগইন হয়েছে · ${n(outcome.merged)}টি কাজ যুক্ত হয়েছে',
               )
-            : tr('Signed in', 'সাইন ইন হয়েছে'),
+            : tr('Signed in', 'লগইন হয়েছে'),
       );
     } else {
       setState(() {
@@ -124,7 +124,7 @@ class _AuthSheetState extends State<AuthSheet> {
             Text(
               _signUp
                   ? tr('Create your account', 'আপনার অ্যাকাউন্ট খুলুন')
-                  : tr('Welcome back', 'আবার স্বাগতম'),
+                  : tr('Welcome back', 'আবার দেখা হলো'),
               style: Theme.of(context).textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
@@ -133,11 +133,11 @@ class _AuthSheetState extends State<AuthSheet> {
               _signUp
                   ? tr(
                       'Your current tasks stay and start syncing across your devices.',
-                      'আপনার বর্তমান কাজগুলো থাকবে এবং সব ডিভাইসে সিঙ্ক হতে শুরু করবে।',
+                      'এখন যে কাজগুলো আছে সেগুলো থাকবে, আর সব ডিভাইসে সিঙ্ক হবে।',
                     )
                   : tr(
                       'Sign in to get your tasks on this device.',
-                      'এই ডিভাইসে আপনার কাজ পেতে সাইন ইন করুন।',
+                      'এই ডিভাইসে আপনার কাজ পেতে লগইন করুন।',
                     ),
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
@@ -301,7 +301,7 @@ class _AuthSheetState extends State<AuthSheet> {
                     : Text(
                         _signUp
                             ? tr('Create account', 'অ্যাকাউন্ট খুলুন')
-                            : tr('Sign in', 'সাইন ইন'),
+                            : tr('Sign in', 'লগইন'),
                         key: const ValueKey('label'),
                         style: const TextStyle(
                           fontSize: 16,

@@ -44,7 +44,7 @@ class ApiClient {
       );
     } catch (_) {
       throw ApiException(
-        tr('Cannot reach the server', 'সার্ভারের সাথে যোগাযোগ করা যাচ্ছে না'),
+        tr('Cannot reach the server', 'সার্ভারে কানেক্ট হচ্ছে না'),
       );
     }
     dynamic decoded;
@@ -63,7 +63,7 @@ class ApiClient {
             ? localizeServerMessage(msg.toString())
             : tr(
                 'Request failed (${res.statusCode})',
-                'অনুরোধ ব্যর্থ হয়েছে (${n(res.statusCode)})',
+                'কাজটা হয়নি (${n(res.statusCode)})',
               ),
         res.statusCode,
       );
@@ -111,13 +111,13 @@ class ApiClient {
 /// Known server error messages (the backend answers in English) shown in Bangla when the UI is Bangla.
 const _serverMessagesBn = <String, String>{
   'An account with this email already exists. Sign in instead.':
-      'এই ইমেইলে আগে থেকেই একটি অ্যাকাউন্ট আছে। সাইন ইন করুন।',
+      'এই ইমেইলে আগে থেকেই একটি অ্যাকাউন্ট আছে। লগইন করুন।',
   'User with this email already exists':
       'এই ইমেইলে আগে থেকেই একটি অ্যাকাউন্ট আছে',
   'You already have an account': 'আপনার আগে থেকেই একটি অ্যাকাউন্ট আছে',
   'Invalid credentials': 'ইমেইল বা পাসওয়ার্ড ঠিক নেই',
   'Invalid email address': 'ইমেইল ঠিকানা সঠিক নয়',
-  'Old password does not match': 'বর্তমান পাসওয়ার্ড মেলেনি',
+  'Old password does not match': 'এখনকার পাসওয়ার্ড মেলেনি',
   'Only pending tasks can be snoozed': 'শুধু বাকি কাজই স্নুজ করা যায়',
   'Task not found': 'কাজটি পাওয়া যায়নি',
   'Goal not found': 'লক্ষ্যটি পাওয়া যায়নি',
@@ -125,25 +125,25 @@ const _serverMessagesBn = <String, String>{
   'User not found!': 'অ্যাকাউন্ট পাওয়া যায়নি',
   'User does not exist': 'অ্যাকাউন্ট পাওয়া যায়নি',
   'Your session has expired. Please sign in again.':
-      'আপনার সেশনের মেয়াদ শেষ। আবার সাইন ইন করুন।',
+      'লগইনের মেয়াদ শেষ। আবার লগইন করুন।',
   'Invalid or expired refresh token':
-      'আপনার সেশনের মেয়াদ শেষ। আবার সাইন ইন করুন।',
+      'লগইনের মেয়াদ শেষ। আবার লগইন করুন।',
   'You can complete this task only on its day':
-      'এই কাজটি শুধু নির্ধারিত দিনেই সম্পন্ন করা যাবে',
+      'এই কাজটা শুধু ওই দিনেই শেষ করা যাবে',
   'This account signs in with Google, so it has no password to change.':
-      'এই অ্যাকাউন্ট Google দিয়ে সাইন ইন করে, তাই বদলানোর মতো পাসওয়ার্ড নেই।',
+      'এই অ্যাকাউন্ট Google দিয়ে লগইন করে, তাই বদলানোর মতো পাসওয়ার্ড নেই।',
   'Google sign-in is not configured on the server':
-      'সার্ভারে Google সাইন-ইন চালু করা নেই',
-  'Invalid Google sign-in': 'Google সাইন-ইন সঠিক হয়নি',
-  'Your Google email is not verified': 'আপনার Google ইমেইল যাচাই করা হয়নি',
-  'Could not create guest account': 'অতিথি অ্যাকাউন্ট খোলা গেল না',
+      'সার্ভারে Google লগইন চালু করা নেই',
+  'Invalid Google sign-in': 'Google লগইন সঠিক হয়নি',
+  'Your Google email is not verified': 'আপনার Google ইমেইল ভেরিফাই করা হয়নি',
+  'Could not create guest account': 'গেস্ট অ্যাকাউন্ট খোলা গেল না',
   'Too many attempts. Please wait a few minutes and try again.':
       'অনেকবার চেষ্টা হয়েছে। কয়েক মিনিট পরে আবার চেষ্টা করুন।',
   'You are not authorized!': 'আপনার অনুমতি নেই!',
   'You are not authorized to perform this action!':
       'এই কাজের অনুমতি আপনার নেই!',
   'Invalid data provided': 'তথ্য সঠিক নয়',
-  'Title is required': 'শিরোনাম দিতে হবে',
+  'Title is required': 'কাজের নাম দিতে হবে',
   'Name is required': 'নাম দিতে হবে',
   'Email is required': 'ইমেইল দিতে হবে',
   'Password is required': 'পাসওয়ার্ড দিতে হবে',
@@ -152,16 +152,16 @@ const _serverMessagesBn = <String, String>{
       'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে',
   'New password must be at least 6 characters':
       'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে',
-  'Old password is required': 'বর্তমান পাসওয়ার্ড দিতে হবে',
+  'Old password is required': 'এখনকার পাসওয়ার্ড দিতে হবে',
   'New password is required': 'নতুন পাসওয়ার্ড দিতে হবে',
   'Invalid link': 'লিংকটি সঠিক নয়',
   'This reset link is invalid or has expired. Please request a new one.':
       'এই রিসেট লিংকটি সঠিক নয় বা এর মেয়াদ শেষ। নতুন লিংক চেয়ে নিন।',
   'This confirmation link is invalid or has expired.':
-      'এই যাচাইয়ের লিংকটি সঠিক নয় বা এর মেয়াদ শেষ।',
+      'এই ভেরিফিকেশন লিংকটি সঠিক নয় বা এর মেয়াদ শেষ।',
   'If an account exists for this email, a reset link has been sent.':
       'এই ইমেইলে অ্যাকাউন্ট থাকলে রিসেট লিংক পাঠানো হয়েছে।',
-  'Verification email sent': 'যাচাইয়ের ইমেইল পাঠানো হয়েছে',
+  'Verification email sent': 'ভেরিফিকেশন ইমেইল পাঠানো হয়েছে',
 };
 
 /// [message] in the current UI language when it is a known server message, otherwise unchanged.

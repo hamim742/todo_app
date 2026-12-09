@@ -63,11 +63,11 @@ int planningNotificationId(DateTime day, PlanKind kind) {
         "Add tomorrow's tasks before the day ends — tap to speak or type them.",
   ),
   (PlanKind.start, true) => (
-    title: 'আগামীকালের পরিকল্পনা করুন',
+    title: 'আগামীকালের প্ল্যান করুন',
     body: 'আগামীকালের কাজগুলো যোগ করুন — বলুন বা লিখুন।',
   ),
   (PlanKind.lastCall, true) => (
-    title: 'আগামীকালের পরিকল্পনার শেষ সুযোগ',
+    title: 'আগামীকালের প্ল্যান করার শেষ সুযোগ',
     body: 'দিন শেষ হওয়ার আগে আগামীকালের কাজগুলো যোগ করুন — বলুন বা লিখুন।',
   ),
 };

@@ -85,7 +85,7 @@ void main() {
           }
           await tester.tap(find.byKey(const ValueKey('open-completed')));
           await pumpFor(tester, 800);
-          expect(find.text('সম্পন্ন'), findsWidgets);
+          expect(find.text('শেষ করা কাজ'), findsWidgets);
           expect(tester.takeException(), isNull, reason: 'completed page');
           await tester.binding.handlePopRoute(); // system back
           await pumpFor(tester, 800);
@@ -111,7 +111,7 @@ void main() {
             find.text('−১ দিন'),
             findsOneWidget,
           ); // default Hijri adjustment
-          await scrollTo(tester, find.text('সংস্করণ'));
+          await scrollTo(tester, find.text('ভার্সন'));
           expect(tester.takeException(), isNull, reason: 'settings');
 
           // signed-in layout of Settings too
@@ -123,7 +123,7 @@ void main() {
           await pumpFor(tester, 1000);
           await scrollTo(tester, find.text('Hamim'), delta: -300);
           expect(find.text('Hamim'), findsWidgets);
-          expect(find.text('সাইন আউট'), findsWidgets);
+          expect(find.text('লগআউট'), findsWidgets);
           expect(tester.takeException(), isNull, reason: 'signed-in settings');
         }, server.client);
       },
@@ -165,7 +165,7 @@ void main() {
           'bn',
         );
         // still on Settings (state kept), now in Bangla — nav bar included
-        expect(find.text('পছন্দসমূহ'), findsOneWidget);
+        expect(find.text('সাধারণ'), findsOneWidget);
         expect(find.text('PREFERENCES'), findsNothing);
         expect(find.text('সেটিংস'), findsWidgets);
         expect(find.text('আজ'), findsWidgets);

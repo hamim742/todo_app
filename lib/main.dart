@@ -71,7 +71,7 @@ Future<void> main() async {
     showToast(
       tr(
         'Session expired — please sign in again',
-        'সেশনের মেয়াদ শেষ — আবার সাইন ইন করুন',
+        'লগইনের মেয়াদ শেষ — আবার লগইন করুন',
       ),
       error: true,
     );
@@ -215,7 +215,7 @@ class _SplashState extends State<_Splash> with SingleTickerProviderStateMixin {
             ),
             const SizedBox(height: 6),
             Text(
-              tr('Getting things ready…', 'সব প্রস্তুত করছি…'),
+              tr('Getting things ready…', 'একটু অপেক্ষা করুন…'),
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
           ],
@@ -253,7 +253,7 @@ class _RetryScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               Text(
-                tr("Can't reach the server", 'সার্ভারে পৌঁছানো যাচ্ছে না'),
+                tr("Can't reach the server", 'সার্ভারে কানেক্ট হচ্ছে না'),
                 style: Theme.of(context).textTheme.titleLarge
                     ?.copyWith(fontWeight: FontWeight.w800),
               ),
@@ -261,7 +261,7 @@ class _RetryScreen extends StatelessWidget {
               Text(
                 tr(
                   '${appState.startError ?? 'Something went wrong'}.\nCheck your connection and that the backend is running.',
-                  '${appState.startError ?? 'কিছু একটা সমস্যা হয়েছে'}।\nইন্টারনেট সংযোগ আর সার্ভার চালু আছে কিনা দেখুন।',
+                  '${appState.startError ?? 'কিছু একটা সমস্যা হয়েছে'}।\nনেট কানেকশন আর সার্ভার চালু আছে কি না দেখুন।',
                 ),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant),

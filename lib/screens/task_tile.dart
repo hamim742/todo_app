@@ -457,10 +457,10 @@ class _CheckButton extends StatelessWidget {
 
     return Tooltip(
       message: locked
-          ? tr('Available on its day', 'নির্ধারিত দিনে সম্পন্ন করা যাবে')
+          ? tr('Available on its day', 'ওই দিনেই শেষ করা যাবে')
           : (done
-                ? tr('Mark as not done', 'অসম্পন্ন করুন')
-                : tr('Mark as done', 'সম্পন্ন করুন')),
+                ? tr('Mark as not done', 'এখনো বাকি')
+                : tr('Mark as done', 'শেষ হয়েছে')),
       child: InkResponse(
         onTap: onTap,
         radius: 28,

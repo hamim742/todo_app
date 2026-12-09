@@ -195,7 +195,7 @@ void main() {
 
     test('Bangla phones get Bangla text', () {
       final n = plan(DateTime(2026, 12, 1, 10), bn: true);
-      expect(n.first.title, 'আগামীকালের পরিকল্পনা করুন');
+      expect(n.first.title, 'আগামীকালের প্ল্যান করুন');
       expect(n.first.body, 'আগামীকালের কাজগুলো যোগ করুন — বলুন বা লিখুন।');
       expect(n[1].title, contains('শেষ সুযোগ'));
     });

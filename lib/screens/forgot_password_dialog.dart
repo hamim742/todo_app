@@ -156,7 +156,7 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
               Icons.open_in_browser_rounded,
               tr(
                 'The link opens the Shomoymoto website. Set your new password there, then sign in here with it.',
-                'লিংকটি সময়মতো-র ওয়েবসাইটে খুলবে। সেখানে নতুন পাসওয়ার্ড দিন, তারপর সেই পাসওয়ার্ড দিয়ে এখানে সাইন ইন করুন।',
+                'লিংকটি সময়মতো-র ওয়েবসাইটে খুলবে। সেখানে নতুন পাসওয়ার্ড দিন, তারপর সেই পাসওয়ার্ড দিয়ে এখানে লগইন করুন।',
               ),
             ),
           ],
