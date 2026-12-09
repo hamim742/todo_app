@@ -310,3 +310,84 @@ GoalTemplate ramadanGoalTemplate(
 }
 
 bool isAfterToday(DateTime d, DateTime now) => _day(d).isAfter(_day(now));
+
+// ------------------------------------------------------------------ the three ashras (10 days each)
+
+/// রহমত (mercy) 1–10, মাগফিরাত (forgiveness) 11–20, নাজাত (salvation) 21–end.
+enum Ashra { rahmah, maghfirah, najat }
+
+Ashra ashraOf(int dayNumber) => dayNumber <= 10
+    ? Ashra.rahmah
+    : (dayNumber <= 20 ? Ashra.maghfirah : Ashra.najat);
+
+/// First and last fasting day of [a] in a Ramadan of [length] days.
+(int, int) ashraRange(Ashra a, int length) => switch (a) {
+  Ashra.rahmah => (1, 10),
+  Ashra.maghfirah => (11, 20),
+  Ashra.najat => (21, length),
+};
+
+String ashraName(Ashra a) => switch (a) {
+  Ashra.rahmah => tr('Mercy (Rahmah)', 'রহমত'),
+  Ashra.maghfirah => tr('Forgiveness (Maghfirah)', 'মাগফিরাত'),
+  Ashra.najat => tr('Salvation (Najat)', 'নাজাত'),
+};
+
+/// "First 10 days · Mercy" / "রহমতের ১০ দিন".
+String ashraTitle(Ashra a, int length) {
+  final (from, to) = ashraRange(a, length);
+  final count = to - from + 1;
+  return switch (a) {
+    Ashra.rahmah => tr('First $count days · Mercy', 'রহমতের ${n(count)} দিন'),
+    Ashra.maghfirah => tr(
+      'Middle $count days · Forgiveness',
+      'মাগফিরাতের ${n(count)} দিন',
+    ),
+    Ashra.najat => tr(
+      'Last $count days · Salvation',
+      'নাজাতের ${n(count)} দিন',
+    ),
+  };
+}
+
+// ------------------------------------------------------------------ compact labels for the timetable
+
+const _bnMonthsShort = [
+  'জানু',
+  'ফেব্রু',
+  'মার্চ',
+  'এপ্রিল',
+  'মে',
+  'জুন',
+  'জুলাই',
+  'আগস্ট',
+  'সেপ্টে',
+  'অক্টো',
+  'নভে',
+  'ডিসে',
+];
+const _enMonthsShort = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+const _bnWeekdaysShort = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
+const _enWeekdaysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/// "১১ ফেব্রু" / "11 Feb" — fits a narrow column.
+String dayMonthShort(DateTime d) => isBn
+    ? '${n(d.day)} ${_bnMonthsShort[d.month - 1]}'
+    : '${d.day} ${_enMonthsShort[d.month - 1]}';
+
+/// "বৃহঃ" / "Thu".
+String weekdayShort(DateTime d) =>
+    (isBn ? _bnWeekdaysShort : _enWeekdaysShort)[d.weekday % 7];
+
+/// "৫:০৩" — 12-hour, no period (the column header says Sehri or Iftar).
+String clock12(DateTime d) {
+  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  return nums('$h:${d.minute.toString().padLeft(2, '0')}');
+}
+
+/// "12 h 54 min" / "১২ ঘণ্টা ৫৪ মিনিট" — how long the fast lasts.
+String fastLengthLabel(FastTimes t) =>
+    countdownLabel(t.iftar.difference(t.sehri));

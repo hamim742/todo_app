@@ -89,6 +89,25 @@ Future<bool> shareApp() async {
 Future<bool> Function(String json, DateTime now) shareExport = shareExportFile;
 
 /// Writes [json] to a temp file and opens the share sheet. Returns false if sharing failed.
+/// Writes [png] to a temp file and opens the share sheet (Save to Files / Photos, WhatsApp, …).
+Future<bool> shareImageFile(Uint8List png, String fileName, String text) async {
+  try {
+    final file = File('${Directory.systemTemp.path}/$fileName');
+    await file.writeAsBytes(png);
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'image/png', name: fileName)],
+        fileNameOverrides: [fileName],
+        text: text,
+        subject: text,
+      ),
+    );
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 Future<bool> shareExportFile(String json, DateTime now) async {
   try {
     final name = exportFileName(now);

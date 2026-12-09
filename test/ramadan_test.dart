@@ -1,8 +1,10 @@
 import 'package:app/l10n/lang.dart';
 import 'package:app/main.dart';
+import 'package:app/screens/ramadan_screen.dart';
 import 'package:app/state/app_state.dart';
 import 'package:app/utils/prayer_times.dart';
 import 'package:app/utils/ramadan.dart';
+import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -209,6 +211,27 @@ void main() {
     );
   });
 
+  group('ashras and compact labels', () {
+    test('1–10 mercy, 11–20 forgiveness, 21–end salvation', () {
+      expect(ashraOf(1), Ashra.rahmah);
+      expect(ashraOf(10), Ashra.rahmah);
+      expect(ashraOf(11), Ashra.maghfirah);
+      expect(ashraOf(20), Ashra.maghfirah);
+      expect(ashraOf(21), Ashra.najat);
+      expect(ashraOf(30), Ashra.najat);
+      expect(ashraRange(Ashra.najat, 29), (21, 29));
+      expect(ashraTitle(Ashra.najat, 29), 'Last 9 days · Salvation');
+    });
+
+    test('short date, weekday and clock fit a narrow column', () {
+      final d = DateTime(2027, 2, 11, 17, 5);
+      expect(dayMonthShort(d), '11 Feb');
+      expect(weekdayShort(d), 'Thu');
+      expect(clock12(d), '5:05');
+      expect(clock12(DateTime(2027, 2, 11, 0, 30)), '12:30');
+    });
+  });
+
   group('screens', () {
     late DateTime Function() realClock;
     setUp(() => realClock = AppState.clock);
@@ -297,7 +320,7 @@ void main() {
 
         await tester.dragUntilVisible(
           find.byKey(const ValueKey('ramadan-day-30')),
-          find.byType(ListView).first,
+          find.byType(Scrollable).first,
           const Offset(0, -400),
         );
         expect(find.byKey(const ValueKey('ramadan-day-30')), findsOneWidget);
@@ -326,7 +349,7 @@ void main() {
         expect(find.text('Ramadan is coming'), findsOneWidget);
         await tester.dragUntilVisible(
           find.byKey(const ValueKey('ramadan-day-1')),
-          find.byType(ListView).first,
+          find.byType(Scrollable).first,
           const Offset(0, -300),
         );
         expect(find.byKey(const ValueKey('ramadan-day-1')), findsOneWidget);
@@ -351,9 +374,95 @@ void main() {
         await settle(tester, 1200);
         await tester.dragUntilVisible(
           find.byKey(const ValueKey('ramadan-day-30')),
-          find.byType(ListView).first,
+          find.byType(Scrollable).first,
           const Offset(0, -400),
         );
+        expect(tester.takeException(), isNull);
+      }, () => server.client());
+    });
+
+    testWidgets('timetable: three ashra sections, quick jump, day details', (
+      tester,
+    ) async {
+      final server = FakeServer();
+      await http.runWithClient(() async {
+        await boot(tester, DateTime(2026, 3, 1, 13));
+        await tester.tap(find.byKey(const ValueKey('ramadan-card')));
+        await settle(tester, 1200);
+        for (final a in ['rahmah', 'maghfirah', 'najat']) {
+          expect(find.byKey(ValueKey('ashra-$a')), findsOneWidget);
+        }
+        expect(find.text('First 10 days · Mercy'), findsOneWidget);
+
+        // jump to the last ten days
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('ramadan-jump-najat')),
+        );
+        await tester.tap(find.byKey(const ValueKey('ramadan-jump-najat')));
+        await settle(tester, 800);
+        final y = tester
+            .getTopLeft(find.byKey(const ValueKey('ashra-najat')))
+            .dy;
+        expect(y, inInclusiveRange(0, 300));
+
+        // back to today (day 11), which is highlighted
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('ramadan-jump-today')),
+        );
+        await settle(tester, 300);
+        await tester.tap(find.byKey(const ValueKey('ramadan-jump-today')));
+        await settle(tester, 800);
+        expect(find.text('Today'), findsWidgets);
+
+        // a day's details
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('ramadan-day-11')),
+        );
+        await settle(tester, 300);
+        await tester.tap(find.byKey(const ValueKey('ramadan-day-11')));
+        await settle(tester, 800);
+        expect(find.byKey(const ValueKey('ramadan-day-sheet')), findsOneWidget);
+        expect(find.textContaining('Fast:'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('ramadan-day-countdown')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      }, () => server.client());
+    });
+
+    testWidgets('download: the timetable is saved as a PNG image', (
+      tester,
+    ) async {
+      final real = shareRamadanImage;
+      addTearDown(() => shareRamadanImage = real);
+      Uint8List? png;
+      String? name;
+      shareRamadanImage = (bytes, fileName, text) async {
+        png = bytes;
+        name = fileName;
+        return true;
+      };
+      final server = FakeServer();
+      await http.runWithClient(() async {
+        await boot(tester, DateTime(2026, 3, 1, 13));
+        await tester.tap(find.byKey(const ValueKey('ramadan-card')));
+        await settle(tester, 1200);
+        await tester.tap(find.byKey(const ValueKey('ramadan-download')));
+        await settle(tester, 1200);
+        expect(find.byType(RamadanPoster), findsOneWidget);
+        expect(find.text('Last 10 days · Salvation'), findsOneWidget);
+
+        await tester.runAsync(() async {
+          await tester.tap(find.byKey(const ValueKey('ramadan-save-image')));
+          for (var i = 0; i < 50 && png == null; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+            await tester.pump();
+          }
+        });
+        expect(png, isNotNull);
+        expect(png!.sublist(1, 4), [0x50, 0x4E, 0x47]); // "PNG"
+        expect(name, 'shomoymoto-ramadan-2026-dhaka.png');
         expect(tester.takeException(), isNull);
       }, () => server.client());
     });

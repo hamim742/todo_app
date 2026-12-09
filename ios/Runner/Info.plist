@@ -73,6 +73,8 @@
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Shomoymoto uses the microphone so you can add tasks by speaking.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Shomoymoto saves the Ramadan timetable image to your photos when you choose Save Image.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Shomoymoto turns your speech into text so you can add tasks by voice, in Bangla or English.</string>
 </dict>
