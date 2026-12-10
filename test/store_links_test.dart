@@ -3,6 +3,18 @@ import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('legalPath picks the Bangla or English page', () {
+    expect(legalPath('privacy', bangla: false), '/privacy');
+    expect(legalPath('privacy', bangla: true), '/privacy/bn');
+    expect(
+      legalUri(
+        'https://site.com/',
+        legalPath('terms', bangla: true),
+      ).toString(),
+      'https://site.com/terms/bn',
+    );
+  });
+
   group('legalUri', () {
     test('joins base and path with exactly one slash', () {
       expect(

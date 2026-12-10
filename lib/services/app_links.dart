@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
+import '../l10n/lang.dart';
 import 'links.dart';
 
 /// Version / build, loaded once. Falls back to the pubspec values if the plugin isn't available (tests).
@@ -39,8 +40,10 @@ Future<bool> openExternal(Uri uri) async {
   }
 }
 
-Uri get privacyUri => legalUri(legalBaseUrl, '/privacy');
-Uri get termsUri => legalUri(legalBaseUrl, '/terms');
+/// The website has each legal page in English (/privacy) and Bangla (/privacy/bn): open the one in the app's language.
+Uri get privacyUri =>
+    legalUri(legalBaseUrl, legalPath('privacy', bangla: isBn));
+Uri get termsUri => legalUri(legalBaseUrl, legalPath('terms', bangla: isBn));
 
 Future<bool> openPrivacy() => openExternal(privacyUri);
 Future<bool> openTerms() => openExternal(termsUri);

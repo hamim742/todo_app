@@ -13,6 +13,10 @@ Uri legalUri(String base, String path) {
   return Uri.parse('$b$p');
 }
 
+/// `privacy` -> `/privacy` (English) or `/privacy/bn` (Bangla), matching the website's routes.
+String legalPath(String doc, {required bool bangla}) =>
+    bangla ? '/$doc/bn' : '/$doc';
+
 /// Builds a `mailto:` link. [Uri] would encode spaces as '+', which mail apps show literally,
 /// so subject/body are percent-encoded by hand.
 Uri buildMailto({
