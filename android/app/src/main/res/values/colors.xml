@@ -1,4 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#1B365D</color>
+
+    <!-- Home-screen widgets (light; see values-night for dark) -->
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_text">#14213A</color>
+    <color name="widget_text_secondary">#475C72</color>
+    <color name="widget_accent">#005A9C</color>
+    <color name="widget_late">#E11D48</color>
+    <color name="widget_divider">#1A1B365D</color>
+    <!-- the prayer widget is always the night-sky card, like the Ramadan card in the app -->
+    <color name="widget_night_top">#0B1A33</color>
+    <color name="widget_night_bottom">#1B365D</color>
+    <color name="widget_amber">#F59E0B</color>
+    <color name="widget_on_amber">#1F1300</color>
+    <color name="widget_white_dim">#B3FFFFFF</color>
+    <color name="widget_now_bg">#33F59E0B</color>
 </resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today_label">Today’s tasks</string>
+    <string name="widget_today_description">Your tasks for today, with a button to add one</string>
+    <string name="widget_prayer_label">Prayer &amp; Ramadan</string>
+    <string name="widget_prayer_description">Today’s prayer times; Sehri and Iftar during Ramadan</string>
+    <!-- shown until the app has run once and sent the widget its data -->
+    <string name="widget_open_app">Open Shomoymoto once to fill this widget</string>
+    <string name="widget_add">+ New</string>
+</resources>

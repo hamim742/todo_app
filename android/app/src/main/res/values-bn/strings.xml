@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today_label">আজকের কাজ</string>
+    <string name="widget_today_description">আজকের কাজগুলো, সাথে নতুন কাজ যোগের বাটন</string>
+    <string name="widget_prayer_label">নামাজ ও রমজান</string>
+    <string name="widget_prayer_description">আজকের নামাজের সময়; রমজানে সেহরি ও ইফতার</string>
+    <string name="widget_open_app">উইজেটটা চালু করতে একবার সময়মতো খুলুন</string>
+    <string name="widget_add">+ নতুন</string>
+</resources>

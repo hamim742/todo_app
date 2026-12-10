@@ -135,6 +135,7 @@ Collected by the developer's backend (MongoDB Atlas), nothing else. **No ads, no
 - [ ] Fresh install → guest session starts, tasks save, alarm rings with the app **closed** and screen locked (Android + iPhone, real devices).
 - [ ] Notification **Snooze** buttons work from the lock screen; "Send test alarm" works.
 - [ ] Android 13+: notification permission prompt; Android 12+/14: exact-alarm permission flow; reboot → alarms still fire.
+- [ ] Home-screen widgets: add both from the launcher's widget list (Bangla names); "আজকের কাজ" shows today's tasks and updates after a change in the app; "+ নতুন" opens the new-task form; the prayer widget marks the next prayer and moves on after it passes and at midnight without opening the app (check on Tecno/Xiaomi launchers too); dark mode looks right.
 - [ ] Full-screen alarm: an urgent task and the Sehri alarm open the alarm screen on a locked phone (screen turns on); Done / Snooze / Stop work; after closing, the phone is locked again (the app is not reachable without unlocking). Android 14: permission off → heads-up only + "Needs permission" in Settings.
 - [ ] Create account (terms checkbox required) → tasks stay → sign in on a second device → data matches.
 - [ ] Google sign-in (Firebase) works with the **release** signing SHA-1 (Play-signing SHA-1 too), from a guest (tasks come along) and from a signed-out device.

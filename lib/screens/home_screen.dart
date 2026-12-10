@@ -9,6 +9,7 @@ import '../utils/bangla_calendar.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../services/analytics.dart';
+import '../services/device_platform.dart';
 import '../services/planning.dart';
 import '../utils/dates.dart';
 import '../utils/voice_parser.dart';
@@ -17,6 +18,7 @@ import '../widgets/sync_status.dart';
 import 'alarm_reliability_screen.dart';
 import 'completed_view.dart';
 import 'onboarding.dart';
+import 'prayer_times_screen.dart';
 import 'ramadan_screen.dart';
 import 'goals_view.dart';
 import 'settings_view.dart';
@@ -64,9 +66,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (appState.onboardingPending && mounted) showOnboarding(context);
     });
+    // opened from a home-screen widget
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onWidgetAction());
   }
 
   bool _planFlowOpen = false;
+
+  /// A tap on a home-screen widget: "+ New" opens the new-task form, the prayer widget its screen, the rest Today.
+  Future<void> _onWidgetAction() async {
+    final a = await DevicePlatform.instance.takeWidgetAction();
+    if (a == null || !mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    setState(() => _index = 0);
+    if (a == 'new_task') {
+      await showTaskForm(context);
+    } else if (a == 'prayer') {
+      final r = appState.ramadan();
+      if (appState.ramadanEnabled && r.isOn) {
+        openRamadan(context);
+      } else {
+        openPrayerTimes(context);
+      }
+    }
+  }
 
   /// The server refused a change that was waiting to sync: say so once, gently.
   void _onSyncNotice() {
@@ -159,6 +181,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         () => appState.refresh(silent: true),
       );
       appState.recheckEmailVerification(); // confirmed in the e-mail on the website → drop the reminder
+      _onWidgetAction();
     }
   }
 

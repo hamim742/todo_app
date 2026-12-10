@@ -11,6 +11,7 @@ import '../services/analytics.dart';
 import '../services/api_client.dart';
 import '../services/device_platform.dart';
 import '../services/firebase_google.dart';
+import '../services/home_widgets.dart';
 import '../models/planning.dart';
 import '../services/notification_service.dart';
 import '../services/offline_store.dart';
@@ -386,7 +387,8 @@ class AppState extends ChangeNotifier {
     defaultRemind = _p!.getInt('defaultRemind') ?? 0;
     ramadanEnabled = _p!.getBool(kRamadanOnKey) ?? true;
     ramadanDistrictId = districtById(_p!.getString(kRamadanDistrictKey)).id;
-    currentPrayerDistrict = () => ramadanDistrict; // anchors ("আসরের পরে") use the same district
+    currentPrayerDistrict = () =>
+        ramadanDistrict; // anchors ("আসরের পরে") use the same district
     prayerTimesEnabled = _p!.getBool(kPrayerTimesKey) ?? true;
     final sl = _p!.getInt(kSehriLeadKey), il = _p!.getInt(kIftarLeadKey);
     sehriAlarmLead = kSehriLeadOptions.contains(sl) ? sl : null;
@@ -444,6 +446,7 @@ class AppState extends ChangeNotifier {
   Future<void> setHijriAdjust(int days) async {
     hijriAdjust = days.clamp(-2, 2);
     notifyListeners();
+    _scheduleSync(); // Ramadan alarms and the widgets follow the Hijri date
     await (_p ??= await SharedPreferences.getInstance()).setInt(
       kHijriAdjustKey,
       hijriAdjust,
@@ -1758,6 +1761,18 @@ class AppState extends ChangeNotifier {
                   iftarLead: iftarAlarmLead,
                 )
               : const [],
+        );
+      } catch (_) {}
+      try {
+        // home-screen widgets: today's tasks and prayer / Sehri-Iftar times
+        await pushWidgetData(
+          buildWidgetData(
+            now: clock(),
+            tasks: tasks,
+            district: ramadanDistrict,
+            hijriAdjust: hijriAdjust,
+            ramadanOn: ramadanEnabled,
+          ),
         );
       } catch (_) {}
     }

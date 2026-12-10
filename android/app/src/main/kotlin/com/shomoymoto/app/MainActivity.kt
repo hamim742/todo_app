@@ -26,14 +26,24 @@ import io.flutter.plugin.common.MethodChannel
  * phone.
  */
 class MainActivity : FlutterActivity() {
+    /** What a home-screen widget tap asked for ("today", "new_task", "prayer"); Flutter takes it once. */
+    private var widgetAction: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (isFullScreenAlarm(intent)) showOverLockScreen(true)
+        rememberWidgetAction(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (isFullScreenAlarm(intent)) showOverLockScreen(true)
+        rememberWidgetAction(intent)
+    }
+
+    private fun rememberWidgetAction(intent: Intent?) {
+        val a = intent?.action ?: return
+        if (a.startsWith(HomeWidgets.ACTION_PREFIX)) widgetAction = a.removePrefix(HomeWidgets.ACTION_PREFIX)
     }
 
     /** flutter_local_notifications opens us with this action and the notification's payload. */
@@ -113,6 +123,16 @@ class MainActivity : FlutterActivity() {
                             true
                         }
                     )
+                    // the home-screen widgets' data (JSON, built by lib/services/home_widgets.dart)
+                    "updateWidgets" -> {
+                        HomeWidgets.save(this, call.arguments as? String ?: "{}")
+                        HomeWidgets.refreshAll(this)
+                        result.success(true)
+                    }
+                    "takeWidgetAction" -> {
+                        result.success(widgetAction)
+                        widgetAction = null
+                    }
                     "showOverLockScreen" -> {
                         showOverLockScreen(call.arguments == true)
                         result.success(true)

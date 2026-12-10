@@ -39,6 +39,12 @@ abstract class DevicePlatform {
 
   /// Shows the app over the lock screen (and keeps the screen on) while an alarm is up; false hides it again.
   Future<void> showOverLockScreen(bool on);
+
+  /// Sends the home-screen widgets their data (see services/home_widgets.dart).
+  Future<void> updateWidgets(String json);
+
+  /// What a home-screen widget tap asked for ('today', 'new_task', 'prayer'), once; null if nothing.
+  Future<String?> takeWidgetAction();
 }
 
 class _AndroidDevicePlatform implements DevicePlatform {
@@ -93,4 +99,10 @@ class _AndroidDevicePlatform implements DevicePlatform {
   @override
   Future<void> showOverLockScreen(bool on) =>
       _call<bool>('showOverLockScreen', on);
+
+  @override
+  Future<void> updateWidgets(String json) => _call<bool>('updateWidgets', json);
+
+  @override
+  Future<String?> takeWidgetAction() => _call<String>('takeWidgetAction');
 }

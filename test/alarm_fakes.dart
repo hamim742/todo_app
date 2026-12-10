@@ -47,6 +47,19 @@ class FakeDevice implements DevicePlatform {
 
   @override
   Future<void> showOverLockScreen(bool on) async => lockScreenCalls.add(on);
+
+  final widgetUpdates = <String>[];
+  String? widgetAction;
+
+  @override
+  Future<void> updateWidgets(String json) async => widgetUpdates.add(json);
+
+  @override
+  Future<String?> takeWidgetAction() async {
+    final a = widgetAction;
+    widgetAction = null;
+    return a;
+  }
 }
 
 /// A fake notification backend for "Test my alarm": the test decides whether the alarm was seen.
