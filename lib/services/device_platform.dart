@@ -33,6 +33,12 @@ abstract class DevicePlatform {
   Future<bool> openExactAlarmSettings();
   Future<bool> openAutostartSettings();
   Future<bool> openAppSettings();
+
+  /// Android 14+: may this app show full-screen alarms? null where unknown (not Android).
+  Future<bool?> canUseFullScreenIntent();
+
+  /// Shows the app over the lock screen (and keeps the screen on) while an alarm is up; false hides it again.
+  Future<void> showOverLockScreen(bool on);
 }
 
 class _AndroidDevicePlatform implements DevicePlatform {
@@ -40,10 +46,10 @@ class _AndroidDevicePlatform implements DevicePlatform {
 
   bool get _android => !kIsWeb && Platform.isAndroid;
 
-  Future<T?> _call<T>(String method) async {
+  Future<T?> _call<T>(String method, [Object? args]) async {
     if (!_android) return null;
     try {
-      return await _channel.invokeMethod<T>(method);
+      return await _channel.invokeMethod<T>(method, args);
     } on PlatformException {
       return null;
     } on MissingPluginException {
@@ -79,4 +85,12 @@ class _AndroidDevicePlatform implements DevicePlatform {
 
   @override
   Future<bool> openAppSettings() => _open('openAppSettings');
+
+  @override
+  Future<bool?> canUseFullScreenIntent() =>
+      _call<bool>('canUseFullScreenIntent');
+
+  @override
+  Future<void> showOverLockScreen(bool on) =>
+      _call<bool>('showOverLockScreen', on);
 }

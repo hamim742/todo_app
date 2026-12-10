@@ -1,12 +1,15 @@
 package com.shomoymoto.app
 
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -16,8 +19,46 @@ import io.flutter.plugin.common.MethodChannel
  * Infinix and Xiaomi stop background apps and need extra settings), whether battery optimisation is off for the app,
  * and shortcuts to the right system settings pages. Every shortcut returns false instead of throwing when the phone
  * has no such page, so the app can fall back to the generic app-settings screen.
+ *
+ * Full-screen alarms: only while an alarm is ringing does the app show over the lock screen (and turn the screen on).
+ * The flag is switched on here when the system opens us for a full-screen alarm notification (payload has "fs":1),
+ * and switched off again from Flutter as soon as the alarm screen closes — so nobody can browse the app on a locked
+ * phone.
  */
 class MainActivity : FlutterActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (isFullScreenAlarm(intent)) showOverLockScreen(true)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (isFullScreenAlarm(intent)) showOverLockScreen(true)
+    }
+
+    /** flutter_local_notifications opens us with this action and the notification's payload. */
+    private fun isFullScreenAlarm(intent: Intent?): Boolean =
+        intent?.action == "SELECT_NOTIFICATION" &&
+            (intent.getStringExtra("payload") ?: "").contains("\"fs\":1")
+
+    private fun showOverLockScreen(on: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(on)
+            setTurnScreenOn(on)
+        } else {
+            @Suppress("DEPRECATION")
+            val flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            if (on) window.addFlags(flags) else window.clearFlags(flags)
+        }
+        // keep the screen awake while the alarm is up
+        if (on) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.shomoymoto.app/device")
@@ -63,6 +104,19 @@ class MainActivity : FlutterActivity() {
                         )
                     )
                     "openAutostartSettings" -> result.success(openAutostart())
+                    // Android 14+: full-screen alarms need the user's OK unless the store granted it
+                    "canUseFullScreenIntent" -> result.success(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                            (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                                .canUseFullScreenIntent()
+                        } else {
+                            true
+                        }
+                    )
+                    "showOverLockScreen" -> {
+                        showOverLockScreen(call.arguments == true)
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }

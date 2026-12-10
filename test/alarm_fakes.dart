@@ -38,6 +38,15 @@ class FakeDevice implements DevicePlatform {
   Future<bool> openAutostartSettings() => _open('autostart', hasAutostartPage);
   @override
   Future<bool> openAppSettings() => _open('app');
+
+  bool? fullScreenAllowed = true;
+  final lockScreenCalls = <bool>[];
+
+  @override
+  Future<bool?> canUseFullScreenIntent() async => fullScreenAllowed;
+
+  @override
+  Future<void> showOverLockScreen(bool on) async => lockScreenCalls.add(on);
 }
 
 /// A fake notification backend for "Test my alarm": the test decides whether the alarm was seen.

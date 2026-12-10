@@ -256,7 +256,11 @@ class AppDialogActions extends StatelessWidget {
         disabledForegroundColor: busy ? fg : null,
         minimumSize: size,
         shape: shape,
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        textStyle: const TextStyle(
+          fontFamily: kAppFont,
+          fontWeight: FontWeight.w700,
+          fontSize: 15,
+        ),
       ),
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 150),
@@ -287,7 +291,11 @@ class AppDialogActions extends StatelessWidget {
         side: BorderSide(color: scheme.outlineVariant),
         minimumSize: size,
         shape: shape,
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        textStyle: const TextStyle(
+          fontFamily: kAppFont,
+          fontWeight: FontWeight.w700,
+          fontSize: 15,
+        ),
       ),
       child: Text(
         _defaultLabel(cancelLabel!),

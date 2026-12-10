@@ -9,6 +9,7 @@ import '../main.dart';
 import '../models/models.dart';
 import '../models/planning.dart';
 import '../services/app_links.dart';
+import '../services/device_platform.dart';
 import '../services/links.dart';
 import '../services/notification_service.dart';
 import '../services/snooze.dart';
@@ -75,9 +76,44 @@ class _SettingsViewState extends State<SettingsView>
     }
   }
 
+  /// Android 14+: may we show full-screen alarms? null = not known / not Android.
+  bool? _fullScreenAllowed;
+
   Future<void> _loadPerm() async {
     final p = await NotificationService.instance.permissionStatus();
-    if (mounted) setState(() => _perm = p);
+    final fs = await DevicePlatform.instance.canUseFullScreenIntent();
+    if (mounted) {
+      setState(() {
+        _perm = p;
+        _fullScreenAllowed = fs;
+      });
+    }
+  }
+
+  String _fullScreenLabel(FullScreenMode m) => switch (m) {
+    FullScreenMode.off => tr('Off', 'বন্ধ'),
+    FullScreenMode.important => tr('Urgent tasks', 'জরুরি কাজে'),
+    FullScreenMode.all => tr('All tasks', 'সব কাজে'),
+  };
+
+  Future<void> _pickFullScreen() async {
+    final v = await showOptionSheet<FullScreenMode>(
+      context,
+      title: tr('Full-screen alarm', 'ফুল-স্ক্রিন অ্যালার্ম'),
+      options: {for (final m in FullScreenMode.values) m: _fullScreenLabel(m)},
+      selected: appState.fullScreenMode,
+      footer: tr(
+        'Like an alarm clock: the alarm fills the screen, even when the phone is locked, with Done and Snooze. “Urgent tasks” = tasks with high priority. The Sehri alarm is full-screen too unless this is off.',
+        'অ্যালার্ম ঘড়ির মতো: ফোন লক থাকলেও পুরো স্ক্রিন জুড়ে অ্যালার্ম আসবে, সাথে “হয়ে গেছে” আর “স্নুজ”। “জরুরি কাজে” = যেসব কাজের গুরুত্ব বেশি। বন্ধ না করলে সেহরির অ্যালার্মও ফুল-স্ক্রিনে আসবে।',
+      ),
+    );
+    if (v == null) return;
+    HapticFeedback.selectionClick();
+    await appState.setFullScreenMode(v);
+    if (v != FullScreenMode.off && _fullScreenAllowed == false) {
+      await NotificationService.instance.requestFullScreenPermission();
+      await _loadPerm();
+    }
   }
 
   // ------------------------------------------------------------------ actions
@@ -1004,6 +1040,23 @@ class _SettingsViewState extends State<SettingsView>
             '${n(appState.snoozeMinutes)} মিনিট',
           ),
           onTap: _pickSnooze,
+        ),
+        SettingsRow(
+          key: const ValueKey('fullscreen-row'),
+          icon: Icons.fullscreen_rounded,
+          title: tr('Full-screen alarm', 'ফুল-স্ক্রিন অ্যালার্ম'),
+          subtitle:
+              appState.fullScreenMode != FullScreenMode.off &&
+                  _fullScreenAllowed == false
+              ? tr(
+                  'Needs permission — tap, then allow',
+                  'অনুমতি দরকার — চেপে অনুমতি দিন',
+                )
+              : null,
+          color: AppColors.warn(b),
+          value: _fullScreenLabel(appState.fullScreenMode),
+          // picking (even the same choice again) asks for the permission when it is missing
+          onTap: _pickFullScreen,
         ),
         SettingsRow(
           icon: Icons.mic_rounded,

@@ -127,6 +127,33 @@ class AppState extends ChangeNotifier {
   /// Minutes used by the first "Snooze" button on alarm notifications and highlighted in the in-app sheet.
   int snoozeMinutes = defaultSnoozeMinutes;
 
+  /// Which alarms open full screen over the lock screen: high-priority tasks by default (and Sehri unless off).
+  FullScreenMode fullScreenMode = FullScreenMode.important;
+  static const kFullScreenKey = 'fullScreenAlarm';
+
+  Future<void> setFullScreenMode(FullScreenMode m) async {
+    fullScreenMode = m;
+    notifyListeners();
+    _scheduleSync();
+    await (_p ??= await SharedPreferences.getInstance()).setString(
+      kFullScreenKey,
+      m.name,
+    );
+  }
+
+  /// The task behind an alarm (its id may have been swapped for the server's meanwhile).
+  Task? taskById(String id) {
+    final real = _aliases[id] ?? id;
+    return tasks.where((t) => t.id == real).firstOrNull;
+  }
+
+  /// "Done" on the full-screen alarm: the same path as the notification's Done button.
+  Future<void> completeFromAlarm(String taskId) async {
+    final p = _p ??= await SharedPreferences.getInstance();
+    await addPendingDone(p, taskId);
+    await applyPendingDone();
+  }
+
   // ------------------------------------------------------------------ Ramadan mode (device settings)
   /// Show the Sehri/Iftar card on Today during Ramadan (and the days before it).
   bool ramadanEnabled = true;
@@ -366,6 +393,7 @@ class AppState extends ChangeNotifier {
     iftarAlarmLead = kIftarLeadOptions.contains(il) ? il : null;
     final vl = _p!.getString('voiceLanguage');
     _voiceLanguage = (vl == 'bn' || vl == 'en') ? vl : null;
+    fullScreenMode = parseFullScreenMode(_p!.getString(kFullScreenKey));
     final sn = _p!.getInt(kSnoozeMinutesKey);
     snoozeMinutes = snoozeLengthOptions.contains(sn)
         ? sn!
@@ -1720,6 +1748,7 @@ class AppState extends ChangeNotifier {
             tasks: tasks,
             bangla: isBn,
           ),
+          fullScreen: fullScreenMode,
           ramadan: ramadanEnabled
               ? planRamadanAlarms(
                   now: clock(),

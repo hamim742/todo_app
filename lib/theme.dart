@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'utils/dates.dart';
 
+/// The app's font (Bangla + Latin). Repeat it in any button `textStyle`: those replace the theme font.
+const kAppFont = 'HindSiliguri';
+
 /// The app palette. Four brand colours + blue-grey neutrals derived from NAVY, plus two
 /// semantic colours (rose = overdue/delete/error, amber = late/snooze/warning) that are
 /// intentionally NOT part of the brand palette. There is no green: "done / success / progress" use the palette.
@@ -192,7 +195,7 @@ ThemeData buildTheme(Brightness brightness) {
     borderRadius: BorderRadius.circular(16),
   );
   return ThemeData(
-    fontFamily: 'HindSiliguri',
+    fontFamily: kAppFont,
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
@@ -343,7 +346,11 @@ ThemeData buildTheme(Brightness brightness) {
       ),
       confirmButtonStyle: TextButton.styleFrom(
         foregroundColor: scheme.primary,
-        textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        // a button textStyle replaces the theme's font, so name it again
+        textStyle: const TextStyle(
+          fontFamily: kAppFont,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     ),
     timePickerTheme: TimePickerThemeData(
@@ -389,7 +396,11 @@ ThemeData buildTheme(Brightness brightness) {
       ),
       confirmButtonStyle: TextButton.styleFrom(
         foregroundColor: scheme.primary,
-        textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        // a button textStyle replaces the theme's font, so name it again
+        textStyle: const TextStyle(
+          fontFamily: kAppFont,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(

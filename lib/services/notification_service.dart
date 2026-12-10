@@ -213,11 +213,23 @@ String alarmBody(Task t, DateTime now) => t.isSnoozed(now)
             ));
 
 /// Alarm look & feel. Android gets two snooze actions that work with the app closed.
+/// Which alarms open full screen (clock-style, over the lock screen).
+enum FullScreenMode { off, important, all }
+
+FullScreenMode parseFullScreenMode(String? s) => FullScreenMode.values
+    .firstWhere((m) => m.name == s, orElse: () => FullScreenMode.important);
+
+/// Whether [t]'s alarm is full-screen under [mode]: "important" means high-priority tasks.
+bool isFullScreenFor(Task t, FullScreenMode mode) =>
+    mode == FullScreenMode.all ||
+    (mode == FullScreenMode.important && t.priority == 'high');
+
 NotificationDetails alarmDetails(
   int snoozeMinutes, {
   bool withActions = true,
+  bool fullScreen = false,
 }) => NotificationDetails(
-  android: _androidAlarmDetails(snoozeMinutes, withActions),
+  android: _androidAlarmDetails(snoozeMinutes, withActions, fullScreen),
   iOS: DarwinNotificationDetails(
     presentAlert: true,
     presentSound: true,
@@ -264,8 +276,9 @@ NotificationDetails ramadanDetails() => NotificationDetails(
 
 AndroidNotificationDetails _androidAlarmDetails(
   int snoozeMinutes,
-  bool withActions,
-) => AndroidNotificationDetails(
+  bool withActions, [
+  bool fullScreen = false,
+]) => AndroidNotificationDetails(
   _channelId,
   tr('Task alarms', 'কাজের অ্যালার্ম'),
   channelDescription: tr('Rings when a task is due', 'কাজের সময় হলে বাজে'),
@@ -277,6 +290,8 @@ AndroidNotificationDetails _androidAlarmDetails(
   playSound: true,
   // FLAG_INSISTENT: keep sounding until the user reacts, like an alarm clock
   additionalFlags: Int32List.fromList(<int>[4]),
+  // clock-style: on a locked phone the system opens the app's alarm screen (see MainActivity)
+  fullScreenIntent: fullScreen,
   actions: withActions
       ? [
           AndroidNotificationAction(doneActionId, doneActionLabel()),
@@ -351,11 +366,12 @@ Future<String?> handleSnoozeResponse(
     body: tr('Snoozed reminder', 'স্নুজ করা রিমাইন্ডার'),
     // absolute instant, so the device timezone does not matter in the background isolate
     at: tz.TZDateTime.now(tz.UTC).add(Duration(minutes: req.minutes)),
-    details: alarmDetails(length),
+    details: alarmDetails(length, fullScreen: req.fullScreen),
     payload: snoozePayload(
       taskId: req.taskId,
       title: req.title,
       body: req.body,
+      fullScreen: req.fullScreen,
     ),
   );
 
@@ -432,6 +448,18 @@ class NotificationService {
   /// Called when the user taps a "plan tomorrow" notification while the app is alive.
   void Function()? onPlanTapped;
 
+  /// A full-screen alarm went off (or was tapped) while the app is alive: show the alarm screen.
+  void Function(FullScreenAlarm alarm)? onFullScreenAlarm;
+
+  FullScreenAlarm? _launchedAlarm;
+
+  /// The full-screen alarm that cold-started the app, once (then it resets).
+  FullScreenAlarm? takeLaunchedAlarm() {
+    final a = _launchedAlarm;
+    _launchedAlarm = null;
+    return a;
+  }
+
   bool _launchedForPlan = false;
 
   /// True once if the app was cold-started by tapping a planning notification (then it resets).
@@ -465,6 +493,12 @@ class NotificationService {
       _launchedForPlan =
           d?.didNotificationLaunchApp == true &&
           isPlanTap(payload: r?.payload, actionId: r?.actionId);
+      if (d?.didNotificationLaunchApp == true && (r?.actionId ?? '').isEmpty) {
+        _launchedAlarm = parseFullScreenAlarm(
+          r?.payload,
+          notificationId: r?.id,
+        );
+      }
       if (d?.didNotificationLaunchApp == true &&
           r?.payload == kTestAlarmPayload) {
         await _markTestTapped(); // the app was opened by tapping the test alarm
@@ -481,6 +515,14 @@ class NotificationService {
     if (isPlanTap(payload: r.payload, actionId: r.actionId)) {
       onPlanTapped?.call();
       return;
+    }
+    // the system opened us for a full-screen alarm (or the user tapped one): the alarm screen takes over
+    if ((r.actionId ?? '').isEmpty) {
+      final a = parseFullScreenAlarm(r.payload, notificationId: r.id);
+      if (a != null) {
+        onFullScreenAlarm?.call(a);
+        return;
+      }
     }
     final done = await handleDoneResponse(r, plugin: _plugin);
     if (done != null) {
@@ -603,6 +645,7 @@ class NotificationService {
     int snoozeMinutes = defaultSnoozeMinutes,
     List<PlannedNotification> planning = const [],
     List<RamadanAlarm> ramadan = const [],
+    FullScreenMode fullScreen = FullScreenMode.off,
   }) async {
     if (!_ready) return;
     await _plugin.cancelAll();
@@ -638,8 +681,15 @@ class NotificationService {
         body: r.body,
         at: tz.TZDateTime.from(r.at, tz.local),
         details: r.event == FastEvent.sehri
-            ? alarmDetails(snoozeMinutes, withActions: false)
+            ? alarmDetails(
+                snoozeMinutes,
+                withActions: false,
+                fullScreen: fullScreen != FullScreenMode.off,
+              )
             : ramadanDetails(),
+        payload: r.event == FastEvent.sehri && fullScreen != FullScreenMode.off
+            ? sehriPayload(title: r.title, body: r.body)
+            : null,
       );
     }
 
@@ -650,17 +700,19 @@ class NotificationService {
     );
     for (final a in upcoming.take(room)) {
       final body = a.body();
+      final fs = isFullScreenFor(a.task, fullScreen);
       await _scheduleAt(
         _plugin,
         id: a.id,
         title: '⏰ ${a.task.title}',
         body: body,
         at: tz.TZDateTime.from(a.at, tz.local),
-        details: alarmDetails(snoozeMinutes),
+        details: alarmDetails(snoozeMinutes, fullScreen: fs),
         payload: snoozePayload(
           taskId: a.task.id,
           title: a.task.title,
           body: body,
+          fullScreen: fs,
         ),
       );
     }
@@ -668,5 +720,42 @@ class NotificationService {
 
   Future<void> cancelAll() async {
     if (_ready) await _plugin.cancelAll();
+  }
+
+  /// Stops one ringing / scheduled notification.
+  Future<void> cancel(int id) async {
+    if (_ready) await _plugin.cancel(id: id);
+  }
+
+  /// "Ring again in N minutes" for a Sehri alarm (it belongs to no task, so no server snooze).
+  Future<void> snoozeSehri(FullScreenAlarm a, int minutes) async {
+    if (!_ready) return;
+    final id = a.notificationId ?? kRamadanIdBase;
+    await _plugin.cancel(id: id);
+    await _scheduleAt(
+      _plugin,
+      id: id,
+      title: a.title,
+      body: a.body,
+      at: tz.TZDateTime.now(tz.UTC).add(Duration(minutes: minutes)),
+      details: alarmDetails(
+        defaultSnoozeMinutes,
+        withActions: false,
+        fullScreen: true,
+      ),
+      payload: sehriPayload(title: a.title, body: a.body),
+    );
+  }
+
+  /// Android 14+ asks the user to allow full-screen alarms (opens the system page when not allowed yet).
+  Future<void> requestFullScreenPermission() async {
+    if (!_ready || kIsWeb || !Platform.isAndroid) return;
+    try {
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestFullScreenIntentPermission();
+    } catch (_) {}
   }
 }

@@ -80,6 +80,8 @@ This is not implemented — your decision.
 ### 1.6 ⚠️ Google Play: exact alarms
 Done: `USE_EXACT_ALARM` was removed; only `SCHEDULE_EXACT_ALARM` is declared. (Background: Play only allows `USE_EXACT_ALARM` for alarm-clock/timer and calendar-style apps and asks you to justify it in the Play Console *Permissions declaration*; a to-do reminder app may be challenged. Safer path: keep `SCHEDULE_EXACT_ALARM` (the app already asks the user and falls back to inexact alarms) and delete the `USE_EXACT_ALARM` line unless you declare the app as an alarm/calendar-type app.) `POST_NOTIFICATIONS` (Android 13+) is requested at runtime; `RECEIVE_BOOT_COMPLETED` re-schedules alarms after a reboot.
 
+`USE_FULL_SCREEN_INTENT` (full-screen alarm for urgent tasks and Sehri): on Android 14+ Play only grants it by default to apps whose core function is an **alarm clock or calling**, and you must fill in the *Full-screen intent* declaration in Play Console → App content. Declare it as alarm functionality ("alarm-style reminders the user sets for a time, incl. a wake-up Sehri alarm"). If Play does not grant it, the app keeps working: alarms ring as normal heads-up notifications, and Settings → Full-screen alarm shows "Needs permission" and opens the system page where the user can allow it.
+
 ### 1.7 Account deletion URL
 Play's Data-safety form asks for a **web page** where users can request deletion. Point it to the website's Settings → Delete account (or a short page explaining the in-app steps + your support e-mail).
 
@@ -133,6 +135,7 @@ Collected by the developer's backend (MongoDB Atlas), nothing else. **No ads, no
 - [ ] Fresh install → guest session starts, tasks save, alarm rings with the app **closed** and screen locked (Android + iPhone, real devices).
 - [ ] Notification **Snooze** buttons work from the lock screen; "Send test alarm" works.
 - [ ] Android 13+: notification permission prompt; Android 12+/14: exact-alarm permission flow; reboot → alarms still fire.
+- [ ] Full-screen alarm: an urgent task and the Sehri alarm open the alarm screen on a locked phone (screen turns on); Done / Snooze / Stop work; after closing, the phone is locked again (the app is not reachable without unlocking). Android 14: permission off → heads-up only + "Needs permission" in Settings.
 - [ ] Create account (terms checkbox required) → tasks stay → sign in on a second device → data matches.
 - [ ] Google sign-in (Firebase) works with the **release** signing SHA-1 (Play-signing SHA-1 too), from a guest (tasks come along) and from a signed-out device.
 - [ ] Settings → Export my data opens the share sheet; Delete account really removes the account (log in again fails, data gone).

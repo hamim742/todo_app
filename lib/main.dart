@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'config.dart';
 import 'l10n/lang.dart';
+import 'screens/alarm_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/notification_service.dart';
 import 'state/app_state.dart';
@@ -10,6 +11,7 @@ import 'theme.dart';
 
 final appState = AppState();
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
+final navigatorKey = GlobalKey<NavigatorState>();
 
 void showToast(String message, {bool error = false}) {
   final m = messengerKey.currentState;
@@ -67,6 +69,14 @@ Future<void> main() async {
   if (NotificationService.instance.takeLaunchedForPlan()) {
     appState.requestPlanTomorrow();
   }
+  // a full-screen alarm (screen locked: the system opens us; app open: shown at once)
+  NotificationService.instance.onFullScreenAlarm = showFullScreenAlarm;
+  final launchedAlarm = NotificationService.instance.takeLaunchedAlarm();
+  if (launchedAlarm != null) {
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => showFullScreenAlarm(launchedAlarm),
+    );
+  }
   appState.onSessionExpired = () {
     showToast(
       tr(
@@ -117,6 +127,7 @@ class _TodoAppState extends State<TodoApp> {
         title: tr('Shomoymoto', 'সময়মতো'),
         debugShowCheckedModeBanner: false,
         scaffoldMessengerKey: messengerKey,
+        navigatorKey: navigatorKey,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: mode,

@@ -94,7 +94,56 @@ String snoozePayload({
   required String taskId,
   required String title,
   required String body,
-}) => jsonEncode({'id': taskId, 'title': title, 'body': body});
+  bool fullScreen = false,
+}) => jsonEncode({
+  'id': taskId,
+  'title': title,
+  'body': body,
+  // the Android side looks for exactly `"fs":1` to show the app over the lock screen
+  if (fullScreen) 'fs': 1,
+});
+
+/// Payload of a full-screen Sehri alarm (it belongs to no task).
+String sehriPayload({required String title, required String body}) =>
+    jsonEncode({'kind': 'sehri', 'title': title, 'body': body, 'fs': 1});
+
+/// A full-screen alarm the app should put on screen: opened by the system (screen locked) or tapped.
+class FullScreenAlarm {
+  const FullScreenAlarm({
+    required this.title,
+    required this.body,
+    this.taskId,
+    this.notificationId,
+  });
+
+  /// null for a Sehri alarm.
+  final String? taskId;
+  final String title, body;
+
+  /// The ringing notification (to stop it).
+  final int? notificationId;
+
+  bool get isSehri => taskId == null;
+}
+
+/// Reads a full-screen alarm out of a notification payload; null for anything else.
+FullScreenAlarm? parseFullScreenAlarm(String? payload, {int? notificationId}) {
+  if (payload == null) return null;
+  try {
+    final j = jsonDecode(payload);
+    if (j is! Map || j['fs'] != 1) return null;
+    final id = j['id'];
+    if (id is! String && j['kind'] != 'sehri') return null;
+    return FullScreenAlarm(
+      taskId: id is String ? id : null,
+      title: (j['title'] as String?) ?? '',
+      body: (j['body'] as String?) ?? '',
+      notificationId: notificationId,
+    );
+  } catch (_) {
+    return null;
+  }
+}
 
 class SnoozeRequest {
   const SnoozeRequest({
@@ -102,9 +151,13 @@ class SnoozeRequest {
     required this.title,
     required this.body,
     required this.minutes,
+    this.fullScreen = false,
   });
   final String taskId, title, body;
   final int minutes;
+
+  /// The alarm was full-screen; its snoozed repeat is too.
+  final bool fullScreen;
 }
 
 /// Understands a notification response: only a `snooze:<minutes>` action with a valid payload counts.
@@ -124,6 +177,7 @@ SnoozeRequest? parseSnoozeResponse({String? actionId, String? payload}) {
       title: (j['title'] as String?) ?? 'Task',
       body: (j['body'] as String?) ?? '',
       minutes: minutes,
+      fullScreen: j['fs'] == 1,
     );
   } catch (_) {
     return null;
