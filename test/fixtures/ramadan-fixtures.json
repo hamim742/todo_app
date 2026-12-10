@@ -1,0 +1,32 @@
+{
+  "_doc": "Ramadan mode, app and website: Sehri end / Iftar on the Bangladesh clock (Islamic Foundation Bangladesh timetable, Dhaka, Ramadan 1447) and the Ramadan dates with the default Hijri adjustment (Umm al-Qura -1 day).",
+  "fastTimes": [
+    {
+      "date": "2026-02-19",
+      "district": "dhaka",
+      "sehri": "5:12",
+      "iftar": "17:58"
+    },
+    {
+      "date": "2026-03-07",
+      "district": "dhaka",
+      "sehri": "4:59",
+      "iftar": "18:06"
+    },
+    {
+      "date": "2026-03-20",
+      "district": "dhaka",
+      "sehri": "4:47",
+      "iftar": "18:11"
+    }
+  ],
+  "ramadan": [
+    {
+      "now": "2026-03-01",
+      "adjust": -1,
+      "start": "2026-02-19",
+      "eid": "2026-03-21",
+      "dayNumber": 11
+    }
+  ]
+}

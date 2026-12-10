@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:app/l10n/lang.dart';
 import 'package:app/main.dart';
 import 'package:app/screens/ramadan_screen.dart';
@@ -29,16 +32,32 @@ void main() {
 
   group('Sehri / Iftar times', () {
     // Islamic Foundation Bangladesh, Dhaka, Ramadan 1447 (2026)
-    const ifb = {
-      '2026-02-19': ('5:12', '17:58'),
-      '2026-03-07': ('4:59', '18:06'),
-      '2026-03-20': ('4:47', '18:11'),
-    };
-    for (final e in ifb.entries) {
-      test('Dhaka ${e.key} matches the Islamic Foundation timetable', () {
-        final t = fastTimes(DateTime.parse(e.key), dhaka);
-        expect(bst(t.sehri), e.value.$1);
-        expect(bst(t.iftar), e.value.$2);
+    // shared/ramadan-fixtures.json — the website checks the same file (frontend: npm run check:ramadan)
+    final fx = jsonDecode(
+      File('test/fixtures/ramadan-fixtures.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    for (final c in (fx['fastTimes'] as List).cast<Map<String, dynamic>>()) {
+      test(
+        '${c['district']} ${c['date']} matches the Islamic Foundation timetable',
+        () {
+          final t = fastTimes(
+            DateTime.parse(c['date'] as String),
+            districtById(c['district'] as String),
+          );
+          expect(bst(t.sehri), c['sehri']);
+          expect(bst(t.iftar), c['iftar']);
+        },
+      );
+    }
+    for (final c in (fx['ramadan'] as List).cast<Map<String, dynamic>>()) {
+      test('Ramadan dates around ${c['now']}', () {
+        final r = ramadanInfo(
+          DateTime.parse(c['now'] as String),
+          adjustDays: c['adjust'] as int,
+        );
+        expect(r.start, DateTime.parse(c['start'] as String));
+        expect(r.eid, DateTime.parse(c['eid'] as String));
+        expect(r.dayNumber, c['dayNumber']);
       });
     }
 
