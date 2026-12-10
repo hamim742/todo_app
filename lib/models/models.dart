@@ -12,6 +12,7 @@ class Task {
     this.goalId,
     this.snoozedUntil,
     this.completedAt,
+    this.anchor,
   });
 
   final String id;
@@ -33,6 +34,9 @@ class Task {
   /// When the task was ticked off (null while pending, or if the server did not say).
   final DateTime? completedAt; // local time
 
+  /// Tied to a prayer instead of a clock time: "asr:after" etc. (utils/prayer_anchor.dart). [dueAt] is the moment.
+  final String? anchor;
+
   /// The same shape the server sends, so a cached task parses back with [Task.fromJson].
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -47,6 +51,7 @@ class Task {
     'goalId': goalId,
     'snoozedUntil': snoozedUntil?.toUtc().toIso8601String(),
     'completedAt': completedAt?.toUtc().toIso8601String(),
+    if (anchor != null) 'anchor': anchor,
   };
 
   Task copyWith({
@@ -66,6 +71,8 @@ class Task {
     bool clearSnooze = false,
     DateTime? completedAt,
     bool clearCompletedAt = false,
+    String? anchor,
+    bool clearAnchor = false,
   }) => Task(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -79,6 +86,7 @@ class Task {
     goalId: clearGoal ? null : (goalId ?? this.goalId),
     snoozedUntil: clearSnooze ? null : (snoozedUntil ?? this.snoozedUntil),
     completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
+    anchor: clearAnchor ? null : (anchor ?? this.anchor),
   );
 
   /// "Missed" is derived: not completed and the time has already passed.
@@ -115,6 +123,7 @@ class Task {
     completedAt: j['completedAt'] == null
         ? null
         : DateTime.parse(j['completedAt'] as String).toLocal(),
+    anchor: j['anchor'] as String?,
   );
 }
 

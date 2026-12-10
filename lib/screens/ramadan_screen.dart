@@ -34,6 +34,21 @@ String _leadLabel(FastEvent e, int? m) {
       : tr('$m min before', '${n(m)} মিনিট আগে');
 }
 
+/// The district picker (searchable); saves the choice. Shared by Ramadan and prayer times.
+Future<void> pickDistrict(BuildContext context) async {
+  final v = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (ctx) => DistrictPicker(selected: appState.ramadanDistrictId),
+  );
+  if (v != null) {
+    HapticFeedback.selectionClick();
+    await appState.setRamadanDistrict(v);
+  }
+}
+
 void openRamadan(BuildContext context) =>
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const RamadanScreen()));
@@ -331,19 +346,7 @@ class _RamadanBody extends StatelessWidget {
   // ignore: prefer_const_constructors_in_immutables
   _RamadanBody();
 
-  Future<void> _pickDistrict(BuildContext context) async {
-    final v = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (ctx) => _DistrictPicker(selected: appState.ramadanDistrictId),
-    );
-    if (v != null) {
-      HapticFeedback.selectionClick();
-      appState.setRamadanDistrict(v);
-    }
-  }
+  Future<void> _pickDistrict(BuildContext context) => pickDistrict(context);
 
   Future<void> _pickLead(BuildContext context, FastEvent e) async {
     final options = e == FastEvent.sehri
@@ -1279,15 +1282,15 @@ class RamadanPoster extends StatelessWidget {
   }
 }
 
-class _DistrictPicker extends StatefulWidget {
-  const _DistrictPicker({required this.selected});
+class DistrictPicker extends StatefulWidget {
+  const DistrictPicker({super.key, required this.selected});
   final String selected;
 
   @override
-  State<_DistrictPicker> createState() => _DistrictPickerState();
+  State<DistrictPicker> createState() => _DistrictPickerState();
 }
 
-class _DistrictPickerState extends State<_DistrictPicker> {
+class _DistrictPickerState extends State<DistrictPicker> {
   String _q = '';
 
   @override

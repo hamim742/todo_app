@@ -6,6 +6,8 @@ import '../main.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../utils/dates.dart';
+import '../utils/prayer_anchor.dart';
+import '../utils/prayer_times.dart';
 import '../utils/repeat.dart';
 import '../utils/smart_fill.dart';
 import '../utils/voice_parser.dart';
@@ -97,6 +99,9 @@ class _TaskFormState extends State<_TaskForm> {
             ? _task!.remindBefore
             : 0);
   late String _priority = _task?.priority ?? 'medium';
+
+  /// Tied to a prayer ("আসরের পরে") instead of a clock time; [_due] is then that prayer's moment.
+  late PrayerAnchor? _anchor = PrayerAnchor.parse(_task?.anchor);
   late String _repeat = _repeatOptions.containsKey(_task?.repeat)
       ? _task!.repeat
       : 'none';
@@ -153,6 +158,7 @@ class _TaskFormState extends State<_TaskForm> {
     }
     if (p.dueAt != null) {
       _due = p.dueAt!;
+      _anchor = PrayerAnchor.parse(p.anchor);
       _customDay = false;
       _customTime = false;
       _timeError = null;
@@ -241,13 +247,20 @@ class _TaskFormState extends State<_TaskForm> {
   }
 
   void _setDay(DateTime day, {bool custom = false}) => setState(() {
-    _due = DateTime(day.year, day.month, day.day, _due.hour, _due.minute);
+    final a = _anchor;
+    _due = a != null
+        ? a.timeOn(
+            day,
+            appState.ramadanDistrict,
+          ) // the prayer's time on the new day
+        : DateTime(day.year, day.month, day.day, _due.hour, _due.minute);
     _customDay = custom;
     _timeError = null;
   });
 
   void _setTime(int h, int m, {bool custom = false}) => setState(() {
     _due = DateTime(_due.year, _due.month, _due.day, h, m);
+    _anchor = null; // a clock time unties it from the prayer
     _customTime = custom;
     _timeError = null;
   });
@@ -268,6 +281,111 @@ class _TaskFormState extends State<_TaskForm> {
       initialTime: TimeOfDay.fromDateTime(_due),
     );
     if (time != null) _setTime(time.hour, time.minute, custom: true);
+  }
+
+  /// "আসরের পরে" etc.: the five prayers for the chosen day, each with before / at / after.
+  Future<void> _pickPrayer() async {
+    final day = DateTime(_due.year, _due.month, _due.day);
+    final district = appState.ramadanDistrict;
+    final times = prayerTimes(day, district);
+    final picked = await showModalBottomSheet<PrayerAnchor>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (ctx) {
+        final scheme = Theme.of(ctx).colorScheme;
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  tr('Tie it to a prayer', 'নামাজের সময় ধরে'),
+                  style: Theme.of(ctx).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  tr(
+                    '${shortDate(day)} · ${district.en} · the time follows the prayer every day',
+                    '${shortDate(day)} · ${district.bn} · সময়টা প্রতিদিন নামাজের সাথে মিলিয়ে চলবে',
+                  ),
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (final p in Prayer.values)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                prayerName(p),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                timeLabel(times[p]),
+                                style: TextStyle(
+                                  color: scheme.onSurfaceVariant,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        for (final w in AnchorWhen.values) ...[
+                          const SizedBox(width: 6),
+                          ChoiceChip(
+                            key: ValueKey('anchor-${p.name}-${w.name}'),
+                            label: Text(switch (w) {
+                              AnchorWhen.before => tr('Before', 'আগে'),
+                              AnchorWhen.at => tr('At', 'সময়ে'),
+                              AnchorWhen.after => tr('After', 'পরে'),
+                            }),
+                            selected: _anchor == PrayerAnchor(p, w),
+                            showCheckmark: false,
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (_) =>
+                                Navigator.pop(ctx, PrayerAnchor(p, w)),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 6),
+                Text(
+                  tr(
+                    'Before = 30 min before the prayer starts · After = 30 min after (Maghrib: 20)',
+                    'আগে = ওয়াক্ত শুরুর ৩০ মিনিট আগে · পরে = ৩০ মিনিট পরে (মাগরিবে ২০)',
+                  ),
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _anchor = picked;
+      _due = picked.timeOn(day, district);
+      _customTime = false;
+      _timeError = null;
+    });
   }
 
   Future<void> _save() async {
@@ -298,6 +416,7 @@ class _TaskFormState extends State<_TaskForm> {
             repeat: _repeat,
             repeatDays: localToUtcDays(_days, _due),
             goalId: _goalId,
+            anchor: _anchor?.encode(),
             viaVoice: _viaVoice,
           )
         : await appState.updateTask(
@@ -310,6 +429,7 @@ class _TaskFormState extends State<_TaskForm> {
             repeat: _repeat,
             repeatDays: localToUtcDays(_days, _due),
             goalId: _goalId,
+            anchor: _anchor?.encode(),
           );
     if (!mounted) return;
     if (err == null) {
@@ -520,23 +640,38 @@ class _TaskFormState extends State<_TaskForm> {
                     isBn
                         ? timeLabel(DateTime(2000, 1, 1, p.$2, p.$3))
                         : '${p.$1} ${timeLabel(DateTime(2000, 1, 1, p.$2, p.$3))}',
-                    !_customTime && _due.hour == p.$2 && _due.minute == p.$3,
+                    _anchor == null &&
+                        !_customTime &&
+                        _due.hour == p.$2 &&
+                        _due.minute == p.$3,
                     () => _setTime(p.$2, p.$3),
                   ),
                 _chip(
-                  _customTime ||
-                          !_timePresets.any(
-                            (p) => p.$2 == _due.hour && p.$3 == _due.minute,
-                          )
+                  _anchor == null &&
+                          (_customTime ||
+                              !_timePresets.any(
+                                (p) => p.$2 == _due.hour && p.$3 == _due.minute,
+                              ))
                       ? timeLabel(_due)
                       : tr('Custom…', 'অন্য সময়…'),
-                  _customTime ||
-                      !_timePresets.any(
-                        (p) => p.$2 == _due.hour && p.$3 == _due.minute,
-                      ),
+                  _anchor == null &&
+                      (_customTime ||
+                          !_timePresets.any(
+                            (p) => p.$2 == _due.hour && p.$3 == _due.minute,
+                          )),
                   _pickTime,
                   icon: Icons.schedule_rounded,
                 ),
+                if (appState.prayerTimesEnabled || _anchor != null)
+                  KeyedSubtree(
+                    key: const ValueKey('prayer-chip'),
+                    child: _chip(
+                      _anchor?.label ?? tr('By prayer time…', 'নামাজ ধরে…'),
+                      _anchor != null,
+                      _pickPrayer,
+                      icon: Icons.mosque_rounded,
+                    ),
+                  ),
               ],
             ),
             AnimatedSize(
@@ -569,7 +704,10 @@ class _TaskFormState extends State<_TaskForm> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        dateTimeLabel(_due),
+                        _anchor == null
+                            ? dateTimeLabel(_due)
+                            : '${dateTimeLabel(_due)} · ${_anchor!.label}',
+                        key: const ValueKey('when-summary'),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),

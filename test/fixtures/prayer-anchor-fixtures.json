@@ -1,0 +1,123 @@
+{
+  "_doc": "Prayer-anchored sentences ('আসরের পরে', 'after Asr'). now = 2026-12-10 10:00 (Thursday) in Dhaka. The parser sets anchor; dueAt = that prayer's start (Islamic Foundation method, Hanafi Asr) + offset (before -30, at 0, after +30, Maghrib after +20) on day dayOffset. App only for now; the website parser can adopt it later.",
+  "now": "2026-12-10T10:00:00",
+  "cases": [
+    {
+      "input": "আসরের পরে মাকে ফোন",
+      "title": "মাকে ফোন",
+      "anchor": "asr:after",
+      "dayOffset": 0
+    },
+    {
+      "input": "মাগরিবের আগে বাজার করা",
+      "title": "বাজার করা",
+      "anchor": "maghrib:before",
+      "dayOffset": 0
+    },
+    {
+      "input": "কাল ফজরের পরে হাঁটা",
+      "title": "হাঁটা",
+      "anchor": "fajr:after",
+      "dayOffset": 1
+    },
+    {
+      "input": "ফজরের পরে হাঁটা",
+      "title": "হাঁটা",
+      "anchor": "fajr:after",
+      "dayOffset": 1
+    },
+    {
+      "input": "বাদ এশা কুরআন পড়া",
+      "title": "কুরআন পড়া",
+      "anchor": "isha:after",
+      "dayOffset": 0
+    },
+    {
+      "input": "আসরের নামাজের পরে ওষুধ",
+      "title": "ওষুধ",
+      "anchor": "asr:after",
+      "dayOffset": 0
+    },
+    {
+      "input": "আসরের সময় চা",
+      "title": "চা",
+      "anchor": "asr:at",
+      "dayOffset": 0
+    },
+    {
+      "input": "জোহরের আগে রিপোর্ট পাঠানো",
+      "title": "রিপোর্ট পাঠানো",
+      "anchor": "dhuhr:before",
+      "dayOffset": 0
+    },
+    {
+      "input": "জুমার পরে চুল কাটা",
+      "title": "চুল কাটা",
+      "anchor": "dhuhr:after",
+      "dayOffset": 1
+    },
+    {
+      "input": "প্রতিদিন এশার পরে কুরআন পড়া",
+      "title": "কুরআন পড়া",
+      "anchor": "isha:after",
+      "dayOffset": 0,
+      "repeat": "daily"
+    },
+    {
+      "input": "after asr call dad",
+      "title": "Call dad",
+      "anchor": "asr:after",
+      "dayOffset": 0
+    },
+    {
+      "input": "remind me before maghrib to buy bread",
+      "title": "Buy bread",
+      "anchor": "maghrib:before",
+      "dayOffset": 0
+    },
+    {
+      "input": "tomorrow after fajr prayer go for a walk",
+      "title": "Go for a walk",
+      "anchor": "fajr:after",
+      "dayOffset": 1
+    },
+    {
+      "input": "asorer pore ammuke phone",
+      "title": "Ammuke phone",
+      "anchor": "asr:after",
+      "dayOffset": 0
+    },
+    {
+      "input": "kal fojorer pore hata",
+      "title": "Hata",
+      "anchor": "fajr:after",
+      "dayOffset": 1
+    },
+    {
+      "input": "magriber age bazar",
+      "title": "Bazar",
+      "anchor": "maghrib:before",
+      "dayOffset": 0
+    },
+    {
+      "input": "jummar namajer pore haircut",
+      "title": "Haircut",
+      "anchor": "dhuhr:after",
+      "dayOffset": 1
+    },
+    {
+      "input": "bad esha quran pora",
+      "title": "Quran pora",
+      "anchor": "isha:after",
+      "dayOffset": 0
+    }
+  ],
+  "clockWins": [
+    {
+      "input": "আসরের পরে ৫টায় মিটিং",
+      "title": "মিটিং",
+      "hour": 17,
+      "minute": 0
+    }
+  ]
+}

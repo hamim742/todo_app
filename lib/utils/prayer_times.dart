@@ -198,3 +198,67 @@ FastTimes fastTimes(DateTime day, District at) {
     midnightUtc.add(Duration(minutes: iftarMin)).toLocal(),
   );
 }
+
+// ------------------------------------------------------------------ the five daily prayers
+
+enum Prayer { fajr, dhuhr, asr, maghrib, isha }
+
+/// Start of each prayer on one day (Hanafi Asr, Fajr/Isha at 18°), the way the Islamic Foundation Bangladesh
+/// publishes them: the computed moment plus a one-minute margin, rounded up (Dhuhr: to the nearest minute; checked against its Dhaka list for
+/// 3 Dec 2026 in test/prayer_anchor_test.dart).
+class PrayerTimes {
+  const PrayerTimes(this._starts, this.sunrise);
+  final Map<Prayer, DateTime> _starts;
+
+  /// End of Fajr.
+  final DateTime sunrise;
+
+  DateTime operator [](Prayer p) => _starts[p]!;
+}
+
+PrayerTimes prayerTimes(DateTime day, District at) {
+  final jd = _julian(day.year, day.month, day.day) - at.lng / (15 * 24);
+  double local(double h) => (h + _bstOffsetHours - at.lng / 15) * 60;
+  final noon = 12 - _sun(jd + 0.5).eqt;
+  // Hanafi Asr: an object's shadow is twice its length plus the noon shadow
+  var asr = 15.0;
+  for (var i = 0; i < 2; i++) {
+    final dec = _sun(jd + asr / 24).dec;
+    final altitude = _deg(
+      math.atan(1 / (2 + math.tan(_rad((at.lat - dec).abs())))),
+    );
+    asr = _sunAngleTime(jd, at.lat, -altitude, asr, false);
+  }
+  final raw = <Prayer, double>{
+    Prayer.fajr: _sunAngleTime(jd, at.lat, 18, 5, true),
+    Prayer.dhuhr: noon,
+    Prayer.asr: asr,
+    Prayer.maghrib: _sunAngleTime(jd, at.lat, 0.833, 18, false),
+    Prayer.isha: _sunAngleTime(jd, at.lat, 18, 19, false),
+  };
+  final midnightUtc = DateTime.utc(
+    day.year,
+    day.month,
+    day.day,
+  ).subtract(const Duration(hours: 6));
+  DateTime at0(double minutes) =>
+      midnightUtc.add(Duration(minutes: minutes.ceil())).toLocal();
+  return PrayerTimes(
+    {
+      for (final e in raw.entries)
+        // Dhuhr is "zawal + 1 minute" to the nearest minute; the others are rounded up
+        e.key: e.key == Prayer.dhuhr
+            ? midnightUtc
+                  .add(Duration(minutes: (local(e.value) + 1).round()))
+                  .toLocal()
+            : at0(local(e.value) + 1),
+    },
+    midnightUtc
+        .add(
+          Duration(
+            minutes: local(_sunAngleTime(jd, at.lat, 0.833, 6, true)).floor(),
+          ),
+        )
+        .toLocal(),
+  );
+}

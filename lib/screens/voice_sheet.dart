@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../main.dart';
 import '../services/speech_service.dart';
 import '../theme.dart';
+import '../utils/prayer_anchor.dart';
 import '../utils/voice_parser.dart';
 import '../utils/voice_policy.dart';
 import '../l10n/lang.dart';
@@ -63,6 +64,8 @@ List<VoiceChipData> voicePreviewChips(ParsedVoice p) => [
           ? dateTimeLabel(p.dueAt!)
           : DateFormat('EEE, MMM d · h:mm a').format(p.dueAt!),
     ),
+  if (PrayerAnchor.parse(p.anchor) case final a?)
+    VoiceChipData(Icons.mosque_rounded, a.label),
   if (p.repeat != null && p.repeat != 'none')
     VoiceChipData(
       Icons.repeat_rounded,

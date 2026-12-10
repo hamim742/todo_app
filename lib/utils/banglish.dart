@@ -9,6 +9,16 @@ const _e = r'(?![A-Za-z0-9])';
 
 RegExp _re(String src) => RegExp('$_b(?:$src)$_e', caseSensitive: false);
 
+/// Banglish spellings of the prayers -> the Bangla genitive the parser expects ("asorer pore" -> "আসরের পরে").
+const _prayers = <(String, String)>[
+  (r'fo?jo?r|fajr|fajar|fazr|fozor|fojor', 'ফজরের'),
+  (r'jo?ho?r|zohr|zuhr|zuhur|zohor|johor|dhuhr|duhr', 'যোহরের'),
+  (r'asr|asar|asor|ashor|asorer', 'আসরের'),
+  (r'magh?rib|magh?reb|magrib', 'মাগরিবের'),
+  (r'e?sha|isha|esa', 'এশার'),
+  (r'jumm?a|jumm?ah|jumuah|jumu?a', 'জুমার'),
+];
+
 /// Multi-word phrases first, then single words. Order matters.
 final List<(RegExp, String)> _rules = [
   // ---- reminder phrases
@@ -33,6 +43,19 @@ final List<(RegExp, String)> _rules = [
     _re(r'(\d{1,3})\s*(?:ghonta|ghanta|ghonto|ghontar)\s*(?:pore|por|poro)'),
     r'$1 ঘণ্টা পরে',
   ),
+  // ---- prayer anchors: "asorer pore", "magriber age", "jummar namajer pore", "bad esha"
+  for (final (src, bn) in _prayers) ...[
+    (
+      _re('(?:$src)(?:\\s*e?r)?\\s*(?:namaj(?:er)?\\s*)?(?:pore|por|poro)'),
+      '$bn পরে',
+    ),
+    (_re('(?:$src)(?:\\s*e?r)?\\s*(?:namaj(?:er)?\\s*)?(?:age|agey)'), '$bn আগে'),
+    (
+      _re('(?:$src)(?:\\s*e?r)?\\s*(?:namaj(?:er)?\\s*)?(?:sh?omoy|sh?omoe)'),
+      '$bn সময়',
+    ),
+    (_re('bad\\s*(?:$src)'), 'বাদ $bn'),
+  ],
   // ---- days
   (_re(r'porshu(?:din)?|porsu'), 'পরশু'),
   (_re(r'agami\s*kal(?:ke)?|agamikal(?:ke)?'), 'আগামীকাল'),

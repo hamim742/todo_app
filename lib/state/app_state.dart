@@ -19,6 +19,7 @@ import '../l10n/lang.dart';
 import '../services/snooze.dart';
 import '../utils/alarm_guide.dart';
 import '../utils/dates.dart';
+import '../utils/prayer_anchor.dart';
 import '../utils/prayer_times.dart';
 import '../utils/ramadan.dart';
 import '../utils/repeat.dart';
@@ -136,6 +137,9 @@ class AppState extends ChangeNotifier {
   int? iftarAlarmLead;
 
   District get ramadanDistrict => districtById(ramadanDistrictId);
+
+  /// Prayer times in the task form ("আসরের পরে" chips) and on task cards. Off hides them; anchored tasks keep working.
+  bool prayerTimesEnabled = true;
   RamadanInfo ramadan([DateTime? now]) =>
       ramadanInfo(now ?? clock(), adjustDays: hijriAdjust);
   bool get showRamadan =>
@@ -355,6 +359,8 @@ class AppState extends ChangeNotifier {
     defaultRemind = _p!.getInt('defaultRemind') ?? 0;
     ramadanEnabled = _p!.getBool(kRamadanOnKey) ?? true;
     ramadanDistrictId = districtById(_p!.getString(kRamadanDistrictKey)).id;
+    currentPrayerDistrict = () => ramadanDistrict; // anchors ("আসরের পরে") use the same district
+    prayerTimesEnabled = _p!.getBool(kPrayerTimesKey) ?? true;
     final sl = _p!.getInt(kSehriLeadKey), il = _p!.getInt(kIftarLeadKey);
     sehriAlarmLead = kSehriLeadOptions.contains(sl) ? sl : null;
     iftarAlarmLead = kIftarLeadOptions.contains(il) ? il : null;
@@ -421,6 +427,55 @@ class AppState extends ChangeNotifier {
   static const kSehriLeadKey = 'sehriAlarmLead';
   static const kIftarLeadKey = 'iftarAlarmLead';
   static const kRamadanGoalsKey = 'ramadanGoals';
+  static const kPrayerTimesKey = 'prayerTimesOn';
+
+  Future<void> setPrayerTimesEnabled(bool on) async {
+    prayerTimesEnabled = on;
+    notifyListeners();
+    await (_p ??= await SharedPreferences.getInstance()).setBool(
+      kPrayerTimesKey,
+      on,
+    );
+  }
+
+  /// Prayer-anchored tasks follow the prayer: its time moves a little every day, and with the district.
+  /// Moves each upcoming anchored task to its prayer's moment on its own day (never turning an upcoming task into a
+  /// missed one), keeping the anchor.
+  bool _realigning = false;
+  Future<void> _realignAnchored() async {
+    if (_realigning) return;
+    _realigning = true;
+    try {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      for (final t in List.of(tasks)) {
+        if (t.completed || t.anchor == null || t.dueAt.isBefore(today)) {
+          continue;
+        }
+        final target = realignToAnchor(t.dueAt, t.anchor, ramadanDistrict);
+        if (target.difference(t.dueAt).inMinutes.abs() < 1) continue;
+        if (!target.isAfter(now) && t.dueAt.isAfter(now)) continue;
+        // chosen weekdays are stored as UTC days of the task's time: keep the same LOCAL days
+        final days = t.repeat == 'weekdays'
+            ? localToUtcDays(utcToLocalDays(t.repeatDays, t.dueAt), target)
+            : t.repeatDays;
+        await updateTask(
+          t,
+          title: t.title,
+          description: t.description,
+          dueAt: target,
+          remindBefore: t.remindBefore,
+          priority: t.priority,
+          repeat: t.repeat,
+          repeatDays: days,
+          goalId: t.goalId,
+          anchor: t.anchor,
+        );
+      }
+    } finally {
+      _realigning = false;
+    }
+  }
 
   Future<void> setRamadanEnabled(bool on) async {
     ramadanEnabled = on;
@@ -436,6 +491,7 @@ class AppState extends ChangeNotifier {
     ramadanDistrictId = districtById(id).id;
     notifyListeners();
     _scheduleSync();
+    unawaited(_realignAnchored());
     await (_p ??= await SharedPreferences.getInstance()).setString(
       kRamadanDistrictKey,
       ramadanDistrictId,
@@ -529,6 +585,7 @@ class AppState extends ChangeNotifier {
             priority: t.priority,
             repeat: 'none',
             goalId: t.goalId,
+            anchor: t.anchor,
           );
         }
       }
@@ -1281,6 +1338,7 @@ class AppState extends ChangeNotifier {
     _scheduleSync();
     unawaited(_persist());
     unawaited(_endRamadanRepeats());
+    unawaited(_realignAnchored());
   }
 
   // ------------------------------------------------------------------ sending the outbox
@@ -1739,11 +1797,14 @@ class AppState extends ChangeNotifier {
         completed: false,
         clearSnooze: true,
         clearCompletedAt: true,
-        dueAt: nextOccurrence(
-          original.dueAt,
-          original.repeat,
-          now,
-          original.repeatDays,
+        dueAt: realignToAnchor(
+          nextOccurrence(
+            original.dueAt,
+            original.repeat,
+            now,
+            original.repeatDays,
+          ),
+          original.anchor,
         ),
       );
       tasks.add(next);
@@ -1820,6 +1881,7 @@ class AppState extends ChangeNotifier {
     String repeat = 'none',
     List<int> repeatDays = const [],
     String? goalId,
+    String? anchor,
     bool viaVoice = false,
   }) async {
     final days = repeat == 'weekdays' ? repeatDays : const <int>[];
@@ -1837,6 +1899,7 @@ class AppState extends ChangeNotifier {
       repeat: repeat,
       repeatDays: days,
       goalId: goalId,
+      anchor: anchor,
     );
     tasks.add(local);
     _recountGoals();
@@ -1853,6 +1916,7 @@ class AppState extends ChangeNotifier {
         'priority': priority,
         'repeat': repeat,
         if (days.isNotEmpty) 'repeatDays': days,
+        'anchor': ?anchor,
         'goalId': goalId,
       },
     );
@@ -1879,6 +1943,9 @@ class AppState extends ChangeNotifier {
     required String repeat,
     List<int> repeatDays = const [],
     String? goalId,
+
+    /// The prayer anchor to keep or set ("asr:after"); null = a plain clock time.
+    String? anchor,
   }) async {
     final days = repeat == 'weekdays' ? repeatDays : const <int>[];
     final i = tasks.indexWhere((x) => x.id == t.id);
@@ -1905,6 +1972,8 @@ class AppState extends ChangeNotifier {
       goalId: goalId,
       clearGoal: goalId == null,
       clearSnooze: timeChanged,
+      anchor: anchor,
+      clearAnchor: anchor == null,
     );
     _recountGoals();
     final body = <String, dynamic>{
@@ -1915,6 +1984,7 @@ class AppState extends ChangeNotifier {
       'priority': priority,
       'repeat': repeat,
       'repeatDays': days,
+      'anchor': anchor,
       'goalId': goalId,
     };
     // Still waiting to be created: just fold the edit into the create — nothing to send twice.

@@ -25,6 +25,7 @@ import '../widgets/settings_widgets.dart';
 import 'alarm_reliability_screen.dart';
 import 'auth_sheet.dart';
 import 'onboarding.dart';
+import 'prayer_times_screen.dart';
 import 'ramadan_screen.dart';
 import 'task_form.dart' show remindOptions;
 import '../l10n/lang.dart';
@@ -1010,6 +1011,20 @@ class _SettingsViewState extends State<SettingsView>
           color: AppColors.today(b),
           value: appState.voiceLanguage == 'bn' ? 'বাংলা' : 'English',
           onTap: _pickVoiceLanguage,
+        ),
+        SettingsRow(
+          key: const ValueKey('prayer-row'),
+          icon: Icons.mosque_rounded,
+          title: tr('Prayer times', 'নামাজের সময়'),
+          subtitle: tr(
+            'Today’s times · reminders like “after Asr”',
+            'আজকের ওয়াক্ত · “আসরের পরে”-র মতো রিমাইন্ডার',
+          ),
+          color: AppColors.today(b),
+          value: isBn
+              ? appState.ramadanDistrict.bn
+              : appState.ramadanDistrict.en,
+          onTap: () => openPrayerTimes(context),
         ),
         SettingsRow(
           key: const ValueKey('ramadan-row'),

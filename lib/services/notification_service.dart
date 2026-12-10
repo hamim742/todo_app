@@ -10,6 +10,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../config.dart';
 import '../models/models.dart';
+import '../utils/prayer_anchor.dart';
 import '../utils/ramadan.dart';
 import '../utils/repeat.dart';
 import 'planning.dart';
@@ -159,7 +160,8 @@ List<PlannedAlarm> planTaskAlarms(Iterable<Task> tasks, DateTime now) {
       days: h.repeatDays,
     );
     for (var i = 0; i < next.length; i++) {
-      rings(h, next[i], '${h.id}#${i + 1}');
+      // a prayer-anchored repeat follows the prayer, which moves a little every day
+      rings(h, realignToAnchor(next[i], h.anchor), '${h.id}#${i + 1}');
     }
   }
   out.sort((a, b) => a.at.compareTo(b.at));

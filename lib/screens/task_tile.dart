@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../theme.dart';
 import '../utils/completed_stats.dart';
 import '../utils/dates.dart';
+import '../utils/prayer_anchor.dart';
 import '../widgets/common.dart';
 import 'snooze_sheet.dart';
 import 'task_form.dart';
@@ -203,7 +204,7 @@ class TaskCard extends StatelessWidget {
                                               child: Text(
                                                 completedStyle
                                                     ? doneTimeLabel(task)
-                                                    : '${missed ? tr('Missed · ', 'মিস · ') : ''}${dueLabel(task.dueAt, now)}',
+                                                    : '${missed ? tr('Missed · ', 'মিস · ') : ''}${dueLabel(task.dueAt, now)}${_anchorSuffix(task)}',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
@@ -572,4 +573,10 @@ class _StrikePainter extends CustomPainter {
   @override
   bool shouldRepaint(_StrikePainter old) =>
       old.t != t || old.tp.plainText != tp.plainText || old.color != color;
+}
+
+/// " · আসরের পরে" for a task tied to a prayer.
+String _anchorSuffix(Task t) {
+  final a = PrayerAnchor.parse(t.anchor);
+  return a == null ? '' : ' · ${a.label}';
 }

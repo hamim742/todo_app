@@ -6,6 +6,8 @@
 // Banglish (Bangla in English letters: "kal bikel 5tay mayke phone korbo") is first rewritten by banglish.dart.
 
 import 'banglish.dart';
+import 'prayer_anchor.dart';
+import 'prayer_times.dart';
 
 /// What was understood from a spoken sentence.
 class ParsedVoice {
@@ -16,7 +18,11 @@ class ParsedVoice {
     required this.repeat,
     required this.priority,
     required this.language,
+    this.anchor,
   });
+
+  /// "asr:after" when the time was given as a prayer ("আসরের পরে"); [dueAt] is then that moment. See prayer_anchor.dart.
+  final String? anchor;
 
   /// The task name with the date/time/repeat words removed.
   final String title;
@@ -45,7 +51,7 @@ class ParsedVoice {
 
   @override
   String toString() =>
-      'ParsedVoice($title, $dueAt, remind: $remindBefore, repeat: $repeat, priority: $priority, $language)';
+      'ParsedVoice($title, $dueAt, remind: $remindBefore, repeat: $repeat, priority: $priority, anchor: $anchor, $language)';
 }
 
 const _bn = r'ঀ-৿';
@@ -179,10 +185,51 @@ final _fillers = <RegExp>[
 ];
 
 final _hasBangla = RegExp('[$_bn]');
+
+// ---- prayer anchors ("আসরের পরে", "বাদ মাগরিব", "after Isha", "জুমার পরে")
+const _bnPrayerSrc = [
+  'ফজর(?:ের)?', // fajr
+  '(?:যোহর|জোহর|যুহর|জুহর)(?:ের)?', // dhuhr
+  '(?:আসর|আছর)(?:ের)?', // asr
+  '(?:মাগরিব|মাগরেব)(?:ের)?', // maghrib
+  '(?:এশা|ইশা)(?:র)?', // isha
+  '(?:জুমা|জুম্মা|জুমআ)(?:র)?', // jumu'ah (= Dhuhr on Friday)
+];
+const _enPrayerSrc = [
+  r'fajr|fajar|fozor|fojor|fazr',
+  r'zuhr|zohr|zuhur|zohor|dhuhr|duhr|johor',
+  r'asr|asar|asor',
+  r'maghrib|magrib|maghreb',
+  r'isha|esha',
+  r"jumm?ah?|jumu'?ah|juma",
+];
+String _groups(List<String> src) => src.map((s) => '($s)').join('|');
+
+/// "আসরের (নামাজের) পরে" / "আসরের সময়" — when: group 7.
+final _bnAnchorRe = _word(
+  '(?:${_groups(_bnPrayerSrc)})\\s*(?:নামাজ(?:ের)?\\s*)?(আগে|পরে|পর|সম(?:য়|য়)ে?|ওয়াক্তে)',
+);
+
+/// "বাদ আসর" (after).
+final _bnBadRe = _word('বাদ\\s*(?:${_groups(_bnPrayerSrc)})(?:\\s*নামাজ)?');
+
+/// "after (the) Asr (prayer)" — when: group 1.
+final _enAnchorRe = _word(
+  '(before|after|at)\\s+(?:the\\s+)?(?:${_groups(_enPrayerSrc)})(?:\\s+(?:prayers?|namaz|namaj|salah|salat))?',
+);
+
+/// Index 0–5 of the prayer group that matched, starting at capture group [first].
+int _which(RegExpMatch m, int first) {
+  for (var i = 0; i < 6; i++) {
+    if (m.group(first + i) != null) return i;
+  }
+  return 2;
+}
+
 final _digitsOnly = RegExp(r'^\d+$');
 
 /// Understands [raw] (as typed or spoken) relative to [now] (defaults to the current time).
-ParsedVoice parseVoiceTask(String raw, {DateTime? now}) {
+ParsedVoice parseVoiceTask(String raw, {DateTime? now, District? district}) {
   final nowT = now ?? DateTime.now();
   final spoken = normalizeBanglish(raw);
   final language = _hasBangla.hasMatch(spoken) ? 'bn' : 'en';
@@ -255,6 +302,29 @@ ParsedVoice parseVoiceTask(String raw, {DateTime? now}) {
   );
   if (t.m != null) {
     priority = 'high';
+    s = t.rest;
+  }
+
+  // ---- prayer anchor
+  int? anchorPrayer; // 0 fajr … 4 isha, 5 jumu'ah
+  AnchorWhen? anchorWhen;
+  if ((t = _take(s, _bnAnchorRe)).m != null) {
+    anchorPrayer = _which(t.m!, 1);
+    final w = t.m!.group(7)!;
+    anchorWhen = w == 'আগে'
+        ? AnchorWhen.before
+        : (w.startsWith('প') ? AnchorWhen.after : AnchorWhen.at);
+    s = t.rest;
+  } else if ((t = _take(s, _bnBadRe)).m != null) {
+    anchorPrayer = _which(t.m!, 1);
+    anchorWhen = AnchorWhen.after;
+    s = t.rest;
+  } else if ((t = _take(s, _enAnchorRe)).m != null) {
+    anchorPrayer = _which(t.m!, 2);
+    final w = t.m!.group(1)!.toLowerCase();
+    anchorWhen = w == 'before'
+        ? AnchorWhen.before
+        : (w == 'after' ? AnchorWhen.after : AnchorWhen.at);
     s = t.rest;
   }
 
@@ -439,6 +509,32 @@ ParsedVoice parseVoiceTask(String raw, {DateTime? now}) {
         : DateTime(nowT.year, nowT.month, nowT.day + 1, h24, minute);
   }
 
+  // a prayer anchor gives the time, unless a clock time or "in 2 hours" was also said
+  String? anchor;
+  if (anchorPrayer != null && hour == null && relativeMinutes == null) {
+    final jumuah = anchorPrayer == 5;
+    final a = PrayerAnchor(
+      jumuah ? Prayer.dhuhr : Prayer.values[anchorPrayer],
+      anchorWhen!,
+    );
+    final place = district ?? currentPrayerDistrict();
+    DateTime day;
+    if (dayOffset != null) {
+      day = _addDays(_startOfDay(nowT), dayOffset);
+    } else if (jumuah) {
+      final today = nowT.weekday % 7;
+      final toFriday = (5 - today + 7) % 7;
+      day = _addDays(_startOfDay(nowT), toFriday);
+      if (!a.timeOn(day, place).isAfter(nowT)) day = _addDays(day, 7);
+    } else {
+      day = _startOfDay(nowT);
+      if (!a.timeOn(day, place).isAfter(nowT)) day = _addDays(day, 1);
+    }
+    final at = a.timeOn(day, place);
+    dueAt = DateTime(at.year, at.month, at.day, at.hour, at.minute);
+    anchor = a.encode();
+  }
+
   // ---- what's left is the title
   for (final re in _fillers) {
     s = _take(s, re).rest;
@@ -468,5 +564,6 @@ ParsedVoice parseVoiceTask(String raw, {DateTime? now}) {
     repeat: repeat,
     priority: priority,
     language: language,
+    anchor: anchor,
   );
 }

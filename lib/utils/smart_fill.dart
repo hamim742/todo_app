@@ -1,4 +1,5 @@
 import 'dates.dart';
+import 'prayer_anchor.dart';
 import 'voice_parser.dart';
 import '../l10n/lang.dart';
 
@@ -26,6 +27,7 @@ class SmartFillSuggestion {
 String smartFillSummary(ParsedVoice p, DateTime now) {
   final parts = <String>[
     if (p.dueAt != null) dueLabel(p.dueAt!, now),
+    if (PrayerAnchor.parse(p.anchor) case final a?) a.label,
     if (p.repeat != null && p.repeat != 'none')
       tr('Repeats ${p.repeat}', switch (p.repeat) {
         'daily' => 'প্রতিদিন',

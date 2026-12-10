@@ -271,6 +271,7 @@ class FakeServer {
         'repeat': body['repeat'] ?? 'none',
         'status': 'pending',
         'goalId': body['goalId'],
+        'anchor': body['anchor'],
         'snoozedUntil': null,
       };
       tasks.add(t);
@@ -330,7 +331,13 @@ class FakeServer {
         t['snoozedUntil'] =
             null; // the server clears a snooze on complete/reopen
       }
-      if (req.method == 'PATCH' && m.group(2) == null) t.addAll(body);
+      if (req.method == 'PATCH' && m.group(2) == null) {
+        t.addAll(body);
+        // like the real server: a new time without an anchor unties the task from its prayer
+        if (body.containsKey('dueAt') && !body.containsKey('anchor')) {
+          t['anchor'] = null;
+        }
+      }
       return _ok(t);
     }
     return http.Response('{}', 404);
