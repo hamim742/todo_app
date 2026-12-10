@@ -207,6 +207,7 @@ ThemeData buildTheme(Brightness brightness) {
       centerTitle: false,
       systemOverlayStyle: systemBarsFor(brightness),
       titleTextStyle: TextStyle(
+        fontFamily: kAppFont,
         fontSize: 24,
         fontWeight: FontWeight.w800,
         letterSpacing: -0.4,
@@ -216,7 +217,10 @@ ThemeData buildTheme(Brightness brightness) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: scheme.inverseSurface,
-      contentTextStyle: TextStyle(color: scheme.onInverseSurface),
+      contentTextStyle: TextStyle(
+        fontFamily: kAppFont,
+        color: scheme.onInverseSurface,
+      ),
       actionTextColor: scheme.inversePrimary,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
@@ -234,6 +238,7 @@ ThemeData buildTheme(Brightness brightness) {
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
+          fontFamily: kAppFont,
           fontSize: 11,
           fontWeight: s.contains(WidgetState.selected)
               ? FontWeight.w700
@@ -271,10 +276,12 @@ ThemeData buildTheme(Brightness brightness) {
       selectedColor: scheme.primaryContainer,
       side: BorderSide(color: scheme.outlineVariant),
       labelStyle: TextStyle(
+        fontFamily: kAppFont,
         color: scheme.onSurface,
         fontWeight: FontWeight.w600,
       ),
       secondaryLabelStyle: TextStyle(
+        fontFamily: kAppFont,
         color: scheme.onPrimaryContainer,
         fontWeight: FontWeight.w700,
       ),
@@ -304,12 +311,14 @@ ThemeData buildTheme(Brightness brightness) {
         side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
       titleTextStyle: TextStyle(
+        fontFamily: kAppFont,
         fontSize: 22,
         fontWeight: FontWeight.w800,
         letterSpacing: -0.2,
         color: scheme.onSurface,
       ),
       contentTextStyle: TextStyle(
+        fontFamily: kAppFont,
         fontSize: 14.5,
         height: 1.45,
         color: scheme.onSurfaceVariant,
