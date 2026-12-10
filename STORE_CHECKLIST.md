@@ -92,40 +92,27 @@ Play's Data-safety form asks for a **web page** where users can request deletion
 
 ## 2. Data safety (Google Play) / App privacy (Apple) — answers for what the app really collects
 
-Collected by the developer's backend (MongoDB Atlas), nothing else. **No ads, no analytics, no crash-reporting SDK, no tracking, no data sold or shared with third parties.**
+Collected by the developer's own backend (MongoDB Atlas). **No ads, no advertising ID, no tracking, nothing sold or shared with third parties.** Service providers that process data on our behalf (hosting, MongoDB Atlas, Firebase for Google sign-in, the email provider, Sentry on the server) are not "sharing" under Play's definition.
 
 | Data | Why | Required? | Linked to user | Encrypted in transit | Deletable |
 |---|---|---|---|---|---|
-| **Email address** | Account / sign-in | Only for accounts (not guests) | Yes | Yes (HTTPS) | Yes — in app |
+| **Email address** | Account / sign-in | Only for accounts (not guests) | Yes | Yes (HTTPS) | Yes — in app & website |
 | **Name** | Account display | Account (guests are just "Guest") | Yes | Yes | Yes |
 | **Profile photo URL** | Shown in Settings | Optional — only with Google sign-in | Yes | Yes | Yes |
-| **User content: tasks & goals** (titles, notes, dates, priority, reminders) | Core functionality, sync | Yes | Yes | Yes | Yes |
+| **User content: tasks & goals** (titles, notes, dates, priority, reminders, prayer anchors) | Core functionality, sync | Yes | Yes | Yes | Yes |
 | **App-generated random device ID** (guest sign-in credential) | Keep a guest's data on their device | Yes | Yes | Yes | Yes |
+| **App interactions** — anonymous usage counts (e.g. "task created") with a random install id | Improve the app | **Optional — off until the user opts in** (Settings) | No | Yes | Yes (opt out deletes the id; events kept ≤ 24 months) |
 | Passwords | Stored only as a salted bcrypt hash | Accounts | — | Yes | Yes |
 
-- **Play Console → Data safety:** data collected = Personal info (name, email), Photos (profile picture URL → "Other"/personal info), App activity → *Other user-generated content*, Device or other IDs (app-generated). Shared = **No**. Optional processing by service providers (hosting, Google Sign-In) is not "sharing". Security: encrypted in transit = Yes; users can request deletion = Yes.
-- **App Store Connect → App Privacy:** Contact Info (Email, Name), User Content (Other user content), Identifiers (User ID) — all *linked to the user*, used for *App Functionality*; **not** used for tracking → "Data not used to track you".
-- **Content rating:** no violence, sexual content, gambling, user-to-user communication or location. Expected: Google *Everyone* / Apple *4+*.
+Not collected: location (prayer times use the district the user picks, stored only on the phone), contacts, photos, audio. **Microphone:** voice input is turned into text by the phone's own speech service (Google); the app never records or uploads audio — only the resulting text, if the user saves it as a task. District, prayer settings, Ramadan settings and widget data stay on the device.
 
-## 3. Store listing — suggested text (edit freely)
+- **Play Console → Data safety:** collected = Personal info (Name, Email address), Photos and videos → none (profile photo is a URL: declare under Personal info → Other info), App activity (Other user-generated content; App interactions — optional), Device or other IDs. Shared = **No**. Processed ephemerally = No. Encrypted in transit = **Yes**. Users can request deletion = **Yes** (in-app and at the account deletion URL).
+- **App Store Connect → App Privacy:** Contact Info (Email, Name), User Content (Other user content), Identifiers (User ID) — linked, App Functionality; Usage Data (Product Interaction) — not linked, Analytics, optional. **Not used to track** → "Data not used to track you".
+- **Content rating:** no violence, sexual content, gambling, user-to-user communication or location sharing. Expected: Google *Everyone* / Apple *4+*.
 
-**Name:** Shomoymoto — Shomoymoto  
-**Play short description (≤80):** Plan tasks, get real alarms, never miss a deadline. Sync across devices.  
-**Apple subtitle (≤30):** Tasks, alarms & goals  
-**Apple keywords (≤100):** todo,reminder,tasks,planner,alarm,checklist,goals,habit,productivity,schedule
+## 3. Store listing
 
-**Full description:**
-> Shomoymoto keeps your day simple. Add a task with a date and time, and Shomoymoto rings an alarm exactly when it matters — even when the app is closed.
->
-> • Today, Tomorrow, Upcoming and Missed views, colour-coded at a glance  
-> • Real alarm-style reminders with one-tap Snooze  
-> • Repeating tasks (daily, weekly, monthly)  
-> • Goals with progress tracking  
-> • Completed page with streaks and a weekly chart  
-> • Start instantly as a guest — create an account later to sync across all your devices  
-> • Light and dark themes, export or delete your data any time
->
-> No ads. No tracking.
+The full Bangla + English listing text, screenshot list with captions, feature-graphic idea and the other Play Console answers are in **STORE_LISTING.md**. Production server setup: **backend/deploy/README.md**. Release build: `bash scripts/build-release.sh` (needs `android/key.properties` and `release.env`).
 
 ## 4. Store assets
 - **Play:** icon 512×512 PNG (use `assets/icon/icon.png` scaled), feature graphic 1024×500, 2–8 phone screenshots (16:9 or 9:16, 320–3840 px per side).

@@ -52,6 +52,10 @@ android {
 
     buildTypes {
         release {
+            // shrink + obfuscate; keep rules for the notification plugin are in proguard-rules.pro
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {
