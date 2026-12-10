@@ -15,11 +15,13 @@ import '../utils/ramadan.dart';
 import '../utils/repeat.dart';
 import 'planning.dart';
 import 'snooze.dart';
+import 'weekly_nudge.dart';
 import '../l10n/lang.dart';
 
 const _channelId = 'task_alarm';
 const _planningChannelId = 'planning';
 const _ramadanChannelId = 'ramadan';
+const _weeklyChannelId = 'weekly_report';
 
 /// The "Test my alarm" notification (Settings → Alarm reliability). Its id sits above every task / planning id.
 const kTestAlarmId = 2147483000;
@@ -259,6 +261,23 @@ NotificationDetails planningDetails() => NotificationDetails(
   iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
 );
 
+/// The Friday "weekly report is ready" note: a normal, quiet-ish notification.
+NotificationDetails weeklyReportDetails() => NotificationDetails(
+  android: AndroidNotificationDetails(
+    _weeklyChannelId,
+    tr('Weekly report', 'সাপ্তাহিক রিপোর্ট'),
+    channelDescription: tr(
+      'Friday evening: your week in numbers',
+      'শুক্রবার সন্ধ্যায়: আপনার সপ্তাহের হিসাব',
+    ),
+    importance: Importance.defaultImportance,
+    priority: Priority.defaultPriority,
+    playSound: true,
+    enableVibration: false,
+  ),
+  iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
+);
+
 /// Iftar reminders: heads-up with sound, but not insistent like the alarm channel.
 NotificationDetails ramadanDetails() => NotificationDetails(
   android: AndroidNotificationDetails(
@@ -448,6 +467,18 @@ class NotificationService {
   /// Called when the user taps a "plan tomorrow" notification while the app is alive.
   void Function()? onPlanTapped;
 
+  /// Called when the user taps the Friday "weekly report" notification while the app is alive.
+  void Function()? onWeeklyReportTapped;
+
+  bool _launchedForWeekly = false;
+
+  /// True once if the app was cold-started from the weekly-report notification.
+  bool takeLaunchedForWeeklyReport() {
+    final v = _launchedForWeekly;
+    _launchedForWeekly = false;
+    return v;
+  }
+
   /// A full-screen alarm went off (or was tapped) while the app is alive: show the alarm screen.
   void Function(FullScreenAlarm alarm)? onFullScreenAlarm;
 
@@ -493,6 +524,9 @@ class NotificationService {
       _launchedForPlan =
           d?.didNotificationLaunchApp == true &&
           isPlanTap(payload: r?.payload, actionId: r?.actionId);
+      _launchedForWeekly =
+          d?.didNotificationLaunchApp == true &&
+          isWeeklyReportTap(payload: r?.payload, actionId: r?.actionId);
       if (d?.didNotificationLaunchApp == true && (r?.actionId ?? '').isEmpty) {
         _launchedAlarm = parseFullScreenAlarm(
           r?.payload,
@@ -514,6 +548,10 @@ class NotificationService {
     }
     if (isPlanTap(payload: r.payload, actionId: r.actionId)) {
       onPlanTapped?.call();
+      return;
+    }
+    if (isWeeklyReportTap(payload: r.payload, actionId: r.actionId)) {
+      onWeeklyReportTapped?.call();
       return;
     }
     // the system opened us for a full-screen alarm (or the user tapped one): the alarm screen takes over
@@ -646,6 +684,7 @@ class NotificationService {
     List<PlannedNotification> planning = const [],
     List<RamadanAlarm> ramadan = const [],
     FullScreenMode fullScreen = FullScreenMode.off,
+    List<WeeklyNudge> weekly = const [],
   }) async {
     if (!_ready) return;
     await _plugin.cancelAll();
@@ -672,6 +711,18 @@ class NotificationService {
       );
     }
 
+    for (final w in weekly) {
+      await _scheduleAt(
+        _plugin,
+        id: w.id,
+        title: w.title,
+        body: w.body,
+        at: tz.TZDateTime.from(w.at, tz.local),
+        details: weeklyReportDetails(),
+        payload: kWeeklyReportPayload,
+      );
+    }
+
     // Sehri wakes you like an alarm clock; Iftar is a normal (sounding) reminder
     for (final r in ramadan) {
       await _scheduleAt(
@@ -694,10 +745,9 @@ class NotificationService {
     }
 
     // iOS keeps only the 64 soonest pending notifications: leave room for the planning and Ramadan ones
-    final room = (_maxScheduled + 4 - planning.length - ramadan.length).clamp(
-      20,
-      _maxScheduled,
-    );
+    final room =
+        (_maxScheduled + 4 - planning.length - ramadan.length - weekly.length)
+            .clamp(20, _maxScheduled);
     for (final a in upcoming.take(room)) {
       final body = a.body();
       final fs = isFullScreenFor(a.task, fullScreen);

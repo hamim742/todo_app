@@ -394,6 +394,23 @@ class _SettingsViewState extends State<SettingsView>
                   ],
                 ),
         ),
+        SettingsRow(
+          key: const ValueKey('weekly-report-toggle'),
+          icon: Icons.insights_rounded,
+          title: tr('Weekly report on Fridays', 'শুক্রবারে সাপ্তাহিক রিপোর্ট'),
+          subtitle: tr(
+            'Friday, 8 PM: your week in numbers, ready to share',
+            'শুক্রবার রাত ৮টায়: আপনার সপ্তাহের হিসাব, শেয়ারের জন্য তৈরি',
+          ),
+          color: AppColors.warn(b),
+          showChevron: false,
+          trailing: Switch(
+            value: appState.weeklyReportEnabled,
+            onChanged: appState.setWeeklyReportEnabled,
+          ),
+          onTap: () =>
+              appState.setWeeklyReportEnabled(!appState.weeklyReportEnabled),
+        ),
       ],
     );
   }

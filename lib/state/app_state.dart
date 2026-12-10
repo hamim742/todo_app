@@ -12,6 +12,7 @@ import '../services/api_client.dart';
 import '../services/device_platform.dart';
 import '../services/firebase_google.dart';
 import '../services/home_widgets.dart';
+import '../services/weekly_nudge.dart';
 import '../models/planning.dart';
 import '../services/notification_service.dart';
 import '../services/offline_store.dart';
@@ -127,6 +128,20 @@ class AppState extends ChangeNotifier {
 
   /// Minutes used by the first "Snooze" button on alarm notifications and highlighted in the in-app sheet.
   int snoozeMinutes = defaultSnoozeMinutes;
+
+  /// The Friday-evening "your weekly report is ready" notification (on by default).
+  bool weeklyReportEnabled = true;
+  static const kWeeklyReportKey = 'weeklyReportOn';
+
+  Future<void> setWeeklyReportEnabled(bool on) async {
+    weeklyReportEnabled = on;
+    notifyListeners();
+    _scheduleSync();
+    await (_p ??= await SharedPreferences.getInstance()).setBool(
+      kWeeklyReportKey,
+      on,
+    );
+  }
 
   /// Which alarms open full screen over the lock screen: high-priority tasks by default (and Sehri unless off).
   FullScreenMode fullScreenMode = FullScreenMode.important;
@@ -422,6 +437,7 @@ class AppState extends ChangeNotifier {
     final vl = _p!.getString('voiceLanguage');
     _voiceLanguage = (vl == 'bn' || vl == 'en') ? vl : null;
     fullScreenMode = parseFullScreenMode(_p!.getString(kFullScreenKey));
+    weeklyReportEnabled = _p!.getBool(kWeeklyReportKey) ?? true;
     final sn = _p!.getInt(kSnoozeMinutesKey);
     snoozeMinutes = snoozeLengthOptions.contains(sn)
         ? sn!
@@ -1778,6 +1794,11 @@ class AppState extends ChangeNotifier {
             bangla: isBn,
           ),
           fullScreen: fullScreenMode,
+          weekly: planWeeklyNudges(
+            now: DateTime.now(),
+            enabled: weeklyReportEnabled,
+            hasTasks: tasks.isNotEmpty,
+          ),
           ramadan: ramadanEnabled
               ? planRamadanAlarms(
                   now: clock(),

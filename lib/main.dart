@@ -5,6 +5,7 @@ import 'config.dart';
 import 'l10n/lang.dart';
 import 'screens/alarm_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/weekly_report_screen.dart';
 import 'services/notification_service.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
@@ -68,6 +69,16 @@ Future<void> main() async {
   NotificationService.instance.onPlanTapped = appState.requestPlanTomorrow;
   if (NotificationService.instance.takeLaunchedForPlan()) {
     appState.requestPlanTomorrow();
+  }
+  // the Friday "weekly report is ready" notification opens the report card
+  void openReport() {
+    final ctx = navigatorKey.currentContext;
+    if (ctx != null) openWeeklyReport(ctx);
+  }
+
+  NotificationService.instance.onWeeklyReportTapped = openReport;
+  if (NotificationService.instance.takeLaunchedForWeeklyReport()) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => openReport());
   }
   // a full-screen alarm (screen locked: the system opens us; app open: shown at once)
   NotificationService.instance.onFullScreenAlarm = showFullScreenAlarm;
