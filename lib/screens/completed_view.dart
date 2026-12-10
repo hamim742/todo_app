@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../utils/completed_stats.dart';
 import '../widgets/common.dart';
 import 'task_tile.dart';
+import 'weekly_report_screen.dart';
 import '../l10n/lang.dart';
 
 /// "Achievements" page: hero with totals / streak / on-time rate, a 7-day chart, filters and a list
@@ -42,6 +43,30 @@ class _CompletedViewState extends State<CompletedView> {
 
         return _scroll([
           FadeSlideIn(child: _Hero(stats: stats)),
+          // the shareable weekly report card
+          FadeSlideIn(
+            index: 1,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: OutlinedButton.icon(
+                key: const ValueKey('open-weekly-report'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                onPressed: () => openWeeklyReport(context),
+                icon: const Icon(Icons.ios_share_rounded),
+                label: Text(
+                  tr(
+                    'Weekly report — share your week',
+                    'সাপ্তাহিক রিপোর্ট — আপনার সপ্তাহ শেয়ার করুন',
+                  ),
+                ),
+              ),
+            ),
+          ),
           FadeSlideIn(
             index: 1,
             child: _FilterRow(
