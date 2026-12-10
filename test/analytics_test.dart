@@ -275,7 +275,7 @@ void main() {
             scrollable: find.byType(Scrollable).last,
           );
           await settle(tester, 300);
-          expect(find.text('Help improve Shomoymoto'), findsOneWidget);
+          expect(find.text('Share usage stats'), findsOneWidget);
           expect(
             tester
                 .widget<Switch>(find.byKey(const ValueKey('analytics-switch')))

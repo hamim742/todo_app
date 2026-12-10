@@ -89,9 +89,9 @@ void main() {
       expect(s.last7.first.count, 2);
       expect(s.last7.last.count, 1);
       expect(
-        s.last7.map((d) => d.label).join(),
-        'TFSSMTW',
-      ); // Thu Fri Sat Sun Mon Tue Wed
+        s.last7.map((d) => d.label).join(' '),
+        'Thu Fri Sat Sun Mon Tue Wed',
+      );
     });
 
     test('streak counts consecutive days ending today', () {

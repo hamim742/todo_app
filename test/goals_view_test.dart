@@ -123,8 +123,8 @@ void main() {
     await openGoals(tester, server, () async {
       expect(find.text('1 goal · 1 in progress'), findsOneWidget);
       expect(find.text('1 task done'), findsOneWidget);
-      // the hero has no "missed" pill; the card's own muted '0 missed' chip is the only one
-      expect(find.text('0 missed'), findsOneWidget);
+      // nothing missed: no "missed" pill in the hero and no "0 missed" chip on the card
+      expect(find.text('0 missed'), findsNothing);
       expect(find.text('1 missed'), findsNothing);
     });
   });

@@ -78,7 +78,7 @@ void main() {
           expect(cal, isNot(contains(_latinDigit)));
           expect(find.text('নতুন কাজ'), findsOneWidget);
 
-          for (final label in ['সামনে', 'লক্ষ্য', 'সেটিংস', 'আজ']) {
+          for (final label in ['সামনে', 'নামাজ', 'লক্ষ্য', 'সেটিংস', 'আজ']) {
             await tester.tap(find.text(label).last);
             await pumpFor(tester, 800);
             expect(tester.takeException(), isNull, reason: 'tab $label');
@@ -106,7 +106,7 @@ void main() {
           await scrollTo(tester, find.byKey(const ValueKey('language-row')));
           expect(find.text('Language / ভাষা'), findsOneWidget);
           await scrollTo(tester, find.byKey(const ValueKey('calendar-row')));
-          expect(find.text('ক্যালেন্ডার'), findsOneWidget);
+          expect(find.text('হিজরি তারিখ'), findsOneWidget);
           expect(
             find.text('−১ দিন'),
             findsOneWidget,

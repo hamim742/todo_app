@@ -29,13 +29,29 @@ class TaskCard extends StatelessWidget {
 
   Future<void> _toggle() async {
     if (busy) return;
-    if (!task.completed && isFutureDay(task.dueAt, DateTime.now())) {
-      showToast(completeOnLabel(task.dueAt));
-      return;
-    }
+    // done ahead of its day (the bill paid early) is fine: no "only on its day" rule
     HapticFeedback.lightImpact();
     final err = await appState.toggleDone(task);
     if (err != null) showToast(err, error: true);
+  }
+
+  Future<void> _reschedule(bool tomorrow) async {
+    if (busy) return;
+    HapticFeedback.selectionClick();
+    final err = await appState.reschedule(task, tomorrow: tomorrow);
+    if (err != null) {
+      showToast(err, error: true);
+      return;
+    }
+    final moved = appState.taskById(task.id);
+    if (moved != null) {
+      showToast(
+        tr(
+          'Moved to ${dueLabel(moved.dueAt, DateTime.now())}',
+          '${dueLabel(moved.dueAt, DateTime.now())}-এ সরানো হয়েছে',
+        ),
+      );
+    }
   }
 
   void _onDismissed() {
@@ -53,7 +69,6 @@ class TaskCard extends StatelessWidget {
     final now = DateTime.now();
     final done = task.completed;
     final missed = task.isMissed;
-    final locked = !done && isFutureDay(task.dueAt, now);
     final section = sectionFor(task.dueAt, missed: missed, now: now);
     final accent = sectionColor(section, Theme.of(context).brightness);
     final tomorrow = section == DaySection.tomorrow && !done;
@@ -147,7 +162,6 @@ class TaskCard extends StatelessWidget {
                             _CheckButton(
                               done: done,
                               busy: busy,
-                              locked: locked,
                               onTap: _toggle,
                             ),
                             const SizedBox(width: 6),
@@ -262,6 +276,37 @@ class TaskCard extends StatelessWidget {
                                         ),
                                       ],
                                     ),
+                                    // missed: give it a new time in one tap (a repeat has its next date already)
+                                    if (missed &&
+                                        !done &&
+                                        !completedStyle &&
+                                        task.repeat == 'none')
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 8),
+                                        child: Wrap(
+                                          spacing: 8,
+                                          runSpacing: 6,
+                                          children: [
+                                            _RescheduleChip(
+                                              key: ValueKey(
+                                                'reschedule-later-${task.id}',
+                                              ),
+                                              label: tr(
+                                                'Later today',
+                                                'আজ পরে',
+                                              ),
+                                              onTap: () => _reschedule(false),
+                                            ),
+                                            _RescheduleChip(
+                                              key: ValueKey(
+                                                'reschedule-tomorrow-${task.id}',
+                                              ),
+                                              label: tr('Tomorrow', 'কাল'),
+                                              onTap: () => _reschedule(true),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                   ],
                                 ),
                               ),
@@ -289,37 +334,6 @@ class TaskCard extends StatelessWidget {
                                 onPressed: busy
                                     ? null
                                     : () => showSnoozeSheet(context, task),
-                              ),
-                            if (tomorrow)
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  top: 10,
-                                  left: 6,
-                                ),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.tomorrowFill(
-                                      Theme.of(context).brightness,
-                                    ),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    tr('Tomorrow', 'আগামীকাল'),
-                                    style: TextStyle(
-                                      color: AppColors.onAccent(
-                                        AppColors.tomorrowFill(
-                                          Theme.of(context).brightness,
-                                        ),
-                                      ),
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
                               ),
                           ],
                         ),
@@ -418,16 +432,14 @@ class _SnoozeChip extends StatelessWidget {
   }
 }
 
-/// Round check button. Pops when toggled; shows a small ring spinner while the server call is in flight;
-/// locked (padlock) for tasks that belong to a future day.
+/// Round check button. Pops when toggled; shows a small ring spinner while the server call is in flight.
 class _CheckButton extends StatelessWidget {
   const _CheckButton({
     required this.done,
     required this.busy,
-    required this.locked,
     required this.onTap,
   });
-  final bool done, busy, locked;
+  final bool done, busy;
   final VoidCallback onTap;
 
   @override
@@ -442,13 +454,6 @@ class _CheckButton extends StatelessWidget {
               Theme.of(context).brightness,
             ), // solid BLUE (SKY in dark) with the check cut out
           )
-        : locked
-        ? Icon(
-            Icons.lock_outline_rounded,
-            key: const ValueKey('lock'),
-            size: 24,
-            color: scheme.outline,
-          )
         : Icon(
             Icons.radio_button_unchecked_rounded,
             key: const ValueKey('todo'),
@@ -457,11 +462,9 @@ class _CheckButton extends StatelessWidget {
           );
 
     return Tooltip(
-      message: locked
-          ? tr('Available on its day', 'ওই দিনেই শেষ করা যাবে')
-          : (done
-                ? tr('Mark as not done', 'এখনো বাকি')
-                : tr('Mark as done', 'শেষ হয়েছে')),
+      message: done
+          ? tr('Mark as not done', 'এখনো বাকি')
+          : tr('Mark as done', 'শেষ হয়েছে'),
       child: InkResponse(
         onTap: onTap,
         radius: 28,
@@ -579,4 +582,23 @@ class _StrikePainter extends CustomPainter {
 String _anchorSuffix(Task t) {
   final a = PrayerAnchor.parse(t.anchor);
   return a == null ? '' : ' · ${a.label}';
+}
+
+/// "আজ পরে" / "কাল" on a missed task.
+class _RescheduleChip extends StatelessWidget {
+  const _RescheduleChip({super.key, required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ActionChip(
+      avatar: Icon(Icons.update_rounded, size: 16, color: scheme.primary),
+      label: Text(label),
+      onPressed: onTap,
+      visualDensity: VisualDensity.compact,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    );
+  }
 }

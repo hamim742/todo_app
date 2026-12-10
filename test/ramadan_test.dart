@@ -347,14 +347,14 @@ void main() {
       }, () => server.client());
     });
 
-    testWidgets('far from Ramadan: no card on Today, but Settings opens it', (
+    testWidgets('far from Ramadan: no card on Today, but the Prayer tab opens it', (
       tester,
     ) async {
       final server = FakeServer();
       await http.runWithClient(() async {
         await boot(tester, DateTime(2026, 9, 1, 10));
         expect(find.byKey(const ValueKey('ramadan-card')), findsNothing);
-        appState.tabRequest.value = 3;
+        appState.tabRequest.value = 4; // the Prayer tab
         await settle(tester, 800);
         await tester.dragUntilVisible(
           find.byKey(const ValueKey('ramadan-row')),

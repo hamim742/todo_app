@@ -121,6 +121,9 @@ class _TaskFormState extends State<_TaskForm> {
   String? _titleError, _timeError, _error;
   bool _customDay = false, _customTime = false;
 
+  /// The user picked a day / time / prayer by hand — Save must not overwrite it with what the title says.
+  bool _whenTouched = false;
+
   /// Fields just filled from speech — highlighted briefly so the user sees what changed.
   final Set<String> _flash = {};
   Timer? _flashTimer;
@@ -247,6 +250,7 @@ class _TaskFormState extends State<_TaskForm> {
   }
 
   void _setDay(DateTime day, {bool custom = false}) => setState(() {
+    _whenTouched = true;
     final a = _anchor;
     _due = a != null
         ? a.timeOn(
@@ -259,6 +263,7 @@ class _TaskFormState extends State<_TaskForm> {
   });
 
   void _setTime(int h, int m, {bool custom = false}) => setState(() {
+    _whenTouched = true;
     _due = DateTime(_due.year, _due.month, _due.day, h, m);
     _anchor = null; // a clock time unties it from the prayer
     _customTime = custom;
@@ -384,6 +389,7 @@ class _TaskFormState extends State<_TaskForm> {
     );
     if (picked == null || !mounted) return;
     setState(() {
+      _whenTouched = true;
       _anchor = picked;
       _due = picked.timeOn(day, district);
       _customTime = false;
@@ -392,6 +398,20 @@ class _TaskFormState extends State<_TaskForm> {
   }
 
   Future<void> _save() async {
+    // A sentence like "কাল সকাল ৯টায় ডাক্তার" typed and saved straight away: use what it says (without waiting
+    // for the "Fill from text" tap most people never notice), unless the day/time was set by hand.
+    if (_task == null && !_whenTouched) {
+      final s = smartFillFor(_title.text);
+      if (s != null && s.source != _smartDismissed) {
+        _smartTimer?.cancel();
+        setState(() {
+          final keepTitle = _title.text;
+          _fill(s.parsed);
+          if (s.titleEmpty) _title.text = keepTitle; // only a date/time was typed: keep the words as the name
+          _suggest = null;
+        });
+      }
+    }
     final title = _title.text.trim();
     setState(() {
       _titleError = title.isEmpty
@@ -831,9 +851,34 @@ class _TaskFormState extends State<_TaskForm> {
                       ),
               ),
             ),
+            // editing: delete is right here too (swiping a card left is easy to miss)
+            if (_task != null) ...[
+              const SizedBox(height: 8),
+              TextButton.icon(
+                key: const ValueKey('task-delete'),
+                style: TextButton.styleFrom(
+                  foregroundColor: scheme.error,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                onPressed: _busy ? null : _delete,
+                icon: const Icon(Icons.delete_outline_rounded),
+                label: Text(tr('Delete task', 'কাজটা মুছুন')),
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+
+  /// Same as swiping the card away: gone at once, with "Undo" for a few seconds.
+  void _delete() {
+    final task = _task!;
+    Navigator.pop(context);
+    appState.deleteWithUndo(task, onError: (m) => showToast(m, error: true));
+    showUndo(
+      tr('Deleted "${task.title}"', '"${task.title}" মুছে ফেলা হয়েছে'),
+      () => appState.undoDelete(task),
     );
   }
 }

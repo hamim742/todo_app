@@ -11,20 +11,33 @@ import '../utils/prayer_anchor.dart';
 import '../utils/prayer_times.dart';
 import '../utils/ramadan.dart' show countdownLabel;
 import '../widgets/settings_widgets.dart';
-import 'ramadan_screen.dart' show pickDistrict;
+import 'ramadan_screen.dart' show RamadanCard, openRamadan, pickDistrict;
 
 void openPrayerTimes(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute<void>(builder: (_) => const PrayerTimesScreen()));
 
-/// Today's prayer times for the user's district, and the switch for prayer-anchored reminders.
-class PrayerTimesScreen extends StatefulWidget {
+/// The prayer page opened from Settings (the same content as the "নামাজ" tab).
+class PrayerTimesScreen extends StatelessWidget {
   const PrayerTimesScreen({super.key});
 
   @override
-  State<PrayerTimesScreen> createState() => _PrayerTimesScreenState();
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(tr('Prayer times', 'নামাজের সময়'))),
+    body: const PrayerTimesView(),
+  );
 }
 
-class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
+/// Today's prayer times for the user's district, the user's own times, and the prayer switches. As the
+/// "নামাজ" tab ([inTab]) it also leads to Ramadan: the Ramadan card in season, and a row to its page all year.
+class PrayerTimesView extends StatefulWidget {
+  const PrayerTimesView({super.key, this.inTab = false});
+  final bool inTab;
+
+  @override
+  State<PrayerTimesView> createState() => _PrayerTimesViewState();
+}
+
+class _PrayerTimesViewState extends State<PrayerTimesView> {
   Timer? _tick;
 
   @override
@@ -42,15 +55,10 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('Prayer times', 'নামাজের সময়'))),
-      body: ListenableBuilder(
-        listenable: appState,
-        builder: (context, _) => _body(context),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: appState,
+    builder: (context, _) => _body(context),
+  );
 
   /// "৫ মিনিট পরে" / "নিজের সময়" under a prayer the user changed.
   String? _tag(PrayerAdjust a) {
@@ -199,8 +207,15 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     );
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 40),
+      primary: false,
+      padding: EdgeInsets.only(bottom: widget.inTab ? 120 : 40),
       children: [
+        // the tab is also the way into Ramadan: its card in season, a row to its page all year
+        if (widget.inTab && appState.showRamadan)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: RamadanCard(),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
           child: Text(
@@ -259,6 +274,18 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           child: SettingsGroup(
             caption: tr('Settings', 'সেটিংস'),
             children: [
+              if (widget.inTab)
+                SettingsRow(
+                  key: const ValueKey('ramadan-row'),
+                  icon: Icons.dark_mode_rounded,
+                  title: tr('Ramadan', 'রমজান'),
+                  subtitle: tr(
+                    'Sehri & Iftar, timetable, alarms, Ramadan goals',
+                    'সেহরি-ইফতার, সময়সূচি, অ্যালার্ম, রমজানের লক্ষ্য',
+                  ),
+                  color: AppColors.warn(b),
+                  onTap: () => openRamadan(context),
+                ),
               SettingsRow(
                 key: const ValueKey('prayer-district'),
                 icon: Icons.place_rounded,
@@ -300,8 +327,8 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                   'নামাজের সময় ধরে রিমাইন্ডার',
                 ),
                 subtitle: tr(
-                  'Shows “By prayer time” in the task form',
-                  'কাজের ফর্মে “নামাজ ধরে” দেখাবে',
+                  'The Prayer tab and “By prayer time” in the task form',
+                  '“নামাজ” ট্যাব আর কাজের ফর্মে “নামাজ ধরে”',
                 ),
                 color: AppColors.tomorrow(b),
                 showChevron: false,

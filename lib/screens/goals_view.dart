@@ -466,13 +466,16 @@ class _GoalCard extends StatelessWidget {
                         blueText,
                         blueTint,
                       ),
-                      chip(
-                        tr('${goal.missed} missed', '${n(goal.missed)}টি মিস'),
-                        missedOn ? AppColors.rose : scheme.onSurfaceVariant,
-                        missedOn
-                            ? AppColors.rose.withValues(alpha: 0.14)
-                            : scheme.onSurfaceVariant.withValues(alpha: 0.1),
-                      ),
+                      // "0 missed" is noise: only shown when something was missed
+                      if (missedOn)
+                        chip(
+                          tr(
+                            '${goal.missed} missed',
+                            '${n(goal.missed)}টি মিস',
+                          ),
+                          AppColors.rose,
+                          AppColors.rose.withValues(alpha: 0.14),
+                        ),
                     ],
                   ),
                 ),
@@ -817,10 +820,7 @@ class _GoalDialog extends StatelessWidget {
                 context,
                 tr('Goal', 'লক্ষ্য'),
                 icon: Icons.flag_outlined,
-                hint: tr(
-                  'What do you want to achieve?',
-                  'আপনার লক্ষ্য কী?',
-                ),
+                hint: tr('What do you want to achieve?', 'আপনার লক্ষ্য কী?'),
               ),
             ),
             const SizedBox(height: 16),

@@ -67,8 +67,17 @@ class CompletedStats {
   final int? onTimeRate; // 0..100, null when nothing is completed
 }
 
-const _weekdayInitials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const _weekdayInitialsBn = ['সো', 'ম', 'বু', 'বৃ', 'শু', 'শ', 'র'];
+// short day names, not single letters: "শ" / "র" said nothing to people
+const _weekdayInitials = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _weekdayInitialsBn = [
+  'সোম',
+  'মঙ্গল',
+  'বুধ',
+  'বৃহঃ',
+  'শুক্র',
+  'শনি',
+  'রবি',
+];
 
 int _dayKey(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
 

@@ -228,6 +228,7 @@ class AppState extends ChangeNotifier {
   /// the tour's own tests switch it on.
   static bool onboardingEnabled = true;
   static const kOnboardedKey = 'onboarded';
+  static const kOnboardedAtKey = 'onboardedAt';
   static const kAlarmNudgeKey = 'alarmNudgeDismissed';
 
   /// A brand-new install that has not finished (or skipped) the welcome tour. Installs that already ran an older
@@ -246,10 +247,10 @@ class AppState extends ChangeNotifier {
           : AnalyticsEvent.onboardingDone,
     );
     onboardingPending = false;
-    await (_p ??= await SharedPreferences.getInstance()).setBool(
-      kOnboardedKey,
-      true,
-    );
+    final prefs = _p ??= await SharedPreferences.getInstance();
+    await prefs.setBool(kOnboardedKey, true);
+    // the tour just covered alarms: the "make sure your alarms ring" card waits a few hours
+    await prefs.setInt(kOnboardedAtKey, DateTime.now().millisecondsSinceEpoch);
     notifyListeners();
     unawaited(
       _askNotificationPermissionOnce(),
@@ -276,6 +277,13 @@ class AppState extends ChangeNotifier {
       return;
     }
     if (p.getBool(kAlarmNudgeKey) ?? false) {
+      alarmNudge.value = false;
+      return;
+    }
+    final onboardedAt = p.getInt(kOnboardedAtKey);
+    if (onboardedAt != null &&
+        DateTime.now().millisecondsSinceEpoch - onboardedAt <
+            const Duration(hours: 6).inMilliseconds) {
       alarmNudge.value = false;
       return;
     }
@@ -1846,13 +1854,11 @@ class AppState extends ChangeNotifier {
     return _rejected.remove(op.key);
   }
 
-  /// Complete / reopen. Applied on the phone at once (the "only on its day" rule included), queued, and sent when
-  /// possible. Returns an error message (and rolls back) only if the server refuses.
+  /// Complete / reopen — also ahead of its day. Applied on the phone at once, queued, and sent when possible. Returns an error message (and rolls back) only if the server refuses.
   Future<String?> toggleDone(Task t) async {
     if (busyIds.contains(t.id)) return null;
     final done = !t.completed;
     final now = DateTime.now();
-    if (done && isFutureDay(t.dueAt, now)) return completeOnLabel(t.dueAt);
     final i = tasks.indexWhere((x) => x.id == t.id);
     if (i < 0) return null;
     final original = tasks[i];
@@ -1924,6 +1930,43 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       _scheduleSync();
     }
+  }
+
+  /// A missed one-off task, moved in one tap: [tomorrow] = same time tomorrow (its prayer's time if it is tied to
+  /// one), otherwise later today — an hour from now, rounded up to the half hour.
+  Future<String?> reschedule(Task t, {required bool tomorrow}) {
+    final now = DateTime.now();
+    DateTime due;
+    String? anchor;
+    if (tomorrow) {
+      due = DateTime(
+        now.year,
+        now.month,
+        now.day + 1,
+        t.dueAt.hour,
+        t.dueAt.minute,
+      );
+      anchor = t.anchor;
+      if (anchor != null) due = realignToAnchor(due, anchor, ramadanDistrict);
+    } else {
+      final x = now.add(const Duration(hours: 1));
+      final hour = DateTime(x.year, x.month, x.day, x.hour);
+      due = x.minute == 0
+          ? hour
+          : hour.add(Duration(minutes: x.minute <= 30 ? 30 : 60));
+    }
+    return updateTask(
+      t,
+      title: t.title,
+      description: t.description,
+      dueAt: due,
+      remindBefore: t.remindBefore,
+      priority: t.priority,
+      repeat: t.repeat,
+      repeatDays: t.repeatDays,
+      goalId: t.goalId,
+      anchor: anchor,
+    );
   }
 
   /// "Remind me again in [minutes]". Optimistic; the deadline never changes. Returns an error message

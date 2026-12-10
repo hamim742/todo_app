@@ -20,14 +20,12 @@ import '../utils/sign_in_method.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/common.dart';
 import '../services/analytics.dart';
-import '../widgets/analytics_opt_in.dart';
 import '../widgets/legal_links.dart';
 import '../widgets/settings_widgets.dart';
 import 'alarm_reliability_screen.dart';
 import 'auth_sheet.dart';
 import 'onboarding.dart';
 import 'prayer_times_screen.dart';
-import 'ramadan_screen.dart';
 import 'task_form.dart' show remindOptions;
 import '../l10n/lang.dart';
 
@@ -962,162 +960,174 @@ class _SettingsViewState extends State<SettingsView>
     );
   }
 
+  /// Three short groups instead of one long list: general, alarms, prayer & calendar.
   Widget _preferencesGroup(int index) {
     final b = Theme.of(context).brightness;
-    return SettingsGroup(
-      caption: tr('Preferences', 'সাধারণ'),
-      index: index,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsControlRow(
-          key: const ValueKey('language-row'),
-          icon: Icons.translate_rounded,
-          title: 'Language / ভাষা',
-          child: SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<AppLang>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: AppLang.bn,
-                  label: Text('বাংলা', key: ValueKey('lang-bn')),
+        SettingsGroup(
+          caption: tr('Preferences', 'সাধারণ'),
+          index: index,
+          children: [
+            SettingsControlRow(
+              key: const ValueKey('language-row'),
+              icon: Icons.translate_rounded,
+              title: 'Language / ভাষা',
+              child: SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<AppLang>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(
+                      value: AppLang.bn,
+                      label: Text('বাংলা', key: ValueKey('lang-bn')),
+                    ),
+                    ButtonSegment(
+                      value: AppLang.en,
+                      label: Text('English', key: ValueKey('lang-en')),
+                    ),
+                  ],
+                  selected: {appLang.value},
+                  onSelectionChanged: (s) {
+                    HapticFeedback.selectionClick();
+                    appState.setUiLanguage(s.first);
+                  },
                 ),
-                ButtonSegment(
-                  value: AppLang.en,
-                  label: Text('English', key: ValueKey('lang-en')),
-                ),
-              ],
-              selected: {appLang.value},
-              onSelectionChanged: (s) {
-                HapticFeedback.selectionClick();
-                appState.setUiLanguage(s.first);
-              },
-            ),
-          ),
-        ),
-        SettingsControlRow(
-          icon: Icons.palette_outlined,
-          title: tr('Appearance', 'থিম'),
-          child: ValueListenableBuilder<ThemeMode>(
-            valueListenable: appState.themeMode,
-            builder: (context, mode, _) => SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<ThemeMode>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: ThemeMode.system,
-                    icon: Icon(Icons.brightness_auto_rounded, size: 18),
-                    label: Text(tr('System', 'ফোনের মতো')),
-                  ),
-                  ButtonSegment(
-                    value: ThemeMode.light,
-                    icon: Icon(Icons.light_mode_rounded, size: 18),
-                    label: Text(tr('Light', 'লাইট')),
-                  ),
-                  ButtonSegment(
-                    value: ThemeMode.dark,
-                    icon: Icon(Icons.dark_mode_rounded, size: 18),
-                    label: Text(tr('Dark', 'ডার্ক')),
-                  ),
-                ],
-                selected: {mode},
-                onSelectionChanged: (s) {
-                  HapticFeedback.selectionClick();
-                  appState.setThemeMode(s.first);
-                },
               ),
             ),
-          ),
+            SettingsControlRow(
+              icon: Icons.palette_outlined,
+              title: tr('Appearance', 'থিম'),
+              child: ValueListenableBuilder<ThemeMode>(
+                valueListenable: appState.themeMode,
+                builder: (context, mode, _) => SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<ThemeMode>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: ThemeMode.system,
+                        icon: Icon(Icons.brightness_auto_rounded, size: 18),
+                        label: Text(tr('System', 'ফোনের মতো')),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.light,
+                        icon: Icon(Icons.light_mode_rounded, size: 18),
+                        label: Text(tr('Light', 'লাইট')),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.dark,
+                        icon: Icon(Icons.dark_mode_rounded, size: 18),
+                        label: Text(tr('Dark', 'ডার্ক')),
+                      ),
+                    ],
+                    selected: {mode},
+                    onSelectionChanged: (s) {
+                      HapticFeedback.selectionClick();
+                      appState.setThemeMode(s.first);
+                    },
+                  ),
+                ),
+              ),
+            ),
+            SettingsRow(
+              icon: Icons.mic_rounded,
+              title: tr('Voice language', 'ভয়েসের ভাষা'),
+              color: AppColors.today(b),
+              value: appState.voiceLanguage == 'bn' ? 'বাংলা' : 'English',
+              onTap: _pickVoiceLanguage,
+            ),
+          ],
         ),
-        _notificationsRow(),
-        SettingsRow(
-          key: const ValueKey('alarm-reliability-row'),
-          icon: Icons.verified_user_outlined,
-          title: tr('Alarm reliability', 'অ্যালার্ম ঠিকমতো বাজবে তো?'),
-          subtitle: tr(
-            'Steps for your phone and “Test my alarm”',
-            'আপনার ফোনের ধাপ আর “অ্যালার্ম টেস্ট করুন”',
-          ),
-          color: AppColors.today(b),
-          onTap: _openAlarmReliability,
+        SettingsGroup(
+          caption: tr('Alarms & reminders', 'অ্যালার্ম ও রিমাইন্ডার'),
+          index: index,
+          children: [
+            _notificationsRow(),
+            SettingsRow(
+              key: const ValueKey('alarm-reliability-row'),
+              icon: Icons.verified_user_outlined,
+              title: tr('Alarm reliability', 'অ্যালার্ম ঠিকমতো বাজবে তো?'),
+              subtitle: tr(
+                'Steps for your phone and “Test my alarm”',
+                'আপনার ফোনের ধাপ আর “অ্যালার্ম টেস্ট করুন”',
+              ),
+              color: AppColors.today(b),
+              onTap: _openAlarmReliability,
+            ),
+            SettingsRow(
+              icon: Icons.alarm_rounded,
+              title: tr('Default reminder', 'ডিফল্ট রিমাইন্ডার'),
+              color: AppColors.today(b),
+              value: remindOptions[appState.defaultRemind] ?? remindOptions[0],
+              onTap: _pickRemind,
+            ),
+            SettingsRow(
+              icon: Icons.snooze_rounded,
+              title: tr('Snooze length', 'স্নুজের সময়'),
+              color: AppColors.tomorrow(b),
+              value: tr(
+                '${appState.snoozeMinutes} min',
+                '${n(appState.snoozeMinutes)} মিনিট',
+              ),
+              onTap: _pickSnooze,
+            ),
+            SettingsRow(
+              key: const ValueKey('fullscreen-row'),
+              icon: Icons.fullscreen_rounded,
+              title: tr('Full-screen alarm', 'ফুল-স্ক্রিন অ্যালার্ম'),
+              subtitle:
+                  appState.fullScreenMode != FullScreenMode.off &&
+                      _fullScreenAllowed == false
+                  ? tr(
+                      'Needs permission — tap, then allow',
+                      'অনুমতি দরকার — চেপে অনুমতি দিন',
+                    )
+                  : null,
+              color: AppColors.warn(b),
+              value: _fullScreenLabel(appState.fullScreenMode),
+              // picking (even the same choice again) asks for the permission when it is missing
+              onTap: _pickFullScreen,
+            ),
+          ],
         ),
-        SettingsRow(
-          icon: Icons.alarm_rounded,
-          title: tr('Default reminder', 'ডিফল্ট রিমাইন্ডার'),
-          color: AppColors.today(b),
-          value: remindOptions[appState.defaultRemind] ?? remindOptions[0],
-          onTap: _pickRemind,
-        ),
-        SettingsRow(
-          icon: Icons.snooze_rounded,
-          title: tr('Snooze length', 'স্নুজের সময়'),
-          color: AppColors.tomorrow(b),
-          value: tr(
-            '${appState.snoozeMinutes} min',
-            '${n(appState.snoozeMinutes)} মিনিট',
-          ),
-          onTap: _pickSnooze,
-        ),
-        SettingsRow(
-          key: const ValueKey('fullscreen-row'),
-          icon: Icons.fullscreen_rounded,
-          title: tr('Full-screen alarm', 'ফুল-স্ক্রিন অ্যালার্ম'),
-          subtitle:
-              appState.fullScreenMode != FullScreenMode.off &&
-                  _fullScreenAllowed == false
-              ? tr(
-                  'Needs permission — tap, then allow',
-                  'অনুমতি দরকার — চেপে অনুমতি দিন',
-                )
-              : null,
-          color: AppColors.warn(b),
-          value: _fullScreenLabel(appState.fullScreenMode),
-          // picking (even the same choice again) asks for the permission when it is missing
-          onTap: _pickFullScreen,
-        ),
-        SettingsRow(
-          icon: Icons.mic_rounded,
-          title: tr('Voice language', 'ভয়েসের ভাষা'),
-          color: AppColors.today(b),
-          value: appState.voiceLanguage == 'bn' ? 'বাংলা' : 'English',
-          onTap: _pickVoiceLanguage,
-        ),
-        SettingsRow(
-          key: const ValueKey('prayer-row'),
-          icon: Icons.mosque_rounded,
-          title: tr('Prayer times', 'নামাজের সময়'),
-          subtitle: tr(
-            'Today’s times · reminders like “after Asr”',
-            'আজকের ওয়াক্ত · “আসরের পরে”-র মতো রিমাইন্ডার',
-          ),
-          color: AppColors.today(b),
-          value: isBn
-              ? appState.ramadanDistrict.bn
-              : appState.ramadanDistrict.en,
-          onTap: () => openPrayerTimes(context),
-        ),
-        SettingsRow(
-          key: const ValueKey('ramadan-row'),
-          icon: Icons.dark_mode_rounded,
-          title: tr('Ramadan', 'রমজান'),
-          subtitle: tr(
-            'Sehri & Iftar times, alarms, Ramadan goals',
-            'সেহরি-ইফতারের সময়, অ্যালার্ম, রমজানের লক্ষ্য',
-          ),
-          color: AppColors.warn(b),
-          value: isBn
-              ? appState.ramadanDistrict.bn
-              : appState.ramadanDistrict.en,
-          onTap: () => openRamadan(context),
-        ),
-        SettingsRow(
-          key: const ValueKey('calendar-row'),
-          icon: Icons.calendar_month_rounded,
-          title: tr('Calendar', 'ক্যালেন্ডার'),
-          subtitle: tr('Hijri date adjustment', 'হিজরি তারিখ মিলিয়ে নিন'),
-          color: AppColors.tomorrow(b),
-          value: _hijriAdjustLabel(appState.hijriAdjust),
-          onTap: _pickHijriAdjust,
+        SettingsGroup(
+          caption: tr('Prayer & calendar', 'নামাজ ও ক্যালেন্ডার'),
+          index: index,
+          children: [
+            SettingsRow(
+              key: const ValueKey('prayer-row'),
+              icon: Icons.mosque_rounded,
+              title: tr('Prayer & Ramadan', 'নামাজ ও রমজান'),
+              subtitle: appState.prayerTimesEnabled
+                  ? tr(
+                      'Also in the Prayer tab · your district and times',
+                      '“নামাজ” ট্যাবেও আছে · জেলা আর নিজের সময়',
+                    )
+                  : tr(
+                      'Off — turn on for the Prayer tab and “after Asr” reminders',
+                      'বন্ধ — চালু করলে “নামাজ” ট্যাব আর “আসরের পরে” রিমাইন্ডার',
+                    ),
+              color: AppColors.today(b),
+              value: isBn
+                  ? appState.ramadanDistrict.bn
+                  : appState.ramadanDistrict.en,
+              onTap: () => openPrayerTimes(context),
+            ),
+            SettingsRow(
+              key: const ValueKey('calendar-row'),
+              icon: Icons.calendar_month_rounded,
+              title: tr('Hijri date', 'হিজরি তারিখ'),
+              subtitle: tr(
+                'Today: ${toHijriDate(DateTime.now(), adjustDays: appState.hijriAdjust).latin} · match the moon sighting',
+                'আজ: ${toHijriDate(DateTime.now(), adjustDays: appState.hijriAdjust).bangla} · চাঁদ দেখার সাথে মিলিয়ে নিন',
+              ),
+              color: AppColors.tomorrow(b),
+              value: _hijriAdjustLabel(appState.hijriAdjust),
+              onTap: _pickHijriAdjust,
+            ),
+          ],
         ),
       ],
     );
@@ -1132,8 +1142,12 @@ class _SettingsViewState extends State<SettingsView>
         builder: (context, on, _) => SettingsRow(
           key: const ValueKey('analytics-row'),
           icon: Icons.insights_rounded,
-          title: analyticsTitle(),
-          subtitle: analyticsExplain(),
+          // short here: the long onboarding wording was cut off in a settings row
+          title: tr('Share usage stats', 'ব্যবহারের হিসাব পাঠান'),
+          subtitle: tr(
+            'Anonymous counts only — never your tasks or email',
+            'শুধু নামহীন সংখ্যা — কাজ বা ইমেইল কখনো না',
+          ),
           showChevron: false,
           trailing: Switch(
             key: const ValueKey('analytics-switch'),

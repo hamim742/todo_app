@@ -37,14 +37,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _index = 0;
   bool _fabExtended = true;
 
-  /// Four tabs. "Missed" lives at the top of Today (and opens as its own page); "Completed" opens from Today's
-  /// app bar and from the progress card.
-  static List<String> get _titles => [
-    tr('Today', 'আজ'),
-    tr('Upcoming', 'সামনে'),
-    tr('Goals', 'লক্ষ্য'),
-    tr('Settings', 'সেটিংস'),
+  /// Tabs are identified by a stable id (also what `appState.tabRequest` carries): 0 Today, 1 Upcoming, 2 Goals,
+  /// 3 Settings, 4 Prayer. The bar shows them as Today · Upcoming · Prayer · Goals · Settings; Prayer only while the
+  /// prayer features are on. "Missed" lives at the top of Today; "Completed" opens from Today's app bar.
+  static const tabToday = 0,
+      tabUpcoming = 1,
+      tabGoals = 2,
+      tabSettings = 3,
+      tabPrayer = 4;
+
+  static String _title(int id) => switch (id) {
+    tabToday => tr('Today', 'আজ'),
+    tabUpcoming => tr('Upcoming', 'সামনে'),
+    tabGoals => tr('Goals', 'লক্ষ্য'),
+    tabPrayer => tr('Prayer', 'নামাজ'),
+    _ => tr('Settings', 'সেটিংস'),
+  };
+
+  List<int> get _visibleTabs => [
+    tabToday,
+    tabUpcoming,
+    if (appState.prayerTimesEnabled) tabPrayer,
+    tabGoals,
+    tabSettings,
   ];
+
+  /// The tab on screen; falls back to Today when the Prayer tab was just switched off.
+  int get _tab => _visibleTabs.contains(_index) ? _index : tabToday;
 
   void _openMissed() =>
       Navigator.of(context)
@@ -152,7 +171,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _onTabRequest() {
     final i = appState.tabRequest.value;
-    if (i >= 0 && i < _titles.length && mounted) setState(() => _index = i);
+    if (_visibleTabs.contains(i) && mounted) setState(() => _index = i);
     if (i >= 0) {
       appState.tabRequest.value =
           -1; // consume, so the same tab can be requested again
@@ -488,7 +507,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _body() {
-    if (_index < 2) {
+    if (_tab == tabToday || _tab == tabUpcoming) {
       if (!appState.firstLoadDone) {
         if (appState.error != null) {
           return _scroll([
@@ -507,10 +526,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return const SkeletonList();
       }
     }
-    return switch (_index) {
-      0 => _todayTab(),
-      1 => _upcomingTab(),
-      2 => const GoalsView(),
+    return switch (_tab) {
+      tabToday => _todayTab(),
+      tabUpcoming => _upcomingTab(),
+      tabPrayer => const PrayerTimesView(inTab: true),
+      tabGoals => const GoalsView(),
       _ => const SettingsView(),
     };
   }
@@ -526,10 +546,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           appBar: AppBar(
             title: AnimatedSwitcher(
               duration: const Duration(milliseconds: 250),
-              child: Text(_titles[_index], key: ValueKey(_index)),
+              child: Text(_title(_tab), key: ValueKey(_tab)),
             ),
             actions: [
-              if (_index == 0)
+              if (_tab == tabToday)
                 IconButton(
                   key: const ValueKey('open-completed'),
                   tooltip: tr('Completed tasks', 'শেষ করা কাজ'),
@@ -598,13 +618,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         child: child,
                       ),
                     ),
-                    child: KeyedSubtree(key: ValueKey(_index), child: _body()),
+                    child: KeyedSubtree(key: ValueKey(_tab), child: _body()),
                   ),
                 ),
               ),
             ],
           ),
-          floatingActionButton: _index >= 2
+          floatingActionButton: _tab != tabToday && _tab != tabUpcoming
               ? null
               : TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
@@ -635,9 +655,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ),
           bottomNavigationBar: NavigationBar(
-            selectedIndex: _index,
+            selectedIndex: _visibleTabs.indexOf(_tab),
             onDestinationSelected: (i) => setState(() {
-              _index = i;
+              _index = _visibleTabs[i];
               _fabExtended = true;
             }),
             destinations: [
@@ -659,6 +679,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 selectedIcon: Icon(Icons.event_rounded),
                 label: tr('Next', 'সামনে'),
               ),
+              if (appState.prayerTimesEnabled)
+                NavigationDestination(
+                  key: const ValueKey('tab-prayer'),
+                  icon: const Icon(Icons.mosque_outlined),
+                  selectedIcon: const Icon(Icons.mosque_rounded),
+                  label: tr('Prayer', 'নামাজ'),
+                ),
               NavigationDestination(
                 icon: Icon(Icons.flag_outlined),
                 selectedIcon: Icon(Icons.flag_rounded),
