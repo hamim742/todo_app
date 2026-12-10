@@ -53,13 +53,19 @@ Map<String, dynamic> buildWidgetData({
         'রমজান ${n(r.dayNumber)} · $place',
       );
       prayers = [
-        _row(tr('Sehri ends', 'সেহরি শেষ'), t.sehri),
-        _row(tr('Iftar', 'ইফতার'), t.iftar),
+        _row(tr('Sehri ends', 'সেহরি শেষ'), t.sehri, timeLabel(t.sehri)),
+        _row(tr('Iftar', 'ইফতার'), t.iftar, iftarTimeLabel(t.iftar)),
       ];
     } else {
-      final t = prayerTimes(day, district);
       prayerTitle = tr('Prayer times · $place', 'নামাজের সময় · $place');
-      prayers = [for (final p in Prayer.values) _row(prayerName(p), t[p])];
+      prayers = [
+        for (final p in Prayer.values)
+          _row(
+            prayerName(p),
+            prayerStartFor(day, p, district),
+            prayerTimeLabel(p, prayerStartFor(day, p, district)),
+          ),
+      ];
     }
 
     days[_key(day)] = {
@@ -94,9 +100,9 @@ Map<String, dynamic> buildWidgetData({
   };
 }
 
-Map<String, dynamic> _row(String label, DateTime at) => {
+Map<String, dynamic> _row(String label, DateTime at, String time) => {
   'label': label,
-  'time': timeLabel(at),
+  'time': time,
   'at': at.millisecondsSinceEpoch,
 };
 

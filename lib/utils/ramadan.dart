@@ -8,6 +8,7 @@
 import '../l10n/lang.dart';
 import 'bangla_calendar.dart';
 import 'dates.dart';
+import 'prayer_anchor.dart';
 import 'prayer_times.dart';
 
 /// Show the "Ramadan is coming" card this many days before the first fast.
@@ -204,8 +205,8 @@ List<RamadanAlarm> planRamadanAlarms({
                     '🌅 ইফতারের আর ${n(iftarLead)} মিনিট',
                   ),
             body: tr(
-              'Iftar at ${timeLabel(t.iftar)} · $place',
-              'ইফতার ${timeLabel(t.iftar)}-এ · $place',
+              'Iftar at ${iftarTimeLabel(t.iftar)} · $place',
+              'ইফতার ${iftarTimeLabel(t.iftar)}-এ · $place',
             ),
           ),
         );

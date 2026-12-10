@@ -168,6 +168,23 @@ class AppState extends ChangeNotifier {
 
   /// Prayer times in the task form ("আসরের পরে" chips) and on task cards. Off hides them; anchored tasks keep working.
   bool prayerTimesEnabled = true;
+
+  /// The user's own prayer times (moved by a few minutes, or their mosque's jamaat) and the before/after gap.
+  PrayerCustom prayerCustom = PrayerCustom.none;
+  static const kPrayerCustomKey = 'prayerCustom';
+
+  Future<void> setPrayerCustom(PrayerCustom c) async {
+    if (c == prayerCustom) return;
+    prayerCustom = c;
+    notifyListeners();
+    _scheduleSync(); // alarms + widgets
+    unawaited(_realignAnchored()); // "after Asr" tasks follow the new time
+    await (_p ??= await SharedPreferences.getInstance()).setString(
+      kPrayerCustomKey,
+      jsonEncode(c.toJson()),
+    );
+  }
+
   RamadanInfo ramadan([DateTime? now]) =>
       ramadanInfo(now ?? clock(), adjustDays: hijriAdjust);
   bool get showRamadan =>
@@ -390,6 +407,15 @@ class AppState extends ChangeNotifier {
     currentPrayerDistrict = () =>
         ramadanDistrict; // anchors ("আসরের পরে") use the same district
     prayerTimesEnabled = _p!.getBool(kPrayerTimesKey) ?? true;
+    try {
+      final raw = _p!.getString(kPrayerCustomKey);
+      prayerCustom = raw == null
+          ? PrayerCustom.none
+          : PrayerCustom.fromJson(jsonDecode(raw));
+    } catch (_) {
+      prayerCustom = PrayerCustom.none;
+    }
+    currentPrayerCustom = () => prayerCustom;
     final sl = _p!.getInt(kSehriLeadKey), il = _p!.getInt(kIftarLeadKey);
     sehriAlarmLead = kSehriLeadOptions.contains(sl) ? sl : null;
     iftarAlarmLead = kIftarLeadOptions.contains(il) ? il : null;

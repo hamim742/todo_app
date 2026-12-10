@@ -287,7 +287,7 @@ class _TaskFormState extends State<_TaskForm> {
   Future<void> _pickPrayer() async {
     final day = DateTime(_due.year, _due.month, _due.day);
     final district = appState.ramadanDistrict;
-    final times = prayerTimes(day, district);
+
     final picked = await showModalBottomSheet<PrayerAnchor>(
       context: context,
       showDragHandle: true,
@@ -334,7 +334,10 @@ class _TaskFormState extends State<_TaskForm> {
                                 ),
                               ),
                               Text(
-                                timeLabel(times[p]),
+                                prayerTimeLabel(
+                                  p,
+                                  prayerStartFor(day, p, district),
+                                ),
                                 style: TextStyle(
                                   color: scheme.onSurfaceVariant,
                                   fontSize: 13,

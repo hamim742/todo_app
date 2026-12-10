@@ -13,6 +13,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../utils/bangla_calendar.dart' show toHijriDate;
 import '../utils/dates.dart';
+import '../utils/prayer_anchor.dart';
 import '../utils/prayer_times.dart';
 import '../utils/ramadan.dart';
 import '../widgets/settings_widgets.dart';
@@ -183,7 +184,7 @@ class _RamadanCardState extends State<RamadanCard> {
               Expanded(
                 child: _timeTile(
                   tr('Iftar', 'ইফতার'),
-                  timeLabel(today.iftar),
+                  iftarTimeLabel(today.iftar),
                   Icons.wb_twilight_rounded,
                 ),
               ),
@@ -831,8 +832,8 @@ class _DayRow extends StatelessWidget {
     return Semantics(
       button: true,
       label: tr(
-        'Ramadan $dayNumber, ${shortDate(day)}: Sehri ends ${timeLabel(times.sehri)}, Iftar ${timeLabel(times.iftar)}',
-        'রমজান ${n(dayNumber)}, ${shortDate(day)}: সেহরি শেষ ${timeLabel(times.sehri)}, ইফতার ${timeLabel(times.iftar)}',
+        'Ramadan $dayNumber, ${shortDate(day)}: Sehri ends ${timeLabel(times.sehri)}, Iftar ${iftarTimeLabel(times.iftar)}',
+        'রমজান ${n(dayNumber)}, ${shortDate(day)}: সেহরি শেষ ${timeLabel(times.sehri)}, ইফতার ${iftarTimeLabel(times.iftar)}',
       ),
       excludeSemantics: true,
       child: Material(
@@ -1005,7 +1006,7 @@ class _DaySheet extends StatelessWidget {
                 const SizedBox(width: 10),
                 tile(
                   tr('Iftar', 'ইফতার'),
-                  timeLabel(t.iftar),
+                  iftarTimeLabel(t.iftar),
                   Icons.wb_twilight_rounded,
                 ),
               ],
