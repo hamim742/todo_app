@@ -39,22 +39,19 @@ void main() {
       expect(goalDeadline(DateTime(2026, 12, 3), now)!.label, '2 days left');
     });
 
-    test(
-      'tomorrow is "1 day left", today is "Due today" (whatever the time of day)',
-      () {
-        expect(
-          goalDeadline(DateTime(2026, 12, 2, 0, 5), now)!.label,
-          '1 day left',
-        );
-        final t = goalDeadline(DateTime(2026, 12, 1, 8), now)!;
-        expect(t.label, 'Due today');
-        expect(t.tone, DeadlineTone.today);
-        expect(
-          goalDeadline(DateTime(2026, 12, 1, 23, 59), now)!.label,
-          'Due today',
-        );
-      },
-    );
+    test('tomorrow is "1 day left", today is "Due today" (whatever the time of day)', () {
+      expect(
+        goalDeadline(DateTime(2026, 12, 2, 0, 5), now)!.label,
+        '1 day left',
+      );
+      final t = goalDeadline(DateTime(2026, 12, 1, 8), now)!;
+      expect(t.label, 'Due today');
+      expect(t.tone, DeadlineTone.today);
+      expect(
+        goalDeadline(DateTime(2026, 12, 1, 23, 59), now)!.label,
+        'Due today',
+      );
+    });
 
     test('overdue counts whole calendar days, singular for one', () {
       final one = goalDeadline(DateTime(2026, 11, 30, 23, 59), now)!;

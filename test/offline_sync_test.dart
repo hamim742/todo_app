@@ -437,21 +437,24 @@ void main() {
       });
     });
 
-    test('a task can be ticked off ahead of its day, offline too (queued)', () async {
-      final server = FakeServer()
-        ..addTask('Later', due: DateTime.now().add(const Duration(days: 3)));
-      await inApp(server, () async {
-        final s = await started();
-        server.offline = true;
-        final err = await s.toggleDone(s.tasks.single);
-        expect(err, isNull);
-        expect(s.tasks.single.completed, isTrue);
-        expect(s.pendingChanges, 1);
-        server.offline = false;
-        await s.syncNow();
-        expect(server.tasks.single['status'], 'completed');
-      });
-    });
+    test(
+      'a task can be ticked off ahead of its day, offline too (queued)',
+      () async {
+        final server = FakeServer()
+          ..addTask('Later', due: DateTime.now().add(const Duration(days: 3)));
+        await inApp(server, () async {
+          final s = await started();
+          server.offline = true;
+          final err = await s.toggleDone(s.tasks.single);
+          expect(err, isNull);
+          expect(s.tasks.single.completed, isTrue);
+          expect(s.pendingChanges, 1);
+          server.offline = false;
+          await s.syncNow();
+          expect(server.tasks.single['status'], 'completed');
+        });
+      },
+    );
 
     test('snooze offline: queued, deadline untouched, sent as the time that is left', () async {
       final server = FakeServer()..addTask('Call', due: inHours(-0.1));

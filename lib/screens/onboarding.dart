@@ -515,7 +515,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             icon: Icons.battery_charging_full_rounded,
             title: tr('Battery', 'ব্যাটারি'),
             done: _batteryOk == true,
-            doneText: tr('Shomoymoto is not limited', 'ব্যাটারি সেভার সময়মতো-কে আটকাবে না'),
+            doneText: tr(
+              'Shomoymoto is not limited',
+              'ব্যাটারি সেভার সময়মতো-কে আটকাবে না',
+            ),
             action: tr('Open battery settings', 'ব্যাটারি সেটিংস খুলুন'),
             onAction: () => DevicePlatform.instance.openBatterySettings(),
             note: _batteryOk == false

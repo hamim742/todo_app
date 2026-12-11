@@ -126,8 +126,7 @@ const _serverMessagesBn = <String, String>{
   'User does not exist': 'অ্যাকাউন্ট পাওয়া যায়নি',
   'Your session has expired. Please sign in again.':
       'লগইনের মেয়াদ শেষ। আবার লগইন করুন।',
-  'Invalid or expired refresh token':
-      'লগইনের মেয়াদ শেষ। আবার লগইন করুন।',
+  'Invalid or expired refresh token': 'লগইনের মেয়াদ শেষ। আবার লগইন করুন।',
   'You can complete this task only on its day':
       'এই কাজটা শুধু ওই দিনেই শেষ করা যাবে',
   'This account signs in with Google, so it has no password to change.':

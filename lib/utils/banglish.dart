@@ -49,7 +49,10 @@ final List<(RegExp, String)> _rules = [
       _re('(?:$src)(?:\\s*e?r)?\\s*(?:namaj(?:er)?\\s*)?(?:pore|por|poro)'),
       '$bn পরে',
     ),
-    (_re('(?:$src)(?:\\s*e?r)?\\s*(?:namaj(?:er)?\\s*)?(?:age|agey)'), '$bn আগে'),
+    (
+      _re('(?:$src)(?:\\s*e?r)?\\s*(?:namaj(?:er)?\\s*)?(?:age|agey)'),
+      '$bn আগে',
+    ),
     (
       _re('(?:$src)(?:\\s*e?r)?\\s*(?:namaj(?:er)?\\s*)?(?:sh?omoy|sh?omoe)'),
       '$bn সময়',

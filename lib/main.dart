@@ -98,6 +98,14 @@ Future<void> main() async {
     );
     appState.tabRequest.value = 3; // Settings
   };
+  appState.onBadgeEarned = (badge, more) => showToast(
+    more > 0
+        ? tr(
+            'New badge: ${badge.title} (+$more more)',
+            'নতুন ব্যাজ: ${badge.title} (আরও ${n(more)}টি)',
+          )
+        : tr('New badge: ${badge.title}', 'নতুন ব্যাজ: ${badge.title}'),
+  );
   runApp(const TodoApp());
   appState.start();
 }

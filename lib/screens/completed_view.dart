@@ -6,6 +6,7 @@ import '../main.dart';
 import '../theme.dart';
 import '../utils/completed_stats.dart';
 import '../widgets/common.dart';
+import 'badges_screen.dart';
 import 'task_tile.dart';
 import 'weekly_report_screen.dart';
 import '../l10n/lang.dart';
@@ -47,24 +48,22 @@ class _CompletedViewState extends State<CompletedView> {
           FadeSlideIn(
             index: 1,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: OutlinedButton.icon(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: _ShareTile(
                 key: const ValueKey('open-weekly-report'),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                onPressed: () => openWeeklyReport(context),
-                icon: const Icon(Icons.ios_share_rounded),
-                label: Text(
-                  tr(
-                    'Weekly report — share your week',
-                    'সাপ্তাহিক রিপোর্ট — আপনার সপ্তাহ শেয়ার করুন',
-                  ),
+                onTap: () => openWeeklyReport(context),
+                label: tr(
+                  'Weekly report — share your week',
+                  'সাপ্তাহিক রিপোর্ট — আপনার সপ্তাহ শেয়ার করুন',
                 ),
               ),
+            ),
+          ),
+          const FadeSlideIn(
+            index: 1,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: BadgesStrip(),
             ),
           ),
           FadeSlideIn(
@@ -191,101 +190,210 @@ class _Hero extends StatelessWidget {
     final white70 = Colors.white.withValues(alpha: 0.85);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       decoration: BoxDecoration(
         gradient: AppColors.heroGradient,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: AppColors.blue.withValues(alpha: 0.35),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
+            color: AppColors.navy.withValues(alpha: 0.28),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: stats.doneTotal.toDouble()),
-                      duration: const Duration(milliseconds: 900),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, v, _) => Text.rich(
-                        TextSpan(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: Stack(
+          children: [
+            // soft decorative discs so the gradient doesn't look flat
+            Positioned(
+              right: -46,
+              top: -54,
+              child: _Disc(size: 170, alpha: 0.09),
+            ),
+            Positioned(
+              left: -60,
+              bottom: -70,
+              child: _Disc(size: 190, alpha: 0.06),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            TextSpan(
-                              text: n(v.round()),
-                              style: const TextStyle(
-                                fontSize: 40,
-                                fontWeight: FontWeight.w900,
-                                height: 1.05,
+                            TweenAnimationBuilder<double>(
+                              tween: Tween(
+                                begin: 0,
+                                end: stats.doneTotal.toDouble(),
+                              ),
+                              duration: const Duration(milliseconds: 900),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, v, _) => Text.rich(
+                                TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: n(v.round()),
+                                      style: const TextStyle(
+                                        fontSize: 40,
+                                        fontWeight: FontWeight.w900,
+                                        height: 1.05,
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: tr(
+                                        stats.doneTotal == 1
+                                            ? '  task completed'
+                                            : '  tasks completed',
+                                        'টি কাজ শেষ',
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                style: const TextStyle(color: Colors.white),
                               ),
                             ),
-                            TextSpan(
-                              text: tr(
-                                stats.doneTotal == 1
-                                    ? '  task completed'
-                                    : '  tasks completed',
-                                'টি কাজ শেষ',
+                            const SizedBox(height: 4),
+                            Text(
+                              tr(
+                                '${stats.doneToday} today · ${stats.doneThisWeek} this week',
+                                'আজ ${n(stats.doneToday)} · এই সপ্তাহে ${n(stats.doneThisWeek)}',
                               ),
-                              style: const TextStyle(
-                                fontSize: 16,
+                              style: TextStyle(
+                                color: white70,
+                                fontSize: 13.5,
+                                height: 1.35,
+                              ),
+                            ),
+                            if (stats.streak >= 1) ...[
+                              const SizedBox(height: 12),
+                              _StreakPill(days: stats.streak),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (rate != null) ...[
+                        const SizedBox(width: 12),
+                        Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(5),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withValues(alpha: 0.12),
+                              ),
+                              child: ProgressRing(
+                                value: rate / 100,
+                                label: '${n(rate)}%',
+                                size: 78,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              tr('on time', 'সময়মতো'),
+                              style: TextStyle(
+                                color: white70,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
                         ),
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      tr(
-                        '${stats.doneToday} today · ${stats.doneThisWeek} this week',
-                        'আজ ${n(stats.doneToday)} · এই সপ্তাহে ${n(stats.doneThisWeek)}',
-                      ),
-                      style: TextStyle(color: white70, fontSize: 13.5),
-                    ),
-                    if (stats.streak >= 1) ...[
-                      const SizedBox(height: 12),
-                      _StreakPill(days: stats.streak),
+                      ],
                     ],
-                  ],
+                  ),
+                  const SizedBox(height: 18),
+                  _WeekChart(days: stats.last7),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Disc extends StatelessWidget {
+  const _Disc({required this.size, required this.alpha});
+  final double size, alpha;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Colors.white.withValues(alpha: alpha),
+    ),
+  );
+}
+
+/// Full-width tile that opens the shareable weekly report.
+class _ShareTile extends StatelessWidget {
+  const _ShareTile({super.key, required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Ink(
+          padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.6),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.blue.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.ios_share_rounded,
+                  size: 19,
+                  color: scheme.primary,
                 ),
               ),
-              if (rate != null) ...[
-                const SizedBox(width: 12),
-                Column(
-                  children: [
-                    ProgressRing(
-                      value: rate / 100,
-                      label: '${n(rate)}%',
-                      size: 78,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      tr('on time', 'সময়মতো'),
-                      style: TextStyle(
-                        color: white70,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
                 ),
-              ],
+              ),
+              Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
             ],
           ),
-          const SizedBox(height: 18),
-          _WeekChart(days: stats.last7),
-        ],
+        ),
       ),
     );
   }
@@ -334,8 +442,14 @@ class _WeekChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final maxCount = days.fold<int>(0, (m, d) => math.max(m, d.count));
-    return SizedBox(
-      height: _maxBar + 44,
+    return Container(
+      height: _maxBar + 44 + 22,
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -372,16 +486,16 @@ class _WeekChart extends StatelessWidget {
                             : null,
                       ),
                       Container(
-                        width: 22,
+                        width: 20,
                         height: h * t,
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(
                             alpha: isToday ? 1 : (d.count == 0 ? 0.22 : 0.5),
                           ),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(7),
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Text(
                         d.label,
                         style: TextStyle(
@@ -389,6 +503,7 @@ class _WeekChart extends StatelessWidget {
                             alpha: isToday ? 1 : 0.75,
                           ),
                           fontSize: 11.5,
+                          height: 1.5,
                           fontWeight: isToday
                               ? FontWeight.w900
                               : FontWeight.w600,
@@ -420,26 +535,37 @@ class _FilterRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 2),
       child: Row(
         children: [
           for (final f in CompletedFilter.values)
             Padding(
-              padding: const EdgeInsets.only(right: 6),
+              padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(
                 key: ValueKey('filter-${f.name}'),
                 label: Text('${f.label} ${n(counts[f] ?? 0)}'),
-                labelStyle: const TextStyle(
+                labelStyle: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
+                  color: f == selected
+                      ? Colors.white
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 selected: f == selected,
+                selectedColor: AppColors.blue,
+                backgroundColor: Theme.of(context).colorScheme.surface,
                 showCheckmark: false,
                 onSelected: (_) => onSelect(f),
+                side: BorderSide(
+                  color: f == selected
+                      ? Colors.transparent
+                      : Theme.of(context).colorScheme.outlineVariant
+                            .withValues(alpha: 0.7),
+                ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(20),
                 ),
               ),
             ),

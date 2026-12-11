@@ -20,6 +20,7 @@ import '../services/planning.dart';
 import '../l10n/lang.dart';
 import '../services/snooze.dart';
 import '../utils/alarm_guide.dart';
+import '../utils/badges.dart';
 import '../utils/dates.dart';
 import '../utils/prayer_anchor.dart';
 import '../utils/prayer_times.dart';
@@ -141,6 +142,69 @@ class AppState extends ChangeNotifier {
       kWeeklyReportKey,
       on,
     );
+  }
+
+  // ------------------------------------------------------------------ badges
+  /// Badges earned so far (id → when). Kept on the phone per account, so deleting old tasks never takes one away.
+  Map<String, DateTime> earnedBadges = {};
+  String? _badgesFor; // which account [earnedBadges] belongs to
+
+  /// Set by the UI: shows "new badge" to the user.
+  void Function(BadgeDef badge, int more)? onBadgeEarned;
+
+  String get _badgesKey => 'badgesEarned:${_uid ?? 'guest'}';
+
+  /// The report for the Badges page / profile (live from the tasks + what the phone remembers).
+  BadgeReport get badgeReport =>
+      computeBadges(tasks, DateTime.now(), earnedBefore: earnedBadges);
+
+  /// Compares the finished tasks with the remembered badges, saves new ones and (if [announce]) tells the user.
+  /// Quiet on app start so that existing users aren't greeted with a pile of "new" badges.
+  Future<void> checkBadges({bool announce = true}) async {
+    try {
+      final p = _p ??= await SharedPreferences.getInstance();
+      final key = _badgesKey;
+      if (_badgesFor != key) {
+        _badgesFor = key;
+        earnedBadges = {};
+        final raw = p.getString(key);
+        if (raw != null) {
+          try {
+            earnedBadges = {
+              for (final e in (jsonDecode(raw) as Map<String, dynamic>).entries)
+                e.key: DateTime.parse(e.value as String),
+            };
+          } catch (_) {}
+        }
+      }
+      final report = computeBadges(
+        tasks,
+        DateTime.now(),
+        earnedBefore: earnedBadges,
+      );
+      final fresh = [
+        for (final b in report.items)
+          if (b.earned && !earnedBadges.containsKey(b.def.id)) b,
+      ];
+      if (fresh.isEmpty) return;
+      final now = DateTime.now();
+      earnedBadges = {...earnedBadges, for (final b in fresh) b.def.id: now};
+      await p.setString(
+        key,
+        jsonEncode({
+          for (final e in earnedBadges.entries)
+            e.key: e.value.toIso8601String(),
+        }),
+      );
+      notifyListeners();
+      if (announce) {
+        // the rarest one first
+        fresh.sort((a, b) => b.def.tier.index.compareTo(a.def.tier.index));
+        onBadgeEarned?.call(fresh.first.def, fresh.length - 1);
+      }
+    } catch (_) {
+      // badges are a bonus: never break the app over them
+    }
   }
 
   /// Which alarms open full screen over the lock screen: high-priority tasks by default (and Sehri unless off).
@@ -1416,6 +1480,7 @@ class AppState extends ChangeNotifier {
         .toList();
     await _mergeLocalSnoozes();
     firstLoadDone = true;
+    unawaited(checkBadges(announce: false));
     _scheduleSync();
     unawaited(_persist());
     unawaited(_endRamadanRepeats());
@@ -1923,6 +1988,7 @@ class AppState extends ChangeNotifier {
         _recountGoals();
       } else if (done) {
         track(AnalyticsEvent.taskCompleted);
+        unawaited(checkBadges());
       }
       return err;
     } finally {

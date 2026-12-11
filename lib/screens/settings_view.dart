@@ -24,6 +24,7 @@ import '../widgets/legal_links.dart';
 import '../widgets/settings_widgets.dart';
 import 'alarm_reliability_screen.dart';
 import 'auth_sheet.dart';
+import 'badges_screen.dart';
 import 'onboarding.dart';
 import 'prayer_times_screen.dart';
 import 'task_form.dart' show remindOptions;
@@ -1307,6 +1308,10 @@ class _SettingsViewState extends State<SettingsView>
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
           children: [
             _hero(),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 22),
+              child: BadgesStrip(),
+            ),
             if (!guest) _accountGroup(),
             _preferencesGroup(guest ? i++ : 2),
             _planningGroup(guest ? i++ : 3),

@@ -99,6 +99,9 @@ void main() {
         await settle(tester, 600);
         await tester.tap(find.text('Sign out').last);
         await settle(tester, 2500);
+        // the page keeps its scroll position after signing out: go back to the top
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+        await settle(tester, 600);
         expect(find.text("You're using Shomoymoto as a guest"), findsOneWidget);
         expect(find.text('hamim@example.com'), findsNothing);
         expect(appState.isGuest, isTrue);

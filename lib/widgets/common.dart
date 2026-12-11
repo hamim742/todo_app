@@ -121,7 +121,9 @@ class SectionHeader extends StatelessWidget {
             if (chip != null) ...[
               const SizedBox(width: 8),
               // a long Bangla date on a narrow phone shortens instead of pushing the row off screen
-              Flexible(child: _Pill(label: chip!, color: color, filled: true)),
+              Flexible(
+                child: _Pill(label: chip!, color: color, filled: true),
+              ),
             ],
             if (count != null) ...[
               const SizedBox(width: 8),
