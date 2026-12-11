@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:app/l10n/lang.dart';
 import 'package:app/main.dart';
 import 'package:app/models/models.dart';
@@ -20,24 +18,22 @@ Future<void> settle(WidgetTester t, [int ms = 1500]) async {
 }
 
 /// Hosts the dialog the way the app opens it (button → showAppDialog).
-Widget _host({String email = '', Future<String?> Function(String)? send}) =>
-    MaterialApp(
-      theme: buildTheme(Brightness.light),
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => Center(
-            child: TextButton(
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) =>
-                    ForgotPasswordDialog(initialEmail: email, send: send),
-              ),
-              child: const Text('open'),
-            ),
+Widget _host({String email = ''}) => MaterialApp(
+  theme: buildTheme(Brightness.light),
+  home: Scaffold(
+    body: Builder(
+      builder: (context) => Center(
+        child: TextButton(
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => ForgotPasswordDialog(initialEmail: email),
           ),
+          child: const Text('open'),
         ),
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
   group('SessionUser.isVerified', () {
@@ -122,103 +118,136 @@ void main() {
   });
 
   group('ForgotPasswordDialog', () {
-    testWidgets('prefilled → loading → "check your email" with the Spam tip', (
-      tester,
-    ) async {
-      final gate = Completer<String?>();
-      final sent = <String>[];
-      await tester.pumpWidget(
-        _host(
-          email: ' me@example.com ',
-          send: (e) {
-            sent.add(e);
-            return gate.future;
-          },
-        ),
-      );
-      await tester.tap(find.text('open'));
-      await settle(tester, 500);
-
-      expect(find.text('Forgot password?'), findsOneWidget);
-      expect(find.widgetWithText(TextField, 'Email'), findsOneWidget);
-      expect(
-        tester.widget<TextField>(find.byType(TextField)).controller!.text,
-        'me@example.com',
-      );
-
-      await tester.tap(find.text('Send link'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(sent, ['me@example.com']);
-      expect(
-        find.byType(CircularProgressIndicator),
-        findsOneWidget,
-        reason: 'button shows loading',
-      );
-      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
-
-      gate.complete(null);
-      await settle(tester, 600);
-      expect(find.text('Check your email'), findsOneWidget);
-      expect(find.textContaining('me@example.com'), findsOneWidget);
-      expect(find.textContaining('Spam'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
-
-      await tester.tap(find.text('OK'));
-      await settle(tester, 500);
-      expect(find.text('Check your email'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+    void tall(WidgetTester tester) {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      appState.resetForTest();
+      addTearDown(() {
+        appState.resetForTest();
+        tester.view.reset();
+      });
+      SharedPreferences.setMockInitialValues({'notifAsked': true});
+    }
 
     testWidgets(
-      'invalid e-mail is caught locally; a server error keeps the form open',
+      'unknown e-mail shows the no-account message and stays on the form',
       (tester) async {
-        var calls = 0;
-        await tester.pumpWidget(
-          _host(
-            send: (_) async {
-              calls++;
-              return 'Cannot reach the server';
-            },
-          ),
-        );
-        await tester.tap(find.text('open'));
-        await settle(tester, 500);
-
-        await tester.tap(find.text('Send link'));
-        await settle(tester, 300);
-        expect(find.text('Enter a valid email address'), findsOneWidget);
-        expect(calls, 0);
-
-        await tester.enterText(find.byType(TextField), 'me@example.com');
-        await settle(tester, 200);
-        expect(find.text('Enter a valid email address'), findsNothing);
-        await tester.tap(find.text('Send link'));
-        await settle(tester, 500);
-        expect(calls, 1);
-        expect(find.text('Cannot reach the server'), findsOneWidget);
-        expect(
-          find.text('Forgot password?'),
-          findsOneWidget,
-          reason: 'still on the form, can retry',
-        );
-        expect(find.text('Check your email'), findsNothing);
+        tall(tester);
+        final server = FakeServer();
+        await http.runWithClient(() async {
+          await tester.pumpWidget(_host(email: 'nobody@example.com'));
+          await tester.tap(find.text('open'));
+          await settle(tester, 500);
+          await tester.tap(find.text('Send code'));
+          await settle(tester, 600);
+          expect(
+            find.text('No account found with this email.'),
+            findsOneWidget,
+          );
+          expect(find.text('Forgot password?'), findsOneWidget);
+          expect(find.text('Check your email'), findsNothing);
+          expect(tester.takeException(), isNull);
+        }, server.client);
       },
     );
 
-    testWidgets('Bangla texts', (tester) async {
+    testWidgets('invalid e-mail is caught locally', (tester) async {
+      tall(tester);
+      final server = FakeServer();
+      await http.runWithClient(() async {
+        await tester.pumpWidget(_host());
+        await tester.tap(find.text('open'));
+        await settle(tester, 500);
+        await tester.tap(find.text('Send code'));
+        await settle(tester, 300);
+        expect(find.text('Enter a valid email address'), findsOneWidget);
+        expect(server.requests.where((r) => r.contains('forgot')), isEmpty);
+      }, server.client);
+    });
+
+    testWidgets('code + new password resets and signs in; wrong code errors', (
+      tester,
+    ) async {
+      tall(tester);
+      final server = FakeServer();
+      await http.runWithClient(() async {
+        appState.start();
+        await settle(tester, 2500);
+        await tester.pumpWidget(_host(email: ' me@example.com '));
+        await tester.tap(find.text('open'));
+        await settle(tester, 500);
+        await tester.tap(find.text('Send code'));
+        await settle(tester, 600);
+        expect(server.bodies['POST /auth/forgot-password'], {
+          'email': 'me@example.com',
+          'lang': 'en',
+        });
+        expect(find.text('Check your email'), findsOneWidget);
+        expect(find.textContaining('me@example.com'), findsOneWidget);
+
+        // resend is locked while the countdown runs, then unlocks
+        TextButton resend() => tester.widget<TextButton>(
+          find.byKey(const ValueKey('resend-code')),
+        );
+        expect(resend().onPressed, isNull);
+        await tester.pump(const Duration(seconds: 61));
+        expect(resend().onPressed, isNotNull);
+
+        await tester.enterText(
+          find.byKey(const ValueKey('code-field')),
+          '000000',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextField, 'New password'),
+          'newpass1',
+        );
+        await tester.tap(find.text('Reset password'));
+        await settle(tester, 600);
+        expect(find.text('Incorrect code. 4 tries left.'), findsOneWidget);
+        expect(appState.isGuest, isTrue);
+
+        await tester.enterText(
+          find.byKey(const ValueKey('code-field')),
+          FakeServer.otp,
+        );
+        await tester.tap(find.text('Reset password'));
+        await settle(tester, 1500);
+        expect(server.bodies['POST /auth/reset-password'], {
+          'email': 'me@example.com',
+          'otp': FakeServer.otp,
+          'password': 'newpass1',
+          'lang': 'en',
+        });
+        expect(appState.isGuest, isFalse);
+        expect(find.byType(ForgotPasswordDialog), findsNothing);
+        expect(tester.takeException(), isNull);
+        appState.stopTicker();
+      }, server.client);
+    });
+
+    testWidgets('Bangla: no-account message and no overflow at 320dp', (
+      tester,
+    ) async {
       appLang.value = AppLang.bn;
       addTearDown(() => appLang.value = AppLang.en);
-      await tester.pumpWidget(
-        _host(email: 'me@example.com', send: (_) async => null),
-      );
-      await tester.tap(find.text('open'));
-      await settle(tester, 500);
-      expect(find.text('পাসওয়ার্ড ভুলে গেছেন?'), findsOneWidget);
-      await tester.tap(find.text('লিংক পাঠান'));
-      await settle(tester, 600);
-      expect(find.text('ইমেইল দেখুন'), findsOneWidget);
-      expect(find.textContaining('স্প্যাম'), findsOneWidget);
-      expect(find.textContaining('৩০ মিনিট'), findsOneWidget);
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final server = FakeServer();
+      await http.runWithClient(() async {
+        await tester.pumpWidget(_host(email: 'nobody@example.com'));
+        await tester.tap(find.text('open'));
+        await settle(tester, 500);
+        expect(find.text('পাসওয়ার্ড ভুলে গেছেন?'), findsOneWidget);
+        await tester.tap(find.text('কোড পাঠান'));
+        await settle(tester, 600);
+        expect(find.text('এই ইমেইলে কোনো অ্যাকাউন্ট নেই।'), findsOneWidget);
+        await tester.enterText(find.byType(TextField), 'me@example.com');
+        await tester.tap(find.text('কোড পাঠান'));
+        await settle(tester, 600);
+        expect(find.text('ইমেইল দেখুন'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }, server.client);
     });
   });
 
@@ -272,7 +301,7 @@ void main() {
           await tester.tap(find.text('Forgot password?'));
           await settle(tester, 600);
 
-          await tester.tap(find.text('Send link'));
+          await tester.tap(find.text('Send code'));
           await settle(tester, 800);
           expect(server.bodies['POST /auth/forgot-password'], {
             'email': 'me@example.com',
@@ -285,7 +314,7 @@ void main() {
     );
 
     testWidgets(
-      'unconfirmed e-mail: row in Settings → resend with cooldown → gone after confirming',
+      'unconfirmed e-mail: row in Settings → code dialog → gone after confirming',
       (tester) async {
         setup(tester);
         final server = FakeServer()..accountVerified = false;
@@ -303,7 +332,6 @@ void main() {
           final row = find.byKey(const ValueKey('verify-email-row'));
           expect(row, findsOneWidget);
           expect(find.text('Email not confirmed'), findsOneWidget);
-          expect(find.text('Send again'), findsOneWidget);
 
           await tester.tap(row);
           await settle(tester, 800);
@@ -315,42 +343,33 @@ void main() {
           );
           expect(server.bodies['POST /auth/send-verification'], {'lang': 'en'});
           expect(
-            find.textContaining('Confirmation email sent'),
+            find.byKey(const ValueKey('verify-email-dialog')),
             findsOneWidget,
           );
-          expect(
-            find.text('Link sent · check your inbox (and Spam)'),
-            findsOneWidget,
-          );
-          expect(find.text('Send again'), findsNothing);
 
-          // cooldown: a second tap does nothing
-          await tester.tap(row);
-          await settle(tester, 500);
-          expect(
-            server.requests
-                .where((r) => r == 'POST /auth/send-verification')
-                .length,
-            1,
+          await tester.enterText(
+            find.byKey(const ValueKey('code-field')),
+            '111111',
           );
+          await tester.tap(find.text('Verify').last);
+          await settle(tester, 600);
+          expect(find.text('Incorrect code. 4 tries left.'), findsOneWidget);
 
-          // the user taps the link on the website, then comes back to the app
-          server.user = {...server.user, 'isVerified': true};
-          tester.binding.handleAppLifecycleStateChanged(
-            AppLifecycleState.inactive,
+          await tester.enterText(
+            find.byKey(const ValueKey('code-field')),
+            FakeServer.otp,
           );
-          tester.binding.handleAppLifecycleStateChanged(
-            AppLifecycleState.resumed,
-          );
-          await settle(tester, 1200);
+          await tester.tap(find.text('Verify').last);
+          await settle(tester, 1500);
+          expect(server.bodies['POST /auth/verify-email'], {
+            'otp': FakeServer.otp,
+          });
           expect(appState.user!.isVerified, isTrue);
           expect(find.text('Email not confirmed'), findsNothing);
           expect(tester.takeException(), isNull);
           appState.stopTicker();
         }, server.client);
-        await tester.pump(
-          const Duration(seconds: 61),
-        ); // let the cooldown timer fire before the test ends
+        await tester.pump(const Duration(seconds: 61));
       },
     );
 

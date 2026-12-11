@@ -31,6 +31,71 @@ import '../utils/sign_in_method.dart';
 enum StartStatus { starting, ready, failed }
 
 /// Result of a sign-in / sign-up attempt.
+/// Result of asking the server to e-mail a 6-digit code (sign-up, password reset, e-mail confirmation).
+class CodeRequest {
+  const CodeRequest({
+    this.error,
+    this.statusCode,
+    this.email = '',
+    this.expiresIn = 600,
+    this.resendAfter = 60,
+    this.sent = true,
+  });
+  final String? error;
+  final int? statusCode;
+  final String email;
+  final int expiresIn, resendAfter; // seconds
+  final bool sent; // false: nothing to do (already confirmed)
+  bool get ok => error == null;
+}
+
+CodeRequest _codeRequest(dynamic data, String fallbackEmail) {
+  final m = data is Map ? data : const {};
+  return CodeRequest(
+    email: (m['email'] as String?) ?? fallbackEmail,
+    expiresIn: (m['expiresInSeconds'] as num?)?.toInt() ?? 600,
+    resendAfter: (m['resendAfterSeconds'] as num?)?.toInt() ?? 60,
+    sent: m['sent'] != false,
+  );
+}
+
+/// Shows a server message for a code step in the UI language when it is one of the known ones.
+String localizeAuthError(String msg) {
+  final tries = RegExp(r'Incorrect code\.\s*(\d+)\s*tr').firstMatch(msg);
+  if (tries != null) {
+    final k = int.parse(tries.group(1)!);
+    return tr(
+      'Incorrect code. $k ${k == 1 ? 'try' : 'tries'} left.',
+      'কোডটি ভুল। আর ${n(k)}বার চেষ্টা করতে পারবেন।',
+    );
+  }
+  final wait = RegExp(
+    r'wait\s*(\d+)\s*sec',
+    caseSensitive: false,
+  ).firstMatch(msg);
+  if (wait != null) {
+    final k = int.parse(wait.group(1)!);
+    return tr(
+      'Please wait $k seconds before asking for a new code.',
+      'নতুন কোড চাইতে ${n(k)} সেকেন্ড অপেক্ষা করুন।',
+    );
+  }
+  final l = msg.toLowerCase();
+  if (l.contains('no account found')) {
+    return tr(
+      'No account found with this email.',
+      'এই ইমেইলে কোনো অ্যাকাউন্ট নেই।',
+    );
+  }
+  if (l.contains('expired') || l.contains('too many')) {
+    return tr(
+      'This code has expired. Please request a new one.',
+      'কোডটির মেয়াদ শেষ। নতুন কোড চান।',
+    );
+  }
+  return msg;
+}
+
 class AuthOutcome {
   const AuthOutcome({
     this.error,
@@ -905,7 +970,7 @@ class AppState extends ChangeNotifier {
     _planningTimer?.cancel();
     _planningTimer = null;
     planPending.value = false;
-    _verificationSentAt = null;
+    _verificationResendAt = null;
     _verificationSentTo = null;
     api.token = null;
   }
@@ -1122,8 +1187,8 @@ class AppState extends ChangeNotifier {
     await refresh(silent: !resetData);
   }
 
-  /// Turns this device's guest into a real account in place — every task and goal stays.
-  Future<AuthOutcome> createAccount({
+  /// Step 1 of sign-up: the server e-mails a 6-digit code. Nothing changes locally until [verifySignup].
+  Future<CodeRequest> startSignup({
     required String name,
     required String email,
     required String password,
@@ -1132,14 +1197,55 @@ class AppState extends ChangeNotifier {
     try {
       final data = await api.post(
         '/auth/upgrade',
-        body: {'name': name, 'email': email, 'password': password},
+        body: {
+          'name': name,
+          'email': email,
+          'password': password,
+          'lang': appLang.value.name,
+        },
+        retryOn401: false,
+      );
+      return _codeRequest(data, email);
+    } on ApiException catch (e) {
+      return CodeRequest(
+        error: localizeAuthError(e.message),
+        statusCode: e.statusCode,
+      );
+    }
+  }
+
+  Future<CodeRequest> resendSignupCode(String email) async {
+    try {
+      final data = await api.post(
+        '/auth/resend-signup-otp',
+        body: {'email': email, 'lang': appLang.value.name},
+        retryOn401: false,
+      );
+      return _codeRequest(data, email);
+    } on ApiException catch (e) {
+      return CodeRequest(
+        error: localizeAuthError(e.message),
+        statusCode: e.statusCode,
+      );
+    }
+  }
+
+  /// Step 2 of sign-up: the right code turns this device's guest into the account in place — every task and goal stays.
+  Future<AuthOutcome> verifySignup({
+    required String email,
+    required String otp,
+  }) async {
+    try {
+      final data = await api.post(
+        '/auth/verify-signup',
+        body: {'email': email, 'otp': otp},
         retryOn401: false,
       ) as Map<String, dynamic>;
       await _adopt(data, resetData: false, method: signInMethodEmail);
       track(AnalyticsEvent.signedUp);
       return const AuthOutcome();
     } on ApiException catch (e) {
-      return AuthOutcome(error: e.message);
+      return AuthOutcome(error: localizeAuthError(e.message));
     }
   }
 
@@ -1295,57 +1401,95 @@ class AppState extends ChangeNotifier {
   }
 
   // ------------------------------------------------------------- password reset & e-mail confirmation
-  /// Asks the server to e-mail a password-reset link (the link opens the website). The server answers the same
-  /// way whether or not the address has an account, so success here only means "request accepted".
-  Future<String?> forgotPassword(String email) async {
+  /// Asks the server to e-mail a 6-digit password-reset code. An unknown address answers 404.
+  Future<CodeRequest> forgotPassword(String email) async {
     try {
-      await api.post(
+      final data = await api.post(
         '/auth/forgot-password',
         retryOn401: false,
         body: {'email': email.trim(), 'lang': appLang.value.name},
       );
-      return null;
+      return _codeRequest(data, email.trim());
     } on ApiException catch (e) {
-      return e.message;
+      return CodeRequest(
+        error: localizeAuthError(e.message),
+        statusCode: e.statusCode,
+      );
     }
   }
 
-  /// Minimum gap between two "send the confirmation e-mail again" requests.
-  static const verificationCooldown = Duration(seconds: 60);
-  DateTime? _verificationSentAt;
+  /// Sets the new password with the e-mailed code and signs the user in (other devices are signed out by the server).
+  Future<AuthOutcome> resetPassword({
+    required String email,
+    required String otp,
+    required String password,
+  }) async {
+    await _connectLocalGuest();
+    try {
+      final data = await api.post(
+        '/auth/reset-password',
+        retryOn401: false,
+        body: {
+          'email': email.trim(),
+          'otp': otp,
+          'password': password,
+          'lang': appLang.value.name,
+        },
+      ) as Map<String, dynamic>;
+      await _adopt(data, resetData: true, method: signInMethodEmail);
+      return const AuthOutcome();
+    } on ApiException catch (e) {
+      return AuthOutcome(error: localizeAuthError(e.message));
+    }
+  }
+
+  DateTime? _verificationResendAt;
   String? _verificationSentTo;
 
-  /// Time left before another confirmation e-mail may be requested for the signed-in address (zero = allowed).
+  /// Seconds-level cooldown before another confirmation code may be requested for the signed-in address.
   Duration get verificationCooldownLeft {
-    final at = _verificationSentAt;
+    final at = _verificationResendAt;
     if (at == null || _verificationSentTo != user?.email) return Duration.zero;
-    final left = verificationCooldown - DateTime.now().difference(at);
+    final left = at.difference(DateTime.now());
     return left.isNegative ? Duration.zero : left;
   }
 
-  /// Sends the confirmation e-mail again. Returns an error message, or null when it was sent (or the address
-  /// turned out to be confirmed already — the profile is then refreshed and the reminder disappears).
-  Future<String?> sendVerificationEmail() async {
-    if (verificationCooldownLeft > Duration.zero) {
-      return tr(
-        'Please wait a minute before sending another email.',
-        'আরেকটি ইমেইল পাঠাতে এক মিনিট অপেক্ষা করুন।',
-      );
-    }
+  /// E-mails a confirmation code to the signed-in address. When the address turns out to be confirmed already
+  /// the profile is refreshed (and the reminder disappears): the result then has `sent == false`.
+  Future<CodeRequest> sendVerificationCode() async {
     try {
       final data = await api.post(
         '/auth/send-verification',
         body: {'lang': appLang.value.name},
       );
-      _verificationSentAt = DateTime.now();
-      _verificationSentTo = user?.email;
-      if (data is Map && data['sent'] == false) {
-        await _loadMe(); // already confirmed (e.g. on the website)
+      final r = _codeRequest(data, user?.email ?? '');
+      if (!r.sent) {
+        await _loadMe();
+      } else {
+        _verificationResendAt = DateTime.now().add(
+          Duration(seconds: r.resendAfter),
+        );
+        _verificationSentTo = user?.email;
       }
+      notifyListeners();
+      return r;
+    } on ApiException catch (e) {
+      return CodeRequest(
+        error: localizeAuthError(e.message),
+        statusCode: e.statusCode,
+      );
+    }
+  }
+
+  /// Confirms the signed-in address with the e-mailed code. Returns an error message or null.
+  Future<String?> verifyEmailCode(String otp) async {
+    try {
+      await api.post('/auth/verify-email', body: {'otp': otp});
+      await _loadMe();
       notifyListeners();
       return null;
     } on ApiException catch (e) {
-      return e.message;
+      return localizeAuthError(e.message);
     }
   }
 

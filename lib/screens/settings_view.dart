@@ -27,6 +27,7 @@ import 'auth_sheet.dart';
 import 'badges_screen.dart';
 import 'onboarding.dart';
 import 'prayer_times_screen.dart';
+import 'verify_email_dialog.dart';
 import 'task_form.dart' show remindOptions;
 import '../l10n/lang.dart';
 
@@ -48,14 +49,12 @@ class _SettingsViewState extends State<SettingsView>
       _exportBusy = false,
       _refreshBusy = false,
       _verifyBusy = false;
-  Timer? _verifyCooldownTimer; // re-enables "send again" when the cooldown ends
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadPerm();
-    _armVerifyCooldownTimer(); // came back to Settings while a resend cooldown is still running
     AppInfo.load().then((_) {
       if (mounted) setState(() {});
     });
@@ -63,7 +62,6 @@ class _SettingsViewState extends State<SettingsView>
 
   @override
   void dispose() {
-    _verifyCooldownTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -116,42 +114,37 @@ class _SettingsViewState extends State<SettingsView>
   }
 
   // ------------------------------------------------------------------ actions
-  void _armVerifyCooldownTimer() {
-    _verifyCooldownTimer?.cancel();
-    final left = appState.verificationCooldownLeft;
-    if (left == Duration.zero) return;
-    _verifyCooldownTimer = Timer(left + const Duration(milliseconds: 50), () {
-      if (mounted) setState(() {});
-    });
-  }
-
   Future<void> _resendVerification() async {
-    if (_verifyBusy || appState.verificationCooldownLeft > Duration.zero) {
-      return;
+    if (_verifyBusy) return;
+    final email = appState.user?.email ?? '';
+    var seconds = appState.verificationCooldownLeft.inSeconds;
+    if (appState.verificationCooldownLeft == Duration.zero) {
+      setState(() => _verifyBusy = true);
+      final r = await appState.sendVerificationCode();
+      if (!mounted) return;
+      setState(() => _verifyBusy = false);
+      if (!r.ok) {
+        showToast(r.error!, error: true);
+        return;
+      }
+      if (!r.sent) {
+        showToast(
+          tr(
+            'Your email is already confirmed',
+            'আপনার ইমেইল আগেই ভেরিফাই করা হয়েছে',
+          ),
+        );
+        return;
+      }
+      seconds = r.resendAfter;
     }
-    setState(() => _verifyBusy = true);
-    final err = await appState.sendVerificationEmail();
-    if (!mounted) return;
-    setState(() => _verifyBusy = false);
-    if (err != null) {
-      showToast(err, error: true);
-      return;
-    }
-    if (appState.user?.needsEmailVerification ?? false) {
-      showToast(
-        tr(
-          'Confirmation email sent · check your inbox (and Spam)',
-          'ভেরিফিকেশন ইমেইল পাঠানো হয়েছে · ইনবক্স (ও স্প্যাম) দেখুন',
-        ),
-      );
-      _armVerifyCooldownTimer();
-    } else {
-      showToast(
-        tr(
-          'Your email is already confirmed',
-          'আপনার ইমেইল আগেই ভেরিফাই করা হয়েছে',
-        ),
-      );
+    final ok = await showVerifyEmailDialog(
+      context,
+      email: email,
+      resendSeconds: seconds,
+    );
+    if (ok == true) {
+      showToast(tr('Email confirmed', 'ইমেইল ভেরিফাই হয়েছে'));
     }
   }
 
@@ -887,36 +880,28 @@ class _SettingsViewState extends State<SettingsView>
     );
   }
 
-  /// "Email not confirmed — send again", with a one-minute cooldown after each send.
+  /// "Email not confirmed" — tap to get a 6-digit code and enter it.
   Widget _verifyRow() {
-    final waiting = appState.verificationCooldownLeft > Duration.zero;
     return SettingsRow(
       key: const ValueKey('verify-email-row'),
       icon: Icons.mark_email_unread_outlined,
       color: AppColors.warn(Theme.of(context).brightness),
       title: tr('Email not confirmed', 'ইমেইল ভেরিফাই করা হয়নি'),
-      subtitle: waiting
-          ? tr(
-              'Link sent · check your inbox (and Spam)',
-              'লিংক পাঠানো হয়েছে · ইনবক্স (ও স্প্যাম) দেখুন',
-            )
-          : tr(
-              'Tap to send the confirmation email again',
-              'ভেরিফিকেশন ইমেইল আবার পাঠাতে চাপুন',
-            ),
-      trailing: waiting
-          ? null
-          : Text(
-              tr('Send again', 'আবার পাঠান'),
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w700,
-                fontSize: 13.5,
-              ),
-            ),
+      subtitle: tr(
+        'Tap to get a 6-digit code by email',
+        'ইমেইলে ৬ সংখ্যার কোড পেতে চাপুন',
+      ),
+      trailing: Text(
+        tr('Verify', 'ভেরিফাই'),
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.primary,
+          fontWeight: FontWeight.w700,
+          fontSize: 13.5,
+        ),
+      ),
       showChevron: false,
       busy: _verifyBusy,
-      onTap: waiting ? null : _resendVerification,
+      onTap: _resendVerification,
     );
   }
 

@@ -238,8 +238,15 @@ void main() {
       await settle(tester, 300);
       await tester.ensureVisible(find.text('Create account').last);
       await tester.tap(find.text('Create account').last);
-      await settle(tester, 2500);
+      await settle(tester, 1500);
       expect(server.requests, contains('POST /auth/upgrade'));
+      expect(appState.isGuest, isTrue, reason: 'the code comes first');
+      await tester.enterText(
+        find.byKey(const ValueKey('code-field')),
+        FakeServer.otp,
+      );
+      await tester.tap(find.byKey(const ValueKey('verify-code')));
+      await settle(tester, 2500);
       expect(appState.isGuest, isFalse);
       expect(tester.takeException(), isNull);
     }, server.client);

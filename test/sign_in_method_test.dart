@@ -159,11 +159,12 @@ void main() {
       final server = FakeServer();
       await http.runWithClient(() async {
         final s = await started(server);
-        await s.createAccount(
+        await s.startSignup(
           name: 'Hamim',
           email: 'new@example.com',
           password: 'secret12',
         );
+        await s.verifySignup(email: 'new@example.com', otp: FakeServer.otp);
         expect(s.signInMethod, 'email');
         expect(await stored(), 'email');
       }, server.client);

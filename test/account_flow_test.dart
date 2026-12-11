@@ -81,11 +81,20 @@ void main() {
         );
         await tester.ensureVisible(find.text('Create account').last);
         await tester.tap(find.text('Create account').last);
-        await settle(tester, 2500);
+        await settle(tester, 1500);
         expect(
           server.bodies['POST /auth/upgrade']!['email'],
           'hamim@example.com',
         );
+        // the code step opens in the same sheet; the account exists only after the right code
+        expect(find.byKey(const ValueKey('signup-code-step')), findsOneWidget);
+        expect(appState.isGuest, isTrue);
+        await tester.enterText(
+          find.byKey(const ValueKey('code-field')),
+          FakeServer.otp,
+        );
+        await tester.tap(find.byKey(const ValueKey('verify-code')));
+        await settle(tester, 2500);
         expect(find.text('Hamim'), findsWidgets);
         expect(find.text('hamim@example.com'), findsOneWidget);
         expect(find.text("You're using Shomoymoto as a guest"), findsNothing);

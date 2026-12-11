@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
 import '../theme.dart';
+import '../widgets/code_entry.dart';
 import '../widgets/legal_links.dart';
 import '../l10n/lang.dart';
 import 'forgot_password_dialog.dart';
@@ -35,11 +36,19 @@ class _AuthSheetState extends State<AuthSheet> {
   bool _show = false, _busy = false, _bring = true, _agree = false;
   String? _nameErr, _emailErr, _passErr, _agreeErr, _error;
 
+  // Sign-up step 2: the 6-digit code that was e-mailed to [_codeEmail].
+  String? _codeEmail;
+  final _code = TextEditingController();
+  int _resendSeconds = 60, _resendEpoch = 0;
+  bool _resending = false;
+  String? _codeError;
+
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _code.dispose();
     super.dispose();
   }
 
@@ -75,23 +84,37 @@ class _AuthSheetState extends State<AuthSheet> {
     }
 
     setState(() => _busy = true);
-    final outcome = _signUp
-        ? await appState.createAccount(name: name, email: email, password: pass)
-        : await appState.signIn(
-            email: email,
-            password: pass,
-            bringTasks: _bring && _deviceTasks > 0,
-          );
+    if (_signUp) {
+      final r = await appState.startSignup(
+        name: name,
+        email: email,
+        password: pass,
+      );
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        if (r.ok) {
+          _codeEmail = email;
+          _resendSeconds = r.resendAfter;
+          _resendEpoch++;
+          _code.clear();
+          _codeError = null;
+        } else {
+          _error = r.error;
+        }
+      });
+      return;
+    }
+    final outcome = await appState.signIn(
+      email: email,
+      password: pass,
+      bringTasks: _bring && _deviceTasks > 0,
+    );
     if (!mounted) return;
     if (outcome.ok) {
       Navigator.pop(context);
       showToast(
-        _signUp
-            ? tr(
-                'Account created · your tasks are now synced',
-                'অ্যাকাউন্ট খোলা হয়েছে · আপনার কাজগুলো এখন সিঙ্ক হচ্ছে',
-              )
-            : outcome.merged > 0
+        outcome.merged > 0
             ? tr(
                 'Signed in · ${outcome.merged} task${outcome.merged == 1 ? '' : 's'} moved',
                 'লগইন হয়েছে · ${n(outcome.merged)}টি কাজ যুক্ত হয়েছে',
@@ -106,9 +129,144 @@ class _AuthSheetState extends State<AuthSheet> {
     }
   }
 
+  Future<void> _verify() async {
+    final code = _code.text.trim();
+    if (code.length != 6) {
+      setState(
+        () =>
+            _codeError = tr('Enter the 6-digit code', '৬ সংখ্যার কোডটি লিখুন'),
+      );
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _codeError = null;
+    });
+    final o = await appState.verifySignup(email: _codeEmail!, otp: code);
+    if (!mounted) return;
+    if (o.ok) {
+      Navigator.pop(context);
+      showToast(
+        tr(
+          'Account created · your tasks are now synced',
+          'অ্যাকাউন্ট খোলা হয়েছে · আপনার কাজগুলো এখন সিঙ্ক হচ্ছে',
+        ),
+      );
+    } else {
+      setState(() {
+        _busy = false;
+        _codeError = o.error;
+      });
+    }
+  }
+
+  Future<void> _resend() async {
+    setState(() {
+      _resending = true;
+      _codeError = null;
+    });
+    final r = await appState.resendSignupCode(_codeEmail!);
+    if (!mounted) return;
+    setState(() {
+      _resending = false;
+      if (r.ok) {
+        _resendSeconds = r.resendAfter;
+        _resendEpoch++;
+        showToast(tr('A new code was sent', 'নতুন কোড পাঠানো হয়েছে'));
+      } else {
+        _codeError = r.error;
+      }
+    });
+  }
+
+  Widget _codeStep(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      key: const ValueKey('signup-code-step'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          tr('Check your email', 'ইমেইল দেখুন'),
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          tr(
+            'We sent a 6-digit code to $_codeEmail. It works for ${n(10)} minutes. Check Spam too.',
+            '$_codeEmail ঠিকানায় একটি ৬ সংখ্যার কোড পাঠিয়েছি। কোডটি ${n(10)} মিনিট কাজ করবে। স্প্যামও দেখুন।',
+          ),
+          style: TextStyle(color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 18),
+        CodeField(
+          controller: _code,
+          enabled: !_busy,
+          error: _codeError,
+          onChanged: (_) {
+            if (_codeError != null) setState(() => _codeError = null);
+          },
+          onSubmitted: _busy ? null : _verify,
+        ),
+        const SizedBox(height: 14),
+        FilledButton(
+          key: const ValueKey('verify-code'),
+          onPressed: _busy ? null : _verify,
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          child: _busy
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2.4),
+                )
+              : Text(
+                  tr('Verify', 'ভেরিফাই করুন'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+        ),
+        ResendButton(
+          seconds: _resendSeconds,
+          epoch: _resendEpoch,
+          busy: _busy || _resending,
+          onResend: _resend,
+        ),
+        TextButton(
+          key: const ValueKey('change-email'),
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                  _codeEmail = null;
+                  _codeError = null;
+                }),
+          child: Text(tr('Change email', 'ইমেইল বদলান')),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (_codeEmail != null) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          MediaQuery.of(context).viewInsets.bottom + 20,
+        ),
+        child: SingleChildScrollView(child: _codeStep(context)),
+      );
+    }
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -218,10 +376,13 @@ class _AuthSheetState extends State<AuthSheet> {
                   key: const ValueKey('forgot-password'),
                   onPressed: _busy
                       ? null
-                      : () => showForgotPasswordDialog(
-                          context,
-                          email: _email.text,
-                        ),
+                      : () async {
+                          final ok = await showForgotPasswordDialog(
+                            context,
+                            email: _email.text,
+                          );
+                          if (ok == true && context.mounted) Navigator.pop(context);
+                        },
                   child: Text(
                     tr('Forgot password?', 'পাসওয়ার্ড ভুলে গেছেন?'),
                     style: const TextStyle(fontWeight: FontWeight.w600),

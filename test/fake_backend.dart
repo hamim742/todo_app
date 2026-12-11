@@ -64,6 +64,17 @@ class FakeServer {
   bool? accountVerified;
   bool failForgot = false; // POST /auth/forgot-password answers 500
 
+  /// The e-mailed 6-digit code every code step accepts.
+  static const otp = '123456';
+  int resendAfterSeconds = 60;
+  Map<String, dynamic>? pendingSignup; // {name,email} waiting for its code
+
+  Map<String, dynamic> _info(String email) => {
+    'email': email,
+    'expiresInSeconds': 600,
+    'resendAfterSeconds': resendAfterSeconds,
+  };
+
   Map<String, dynamic> _account(
     String name,
     String email, {
@@ -118,14 +129,33 @@ class FakeServer {
       return _err(401, 'Invalid or expired token');
     }
 
-    if (path == '/auth/upgrade') {
+    if (path == '/auth/upgrade' || path == '/auth/register') {
       if (body['email'] == 'taken@example.com') {
         return _err(
           409,
           'An account with this email already exists. Sign in instead.',
         );
       }
-      user = _account(body['name'] as String, body['email'] as String);
+      pendingSignup = {'name': body['name'], 'email': body['email']};
+      return _ok(_info(body['email'] as String));
+    }
+    if (path == '/auth/resend-signup-otp') {
+      return _ok(_info(body['email'] as String));
+    }
+    if (path == '/auth/verify-signup') {
+      if (body['otp'] != otp || pendingSignup == null) {
+        return _err(400, 'Incorrect code. 4 tries left.');
+      }
+      user = _account(
+        pendingSignup!['name'] as String,
+        pendingSignup!['email'] as String,
+      )..['isVerified'] = true;
+      pendingSignup = null;
+      return _ok({'accessToken': 'account-token', 'user': user, 'merged': 0});
+    }
+    if (path == '/auth/reset-password') {
+      if (body['otp'] != otp) return _err(400, 'Incorrect code. 4 tries left.');
+      user = _account('Hamim', body['email'] as String)..['isVerified'] = true;
       return _ok({'accessToken': 'account-token', 'user': user});
     }
     if (path == '/auth/login') {
@@ -174,10 +204,19 @@ class FakeServer {
     }
     if (path == '/auth/forgot-password') {
       if (failForgot) return _err(500, 'Could not send the email');
-      return _ok(null); // same answer whether or not the e-mail has an account
+      if (body['email'] != accountEmail) {
+        return _err(404, 'No account found with this email.');
+      }
+      return _ok(_info(body['email'] as String));
     }
     if (path == '/auth/send-verification') {
-      return _ok({'sent': user['isVerified'] != true});
+      if (user['isVerified'] == true) return _ok({'sent': false});
+      return _ok({'sent': true, ..._info(user['email'] as String)});
+    }
+    if (path == '/auth/verify-email') {
+      if (body['otp'] != otp) return _err(400, 'Incorrect code. 4 tries left.');
+      user['isVerified'] = true;
+      return _ok({'verified': true});
     }
     if (path == '/auth/change-password') {
       if (googleOnlyPassword) {

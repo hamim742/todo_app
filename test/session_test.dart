@@ -93,10 +93,22 @@ void main() {
           final s = await started(server);
           expect(s.isGuest, isTrue);
           expect(s.tasks.length, 2);
-          final o = await s.createAccount(
+          final r = await s.startSignup(
             name: 'Hamim',
             email: 'h@example.com',
             password: 'secret12',
+          );
+          expect(r.ok, isTrue);
+          expect(s.isGuest, isTrue, reason: 'nothing changes before the code');
+          final bad = await s.verifySignup(
+            email: 'h@example.com',
+            otp: '000000',
+          );
+          expect(bad.ok, isFalse);
+          expect(bad.error, contains('Incorrect code'));
+          final o = await s.verifySignup(
+            email: 'h@example.com',
+            otp: FakeServer.otp,
           );
           expect(o.ok, isTrue);
           expect(s.isGuest, isFalse);
@@ -113,7 +125,7 @@ void main() {
         final server = FakeServer();
         await http.runWithClient(() async {
           final s = await started(server);
-          final o = await s.createAccount(
+          final o = await s.startSignup(
             name: 'X',
             email: 'taken@example.com',
             password: 'secret12',
