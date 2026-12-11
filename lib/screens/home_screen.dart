@@ -264,6 +264,68 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// One-time card on Today for phones known to stop background alarms: points to Settings → Alarm reliability.
+  /// A shortcut to the household money tracker (bazar, rent, other costs).
+  Widget _expensesCard() {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      child: Material(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          key: const ValueKey('expenses-card'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => openExpenses(context),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.done(Theme.of(context).brightness)
+                        .withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    Icons.account_balance_wallet_rounded,
+                    color: AppColors.done(Theme.of(context).brightness),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('Expenses', 'হিসাব'),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        tr(
+                          'Bazar, rent and other costs · see the total',
+                          'বাজার, বাসা ভাড়া ও অন্য খরচ · মোট হিসাব দেখুন',
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _alarmNudge() => ValueListenableBuilder<bool>(
     valueListenable: appState.alarmNudge,
     builder: (context, show, _) {
@@ -494,6 +556,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (appState.showRamadan)
         const FadeSlideIn(index: 2, child: RamadanCard()),
       _alarmNudge(),
+      FadeSlideIn(index: 2, child: _expensesCard()),
       if (overdue.isNotEmpty) ...[
         SectionHeader(
           title: tr('Overdue', 'সময় পেরিয়ে গেছে'),
