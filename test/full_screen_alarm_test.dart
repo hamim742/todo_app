@@ -98,9 +98,9 @@ void main() {
       );
       expect(isFullScreenFor(task('low'), FullScreenMode.all), isTrue);
       expect(isFullScreenFor(task('high'), FullScreenMode.off), isFalse);
-      expect(parseFullScreenMode(null), FullScreenMode.important);
+      expect(parseFullScreenMode(null), FullScreenMode.all);
       expect(parseFullScreenMode('all'), FullScreenMode.all);
-      expect(parseFullScreenMode('nonsense'), FullScreenMode.important);
+      expect(parseFullScreenMode('nonsense'), FullScreenMode.all);
     });
   });
 
@@ -289,14 +289,14 @@ void main() {
             find.text('Needs permission — tap, then allow'),
             findsOneWidget,
           );
-          expect(find.text('Urgent tasks'), findsOneWidget);
+          expect(find.text('All tasks'), findsOneWidget);
           await tester.tap(find.byKey(const ValueKey('fullscreen-row')));
           await settle(tester, 800);
-          await tester.tap(find.text('All tasks').last);
+          await tester.tap(find.text('Urgent tasks').last);
           await settle(tester, 800);
-          expect(appState.fullScreenMode, FullScreenMode.all);
+          expect(appState.fullScreenMode, FullScreenMode.important);
           await appState.setFullScreenMode(
-            FullScreenMode.important,
+            FullScreenMode.all,
           ); // the prefs instance outlives the test
         }, () => server.client());
       },

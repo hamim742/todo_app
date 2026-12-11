@@ -219,7 +219,7 @@ String alarmBody(Task t, DateTime now) => t.isSnoozed(now)
 enum FullScreenMode { off, important, all }
 
 FullScreenMode parseFullScreenMode(String? s) => FullScreenMode.values
-    .firstWhere((m) => m.name == s, orElse: () => FullScreenMode.important);
+    .firstWhere((m) => m.name == s, orElse: () => FullScreenMode.all);
 
 /// Whether [t]'s alarm is full-screen under [mode]: "important" means high-priority tasks.
 bool isFullScreenFor(Task t, FullScreenMode mode) =>

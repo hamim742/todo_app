@@ -207,8 +207,8 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Which alarms open full screen over the lock screen: high-priority tasks by default (and Sehri unless off).
-  FullScreenMode fullScreenMode = FullScreenMode.important;
+  /// Which alarms open full screen over the lock screen: every task by default (a reminder that only shows as a small banner is easy to miss) (and Sehri unless off).
+  FullScreenMode fullScreenMode = FullScreenMode.all;
   static const kFullScreenKey = 'fullScreenAlarm';
 
   Future<void> setFullScreenMode(FullScreenMode m) async {
