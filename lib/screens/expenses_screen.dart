@@ -52,6 +52,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   final _api = ExpenseApi(appState.api);
   late int _year, _month;
   List<Expense> _items = [];
+  final _itemsN = ValueNotifier<List<Expense>>([]);
+  ExpenseCategory? _filter;
   bool _loading = true;
   String? _error;
   int _req = 0;
@@ -77,6 +79,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       if (!mounted || id != _req) return;
       setState(() {
         _items = items;
+        _itemsN.value = items;
         _loading = false;
       });
     } catch (_) {
@@ -97,6 +100,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       _year = d.year;
       _month = d.month;
       _items = [];
+      _itemsN.value = [];
+      _filter = null;
     });
     _load();
   }
@@ -147,9 +152,32 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   }
 
   @override
+  void dispose() {
+    _itemsN.dispose();
+    super.dispose();
+  }
+
+  void _openCategory(ExpenseCategory c) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => _CategoryPage(
+        category: c,
+        items: _itemsN,
+        monthText: monthLabel(_year, _month),
+        entry: (e) => _entryCard(e, withDate: true),
+      ),
+    ),
+  );
+
+  @override
   Widget build(BuildContext context) {
     final sum = summarize(_items);
-    final days = groupByDay(_items);
+    final shown = _filter == null
+        ? _items
+        : [
+            for (final e in _items)
+              if (e.category == _filter) e,
+          ];
+    final days = groupByDay(shown);
     final now = DateTime.now();
     return Scaffold(
       appBar: AppBar(title: Text(tr('Expenses', 'হিসাব'))),
@@ -187,7 +215,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             else ...[
               const SizedBox(height: 16),
               _breakdown(sum),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
+              _filterChips(sum),
+              if (_filter != null) _filterSummary(sum),
               for (final d in days) _dayBlock(d, now),
             ],
           ],
@@ -226,51 +256,58 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   Widget _hero(ExpenseSummary sum) {
     Widget tile(ExpenseCategory c) => Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
+      child: GestureDetector(
+        key: ValueKey('open-tile-${c.name}'),
+        onTap: () => _openCategory(c),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(c.icon, size: 20, color: c.color),
               ),
-              child: Icon(c.icon, size: 20, color: c.color),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    c.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      formatTaka(sum.of(c).amount),
-                      key: ValueKey('tile-${c.name}'),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      c.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
+                        color: Colors.white70,
+                        fontSize: 12,
                       ),
                     ),
-                  ),
-                ],
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        formatTaka(sum.of(c).amount),
+                        key: ValueKey('tile-${c.name}'),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -338,45 +375,159 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             ),
             const SizedBox(height: 12),
             for (final c in cats)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Icon(c.icon, size: 16, color: c.color),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            c.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+              InkWell(
+                key: ValueKey('open-cat-${c.name}'),
+                onTap: () => _openCategory(c),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Icon(c.icon, size: 16, color: c.color),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              c.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            formatTaka(sum.of(c).amount),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: sum.total == 0
+                              ? 0
+                              : sum.of(c).amount / sum.total,
+                          minHeight: 6,
+                          color: c.color,
+                          backgroundColor: scheme.outlineVariant.withValues(
+                            alpha: 0.4,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          formatTaka(sum.of(c).amount),
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: sum.total == 0
-                            ? 0
-                            : sum.of(c).amount / sum.total,
-                        minHeight: 6,
-                        color: c.color,
-                        backgroundColor: scheme.outlineVariant.withValues(
-                          alpha: 0.4,
-                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _filterChips(ExpenseSummary sum) {
+    return SizedBox(
+      height: 40,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              key: const ValueKey('filter-all'),
+              label: Text(tr('All', 'সব')),
+              selected: _filter == null,
+              onSelected: (_) => setState(() => _filter = null),
+            ),
+          ),
+          for (final c in ExpenseCategory.values)
+            if (sum.of(c).count > 0)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  key: ValueKey('filter-${c.name}'),
+                  avatar: Icon(c.icon, size: 16, color: c.color),
+                  label: Text(c.label),
+                  selected: _filter == c,
+                  onSelected: (_) =>
+                      setState(() => _filter = _filter == c ? null : c),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
+  Widget _filterSummary(ExpenseSummary sum) {
+    final c = _filter!;
+    final r = sum.of(c);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              tr(
+                '${c.label} · ${r.count} entries',
+                '${c.label} · ${n(r.count)}টি এন্ট্রি',
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Text(
+            formatTaka(r.amount),
+            key: const ValueKey('filter-total'),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One expense row. In a category page (`withDate`) the date is shown instead of the category.
+  Widget _entryCard(Expense e, {bool withDate = false}) {
+    final date = isBn
+        ? banglaDateWithYear(e.spentOn)
+        : '${e.spentOn.day} ${monthLabel(e.spentOn.year, e.spentOn.month)}';
+    final subtitle = withDate
+        ? (e.note == null ? date : '$date · ${e.category.label}')
+        : (e.note == null ? null : e.category.label);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        key: ValueKey('expense-${e.id}'),
+        onTap: () => _openForm(e),
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: e.category.color.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(e.category.icon, color: e.category.color, size: 22),
+        ),
+        title: Text(
+          e.note ?? e.category.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: subtitle == null
+            ? null
+            : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              formatTaka(e.amount),
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            IconButton(
+              key: ValueKey('delete-${e.id}'),
+              tooltip: tr('Delete', 'মুছুন'),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.delete_outline_rounded, size: 20),
+              onPressed: () => _delete(e),
+            ),
           ],
         ),
       ),
@@ -411,52 +562,109 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             ],
           ),
         ),
-        for (final e in d.items)
-          Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              key: ValueKey('expense-${e.id}'),
-              onTap: () => _openForm(e),
-              leading: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: e.category.color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(e.category.icon, color: e.category.color, size: 22),
-              ),
-              title: Text(
-                e.note ?? e.category.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: e.note == null
-                  ? null
-                  : Text(
-                      e.category.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    formatTaka(e.amount),
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  IconButton(
-                    key: ValueKey('delete-${e.id}'),
-                    tooltip: tr('Delete', 'মুছুন'),
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                    onPressed: () => _delete(e),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        for (final e in d.items) _entryCard(e),
       ],
+    );
+  }
+}
+
+/// Every entry of one category this month, newest first, each with its date.
+class _CategoryPage extends StatelessWidget {
+  const _CategoryPage({
+    required this.category,
+    required this.items,
+    required this.monthText,
+    required this.entry,
+  });
+  final ExpenseCategory category;
+  final ValueNotifier<List<Expense>> items;
+  final String monthText;
+  final Widget Function(Expense) entry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(category.label)),
+      body: ValueListenableBuilder<List<Expense>>(
+        valueListenable: items,
+        builder: (context, all, _) {
+          final list = [
+            for (final e in all)
+              if (e.category == category) e,
+          ];
+          final total = list.fold<int>(0, (a, e) => a + e.amount);
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: AppColors.heroGradient,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(category.icon, color: category.color),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tr(
+                              '$monthText · ${list.length} entries',
+                              '$monthText · ${n(list.length)}টি এন্ট্রি',
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              formatTaka(total),
+                              key: const ValueKey('category-total'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 30,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (list.isEmpty)
+                EmptyState(
+                  icon: category.icon,
+                  title: tr('Nothing here', 'কিছু নেই'),
+                  message: tr(
+                    'No ${category.label} entries this month.',
+                    'এই মাসে ${category.label}-এর কোনো এন্ট্রি নেই।',
+                  ),
+                )
+              else
+                for (final e in list) entry(e),
+            ],
+          );
+        },
+      ),
     );
   }
 }

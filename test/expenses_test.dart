@@ -199,6 +199,53 @@ void main() {
       });
     }
 
+    testWidgets('a category opens its own list with dates; chips filter', (
+      tester,
+    ) async {
+      await http.runWithClient(() async {
+        final now = DateTime.now();
+        server.expenses.addAll([
+          seed('b1', 400, 'bazar', DateTime(now.year, now.month, now.day, 9)),
+          seed('b2', 600, 'bazar', DateTime(now.year, now.month, 1, 12)),
+          seed('u1', 900, 'utilities', DateTime(now.year, now.month, 1, 12)),
+        ]);
+        await open(tester, 360);
+        expect(total(tester), '৳1,900');
+
+        // the filter chips narrow the list and show that category's total
+        await tester.ensureVisible(find.byKey(const ValueKey('filter-bazar')));
+        await tester.tap(find.byKey(const ValueKey('filter-bazar')));
+        await tester.pump();
+        expect(find.byKey(const ValueKey('expense-u1')), findsNothing);
+        expect(find.byKey(const ValueKey('expense-b1')), findsOneWidget);
+        expect(
+          tester.widget<Text>(find.byKey(const ValueKey('filter-total'))).data,
+          '৳1,000',
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('filter-bazar')),
+        ); // toggles off
+        await tester.pump();
+        expect(find.byKey(const ValueKey('expense-u1')), findsOneWidget);
+
+        // tapping the bazar tile opens only bazar entries, with their dates
+        await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('open-tile-bazar')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(
+          tester
+              .widget<Text>(find.byKey(const ValueKey('category-total')))
+              .data,
+          '৳1,000',
+        );
+        expect(find.byKey(const ValueKey('expense-b2')), findsOneWidget);
+        expect(find.byKey(const ValueKey('expense-u1')), findsNothing);
+        expect(find.textContaining('${now.year}'), findsWidgets);
+      }, server.client);
+    });
+
     testWidgets('a failing server shows a retry', (tester) async {
       await http.runWithClient(() async {
         server.serverDown = true;
