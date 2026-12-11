@@ -342,6 +342,129 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     },
   );
 
+  /// The next task still to do today: the first one due from now on, else the earliest open one.
+  Task? _nextUp(List<Task> todayOpen, DateTime now) {
+    final open = todayOpen.where((t) => !t.completed).toList()
+      ..sort((a, b) => a.dueAt.compareTo(b.dueAt));
+    if (open.isEmpty) return null;
+    return open.firstWhere(
+      (t) => !t.dueAt.isBefore(now),
+      orElse: () => open.first,
+    );
+  }
+
+  /// Time-of-day icon + tint for the greeting.
+  (IconData, Color) _dayIcon(DateTime now) {
+    if (now.hour < 5 || now.hour >= 21) {
+      return (Icons.nights_stay_rounded, AppColors.blue);
+    }
+    if (now.hour < 12) return (Icons.wb_twilight_rounded, AppColors.amber);
+    if (now.hour < 17) return (Icons.wb_sunny_rounded, AppColors.amber);
+    return (Icons.wb_twilight_rounded, AppColors.rose);
+  }
+
+  Widget _dateChip(IconData icon, Widget text) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: scheme.primary),
+          const SizedBox(width: 6),
+          Flexible(child: text),
+        ],
+      ),
+    );
+  }
+
+  /// "Good afternoon" + the name, then today's date in two quiet chips (Gregorian · বঙ্গাব্দ/হিজরি).
+  Widget _header(DateTime now) {
+    final scheme = Theme.of(context).colorScheme;
+    final (icon, tint) = _dayIcon(now);
+    final name = _firstName().replaceFirst(', ', '');
+    final chipStyle = TextStyle(
+      fontSize: 12.5,
+      height: 1.3,
+      fontWeight: FontWeight.w600,
+      color: scheme.onSurfaceVariant,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: tint.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(icon, color: tint, size: 25),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      greeting(now),
+                      key: const ValueKey('greeting'),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                      ),
+                    ),
+                    if (name.isNotEmpty)
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              height: 1.2,
+                            ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _dateChip(
+                Icons.calendar_today_rounded,
+                Text(longDate(now), style: chipStyle),
+              ),
+              // বঙ্গাব্দ + approximate হিজরি date — part of being Bangla-first
+              _dateChip(
+                Icons.nightlight_round,
+                Text(
+                  _calendarLine(now),
+                  key: const ValueKey('calendar-line'),
+                  style: chipStyle,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _todayTab() {
     final now = DateTime.now();
     final today = appState.today;
@@ -353,35 +476,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     var idx = 1;
 
     return _scroll([
-      FadeSlideIn(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${greeting(now)}${_firstName()} 👋',
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              Text(
-                longDate(now),
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              // বঙ্গাব্দ + approximate হিজরি date — part of being Bangla-first
-              Text(
-                _calendarLine(now),
-                key: const ValueKey('calendar-line'),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      FadeSlideIn(child: _header(now)),
       FadeSlideIn(
         index: 1,
         child: GestureDetector(
@@ -391,6 +486,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             done: done,
             total: today.length,
             overdue: overdue.length,
+            next: _nextUp(todayOpen, now),
           ),
         ),
       ),
@@ -709,8 +805,12 @@ class _ProgressCard extends StatelessWidget {
     required this.done,
     required this.total,
     required this.overdue,
+    this.next,
   });
   final int done, total, overdue;
+
+  /// The next task still to do today (shown as a "Next up" row), if any.
+  final Task? next;
 
   @override
   Widget build(BuildContext context) {
@@ -727,84 +827,227 @@ class _ProgressCard extends StatelessWidget {
             'আজ কোনো কাজ রাখা নেই — একটা যোগ করুন।',
           )
         : done == total
-        ? tr('All done for today 🎉', 'আজকের সব কাজ শেষ 🎉')
+        ? tr('All done for today', 'আজকের সব কাজ শেষ')
         : tr(
             '${total - done} left for today',
             'আজ আরও ${bnDigits('${total - done}')}টি বাকি',
           );
+    final allDone = total > 0 && done == total;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: AppColors.heroGradient,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: AppColors.blue.withValues(alpha: 0.35),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
+            color: AppColors.navy.withValues(alpha: 0.28),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
           ),
         ],
       ),
-      child: Row(
-        children: [
-          ProgressRing(value: pct, label: n('${(pct * 100).round()}%')),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  child: Text(
-                    headline,
-                    key: ValueKey(headline),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  sub,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.9)),
-                ),
-                if (overdue > 0) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      tr(
-                        '$overdue overdue',
-                        '${bnDigits('$overdue')}টি সময় পেরিয়েছে',
-                      ),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -40,
+              top: -50,
+              child: _HeroDisc(size: 160, alpha: 0.09),
             ),
-          ),
-        ],
+            Positioned(
+              left: -50,
+              bottom: -64,
+              child: _HeroDisc(size: 170, alpha: 0.06),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.12),
+                        ),
+                        child: ProgressRing(
+                          value: pct,
+                          label: n('${(pct * 100).round()}%'),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              child: Text(
+                                headline,
+                                key: ValueKey(headline),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                if (allDone) ...[
+                                  const Icon(
+                                    Icons.celebration_rounded,
+                                    size: 16,
+                                    color: Color(0xFFFFD166),
+                                  ),
+                                  const SizedBox(width: 5),
+                                ],
+                                Flexible(
+                                  child: Text(
+                                    sub,
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (overdue > 0) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.warning_amber_rounded,
+                                      size: 14,
+                                      color: Color(0xFFFFD166),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        tr(
+                                          '$overdue overdue',
+                                          '${bnDigits('$overdue')}টি সময় পেরিয়েছে',
+                                        ),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (next != null) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      key: const ValueKey('next-up'),
+                      padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.14),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.schedule_rounded,
+                            size: 19,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: '${tr('Next up', 'পরের কাজ')}\n',
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.75,
+                                      ),
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: next!.title,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            timeLabel(next!.dueAt),
+                            maxLines: 1,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Shown in the Tomorrow section once planning time has come and tomorrow is still empty.
+class _HeroDisc extends StatelessWidget {
+  const _HeroDisc({required this.size, required this.alpha});
+  final double size, alpha;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Colors.white.withValues(alpha: alpha),
+    ),
+  );
+}
+
 class PlanTomorrowCard extends StatelessWidget {
   const PlanTomorrowCard({
     super.key,

@@ -171,7 +171,7 @@ void main() {
 
       // the tour is gone for good, we are on Today and greeted by name
       expect(find.text('Step 4 of 4'), findsNothing);
-      expect(find.textContaining(', Rina'), findsOneWidget);
+      expect(find.text('Rina'), findsOneWidget);
       final p = await prefs();
       expect(p.getBool(AppState.kOnboardedKey), isTrue);
       expect(appState.onboardingPending, isFalse);
