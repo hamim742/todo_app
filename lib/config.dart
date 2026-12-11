@@ -31,11 +31,10 @@ const String firebaseMessagingSenderId = String.fromEnvironment(
   'FIREBASE_MESSAGING_SENDER_ID',
   defaultValue: '339278604248',
 );
-// TODO(launch): this id belongs to the old package (com.ghonta.app). Add an Android app "com.shomoymoto.app" in the
-// Firebase console (with the debug, upload and Play signing SHA-1s) and put its app id here, or Google sign-in fails.
+// Firebase Android app "com.shomoymoto.app" (its debug / upload / Play signing SHA-1s must be added in the console).
 const String firebaseAndroidAppId = String.fromEnvironment(
   'FIREBASE_ANDROID_APP_ID',
-  defaultValue: '1:339278604248:android:a302f5424521e655eef4ad',
+  defaultValue: '1:339278604248:android:e6f5fd6294e03f76eef4ad',
 );
 const String firebaseIosAppId = String.fromEnvironment('FIREBASE_IOS_APP_ID');
 const String firebaseIosBundleId = String.fromEnvironment(
