@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../utils/goals_logic.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/common.dart';
+import 'goal_detail_screen.dart';
 import 'task_form.dart';
 import '../l10n/lang.dart';
 import '../utils/dates.dart' show fullDate;
@@ -30,7 +31,8 @@ List<String> get goalExamples => isBn
 class GoalsView extends StatelessWidget {
   const GoalsView({super.key});
 
-  Future<void> _openGoalDialog(
+  /// The New / Edit goal dialog (also opened from the goal's detail page).
+  static Future<void> openGoalDialog(
     BuildContext context, {
     Goal? goal,
     String? initialTitle,
@@ -48,7 +50,8 @@ class GoalsView extends StatelessWidget {
     }
   }
 
-  Future<void> _confirmDelete(BuildContext context, Goal g) async {
+  /// Asks, then deletes the goal (its tasks stay, unlinked). True when it was deleted.
+  static Future<bool> confirmDelete(BuildContext context, Goal g) async {
     final ok = await showConfirmDialog(
       context,
       title: tr('Delete this goal?', 'এই লক্ষ্যটি মুছবেন?'),
@@ -62,6 +65,7 @@ class GoalsView extends StatelessWidget {
       onConfirm: () => appState.deleteGoal(g),
     );
     if (ok == true) showToast(tr('Goal deleted', 'লক্ষ্য মুছে ফেলা হয়েছে'));
+    return ok == true;
   }
 
   @override
@@ -88,8 +92,9 @@ class GoalsView extends StatelessWidget {
       index: idx++,
       achieved: achieved,
       now: now,
-      onEdit: () => _openGoalDialog(context, goal: g),
-      onDelete: () => _confirmDelete(context, g),
+      onOpen: () => openGoalDetail(context, g.id),
+      onEdit: () => openGoalDialog(context, goal: g),
+      onDelete: () => confirmDelete(context, g),
       onAddTask: () => showTaskForm(context, initialGoalId: g.id),
     );
 
@@ -107,7 +112,7 @@ class GoalsView extends StatelessWidget {
             ),
             if (goals.isEmpty)
               _GoalsEmpty(
-                onExample: (t) => _openGoalDialog(context, initialTitle: t),
+                onExample: (t) => openGoalDialog(context, initialTitle: t),
               )
             else ...[
               if (sections.inProgress.isNotEmpty) ...[
@@ -136,7 +141,7 @@ class GoalsView extends StatelessWidget {
           bottom: 16,
           child: FloatingActionButton.extended(
             heroTag: 'goal',
-            onPressed: () => _openGoalDialog(context),
+            onPressed: () => openGoalDialog(context),
             icon: const Icon(Icons.add_rounded),
             label: Text(tr('New goal', 'নতুন লক্ষ্য')),
           ),
@@ -274,6 +279,7 @@ class _GoalCard extends StatelessWidget {
     required this.index,
     required this.achieved,
     required this.now,
+    required this.onOpen,
     required this.onEdit,
     required this.onDelete,
     required this.onAddTask,
@@ -282,7 +288,7 @@ class _GoalCard extends StatelessWidget {
   final int index;
   final bool achieved;
   final DateTime now;
-  final VoidCallback onEdit, onDelete, onAddTask;
+  final VoidCallback onOpen, onEdit, onDelete, onAddTask;
 
   @override
   Widget build(BuildContext context) {
@@ -362,133 +368,153 @@ class _GoalCard extends StatelessWidget {
               ),
             ],
           ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 4, 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              key: ValueKey('goal-open-${goal.id}'),
+              borderRadius: BorderRadius.circular(22),
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 4, 6),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    GoalRing(
-                      value: goal.progress / 100,
-                      label: '${n(goal.progress)}%',
-                      achieved: achieved,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              goal.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        GoalRing(
+                          value: goal.progress / 100,
+                          label: '${n(goal.progress)}%',
+                          achieved: achieved,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  goal.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                if (achieved)
+                                  chip(
+                                    tr('Achieved', 'পূরণ হয়েছে'),
+                                    Colors.white,
+                                    AppColors.blue,
+                                    icon: Icons.emoji_events_rounded,
+                                  )
+                                else if (deadline != null)
+                                  chip(
+                                    '${fullDate(goal.targetDate!)} · ${deadline.label}',
+                                    deadlineColor,
+                                    deadlineColor.withValues(alpha: 0.14),
+                                    icon: Icons.event_rounded,
+                                  )
+                                else
+                                  Text(
+                                    tr('No target date', 'কোনো শেষ তারিখ নেই'),
+                                    style: text.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        PopupMenuButton<String>(
+                          tooltip: tr('Goal options', 'লক্ষ্যের অপশন'),
+                          icon: const Icon(Icons.more_vert_rounded),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          onSelected: (v) =>
+                              v == 'edit' ? onEdit() : onDelete(),
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: _MenuRow(
+                                Icons.edit_outlined,
+                                tr('Edit goal', 'লক্ষ্য এডিট করুন'),
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            if (achieved)
-                              chip(
-                                tr('Achieved', 'পূরণ হয়েছে'),
-                                Colors.white,
-                                AppColors.blue,
-                                icon: Icons.emoji_events_rounded,
-                              )
-                            else if (deadline != null)
-                              chip(
-                                '${fullDate(goal.targetDate!)} · ${deadline.label}',
-                                deadlineColor,
-                                deadlineColor.withValues(alpha: 0.14),
-                                icon: Icons.event_rounded,
-                              )
-                            else
-                              Text(
-                                tr('No target date', 'কোনো শেষ তারিখ নেই'),
-                                style: text.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: _MenuRow(
+                                Icons.delete_outline_rounded,
+                                tr('Delete goal', 'লক্ষ্য মুছুন'),
+                                danger: true,
                               ),
+                            ),
                           ],
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          chip(
+                            tr(
+                              '${goal.completed} done',
+                              '${n(goal.completed)}টি শেষ',
+                            ),
+                            softFg,
+                            softBg,
+                          ),
+                          chip(
+                            tr(
+                              '${goal.pending} pending',
+                              '${n(goal.pending)}টি বাকি',
+                            ),
+                            blueText,
+                            blueTint,
+                          ),
+                          // "0 missed" is noise: only shown when something was missed
+                          if (missedOn)
+                            chip(
+                              tr(
+                                '${goal.missed} missed',
+                                '${n(goal.missed)}টি মিস',
+                              ),
+                              AppColors.rose,
+                              AppColors.rose.withValues(alpha: 0.14),
+                            ),
+                        ],
                       ),
                     ),
-                    PopupMenuButton<String>(
-                      tooltip: tr('Goal options', 'লক্ষ্যের অপশন'),
-                      icon: const Icon(Icons.more_vert_rounded),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: _MenuRow(
-                            Icons.edit_outlined,
-                            tr('Edit goal', 'লক্ষ্য এডিট করুন'),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        TextButton.icon(
+                          onPressed: onAddTask,
+                          icon: const Icon(Icons.add_task_rounded, size: 18),
+                          label: Text(tr('Add task', 'কাজ যোগ করুন')),
+                        ),
+                        const Spacer(),
+                        Text(
+                          tr('Details', 'বিস্তারিত'),
+                          style: text.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: blueText,
                           ),
                         ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: _MenuRow(
-                            Icons.delete_outline_rounded,
-                            tr('Delete goal', 'লক্ষ্য মুছুন'),
-                            danger: true,
-                          ),
-                        ),
+                        Icon(Icons.chevron_right_rounded, color: blueText),
+                        const SizedBox(width: 8),
                       ],
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      chip(
-                        tr(
-                          '${goal.completed} done',
-                          '${n(goal.completed)}টি শেষ',
-                        ),
-                        softFg,
-                        softBg,
-                      ),
-                      chip(
-                        tr(
-                          '${goal.pending} pending',
-                          '${n(goal.pending)}টি বাকি',
-                        ),
-                        blueText,
-                        blueTint,
-                      ),
-                      // "0 missed" is noise: only shown when something was missed
-                      if (missedOn)
-                        chip(
-                          tr(
-                            '${goal.missed} missed',
-                            '${n(goal.missed)}টি মিস',
-                          ),
-                          AppColors.rose,
-                          AppColors.rose.withValues(alpha: 0.14),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: onAddTask,
-                    icon: const Icon(Icons.add_task_rounded, size: 18),
-                    label: Text(tr('Add task', 'কাজ যোগ করুন')),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

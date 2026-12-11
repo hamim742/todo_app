@@ -328,4 +328,62 @@ void main() {
     expect((lightBg, lightFg), (AppColors.aquaSoft, AppColors.blue));
     expect((darkBg, darkFg), (AppColors.navy, AppColors.aqua));
   });
+
+  testWidgets('tapping a goal opens its page with every task and progress', (
+    tester,
+  ) async {
+    final server = FakeServer();
+    final goal = server.addGoal(
+      'Quran in Ramadan',
+      target: inDays(60),
+      completed: 1,
+      pending: 2,
+    );
+    final id = goal['id'] as String;
+    server
+      ..addTask('Read Juz 1', goalId: id, done: true)
+      ..addTask('Read Juz 2', goalId: id, due: inDays(1))
+      ..addTask('Read Juz 3', goalId: id, due: inDays(2))
+      ..addTask('Buy groceries'); // not part of the goal
+    await openGoals(tester, server, () async {
+      await tester.tap(find.byKey(ValueKey('goal-open-$id')));
+      await settle(tester, 1200);
+
+      // the detail page: title, overall progress and counts
+      expect(find.byKey(const ValueKey('goal-detail-title')), findsOneWidget);
+      expect(find.text('1 of 3 tasks done'), findsOneWidget);
+      expect(find.text('33%'), findsWidgets);
+
+      // all of the goal's tasks, grouped; other tasks are not shown
+      expect(find.text('To do'), findsWidgets);
+      expect(find.text('Done'), findsWidgets);
+      expect(find.text('Read Juz 1'), findsOneWidget);
+      expect(find.text('Read Juz 2'), findsOneWidget);
+      expect(find.text('Read Juz 3'), findsOneWidget);
+      expect(find.text('Buy groceries'), findsNothing);
+
+      // can add a task straight from here
+      expect(find.byKey(const ValueKey('goal-detail-add')), findsOneWidget);
+
+      // back to the list
+      await tester.pageBack();
+      await settle(tester, 800);
+      expect(find.byKey(ValueKey('goal-open-$id')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('a goal with no tasks shows a prompt to add the first one', (
+    tester,
+  ) async {
+    final server = FakeServer();
+    final id = server.addGoal('Launch my app')['id'] as String;
+    await openGoals(tester, server, () async {
+      await tester.tap(find.byKey(ValueKey('goal-open-$id')));
+      await settle(tester, 1200);
+      expect(find.text('Add the first task for this goal'), findsOneWidget);
+      expect(find.text('No tasks yet'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

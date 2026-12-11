@@ -253,7 +253,8 @@ class FakeServer {
         return _ok(goals[i]);
       }
     }
-    if (serverDown && (path.startsWith('/tasks') || path.startsWith('/goals'))) {
+    if (serverDown &&
+        (path.startsWith('/tasks') || path.startsWith('/goals'))) {
       return _err(500, 'Something went wrong');
     }
     if (path == '/tasks' && req.method == 'GET') return _ok(tasks);
@@ -369,7 +370,12 @@ class FakeServer {
     return g;
   }
 
-  Map<String, dynamic> addTask(String title, {DateTime? due}) {
+  Map<String, dynamic> addTask(
+    String title, {
+    DateTime? due,
+    String? goalId,
+    bool done = false,
+  }) {
     final t = {
       'id': 'seed${tasks.length}',
       'title': title,
@@ -380,8 +386,9 @@ class FakeServer {
           .toIso8601String(),
       'remindBefore': 0,
       'repeat': 'none',
-      'status': 'pending',
-      'goalId': null,
+      'status': done ? 'completed' : 'pending',
+      if (done) 'completedAt': DateTime.now().toUtc().toIso8601String(),
+      'goalId': goalId,
       'snoozedUntil': null,
     };
     tasks.add(t);
