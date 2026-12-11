@@ -67,6 +67,9 @@ class FakeServer {
   /// The e-mailed 6-digit code every code step accepts.
   static const otp = '123456';
   int resendAfterSeconds = 60;
+  String? resetTicket, resetEmail; // issued by verify-reset-otp
+  bool resetTicketExpired =
+      false; // reset-password answers 400 'session expired'
   Map<String, dynamic>? pendingSignup; // {name,email} waiting for its code
 
   Map<String, dynamic> _info(String email) => {
@@ -153,9 +156,20 @@ class FakeServer {
       pendingSignup = null;
       return _ok({'accessToken': 'account-token', 'user': user, 'merged': 0});
     }
-    if (path == '/auth/reset-password') {
+    if (path == '/auth/verify-reset-otp') {
       if (body['otp'] != otp) return _err(400, 'Incorrect code. 4 tries left.');
-      user = _account('Hamim', body['email'] as String)..['isVerified'] = true;
+      resetEmail = body['email'] as String;
+      resetTicket = 'reset-ticket';
+      return _ok({'resetToken': resetTicket, 'expiresInSeconds': 900});
+    }
+    if (path == '/auth/reset-password') {
+      if (resetTicketExpired ||
+          resetTicket == null ||
+          body['resetToken'] != resetTicket) {
+        return _err(400, 'This reset session has expired. Please start again.');
+      }
+      resetTicket = null;
+      user = _account('Hamim', resetEmail!)..['isVerified'] = true;
       return _ok({'accessToken': 'account-token', 'user': user});
     }
     if (path == '/auth/login') {

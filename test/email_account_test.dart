@@ -165,25 +165,40 @@ void main() {
       }, server.client);
     });
 
-    testWidgets('code + new password resets and signs in; wrong code errors', (
+    Future<void> toCodeStep(WidgetTester tester) async {
+      appState.start();
+      await settle(tester, 2500);
+      await tester.pumpWidget(_host(email: ' me@example.com '));
+      await tester.tap(find.text('open'));
+      await settle(tester, 500);
+      await tester.tap(find.text('Send code'));
+      await settle(tester, 600);
+    }
+
+    Future<void> toPasswordStep(WidgetTester tester) async {
+      await toCodeStep(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('code-field')),
+        FakeServer.otp,
+      );
+      await tester.tap(find.text('Verify'));
+      await settle(tester, 500);
+      expect(find.text('Code verified'), findsOneWidget);
+      await settle(tester, 1500); // moves on by itself
+    }
+
+    testWidgets('three steps: wrong code, verified, mismatch, success', (
       tester,
     ) async {
       tall(tester);
       final server = FakeServer();
       await http.runWithClient(() async {
-        appState.start();
-        await settle(tester, 2500);
-        await tester.pumpWidget(_host(email: ' me@example.com '));
-        await tester.tap(find.text('open'));
-        await settle(tester, 500);
-        await tester.tap(find.text('Send code'));
-        await settle(tester, 600);
+        await toCodeStep(tester);
         expect(server.bodies['POST /auth/forgot-password'], {
           'email': 'me@example.com',
           'lang': 'en',
         });
         expect(find.text('Check your email'), findsOneWidget);
-        expect(find.textContaining('me@example.com'), findsOneWidget);
 
         // resend is locked while the countdown runs, then unlocks
         TextButton resend() => tester.widget<TextButton>(
@@ -197,29 +212,132 @@ void main() {
           find.byKey(const ValueKey('code-field')),
           '000000',
         );
-        await tester.enterText(
-          find.widgetWithText(TextField, 'New password'),
-          'newpass1',
-        );
-        await tester.tap(find.text('Reset password'));
+        await tester.tap(find.text('Verify'));
         await settle(tester, 600);
         expect(find.text('Incorrect code. 4 tries left.'), findsOneWidget);
-        expect(appState.isGuest, isTrue);
+        expect(find.byKey(const ValueKey('forgot-sent')), findsOneWidget);
 
         await tester.enterText(
           find.byKey(const ValueKey('code-field')),
           FakeServer.otp,
         );
-        await tester.tap(find.text('Reset password'));
-        await settle(tester, 1500);
-        expect(server.bodies['POST /auth/reset-password'], {
+        await tester.tap(find.text('Verify'));
+        await settle(tester, 500);
+        expect(find.text('Code verified'), findsOneWidget);
+        expect(server.bodies['POST /auth/verify-reset-otp'], {
           'email': 'me@example.com',
           'otp': FakeServer.otp,
+        });
+        await settle(tester, 1500);
+        expect(
+          find.byKey(const ValueKey('forgot-password-step')),
+          findsOneWidget,
+        );
+
+        await tester.enterText(
+          find.byKey(const ValueKey('new-password')),
+          'newpass1',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('confirm-password')),
+          'different',
+        );
+        await tester.tap(find.text('Save'));
+        await settle(tester, 400);
+        expect(find.text('Passwords do not match'), findsOneWidget);
+        expect(server.requests, isNot(contains('POST /auth/reset-password')));
+
+        await tester.enterText(
+          find.byKey(const ValueKey('confirm-password')),
+          'newpass1',
+        );
+        await tester.tap(find.text('Save'));
+        await settle(tester, 1500);
+        expect(server.bodies['POST /auth/reset-password'], {
+          'resetToken': 'reset-ticket',
           'password': 'newpass1',
           'lang': 'en',
         });
         expect(appState.isGuest, isFalse);
         expect(find.byType(ForgotPasswordDialog), findsNothing);
+        expect(tester.takeException(), isNull);
+        appState.stopTicker();
+      }, server.client);
+    });
+
+    testWidgets('expired reset ticket sends the user back to the e-mail step', (
+      tester,
+    ) async {
+      tall(tester);
+      final server = FakeServer();
+      await http.runWithClient(() async {
+        await toPasswordStep(tester);
+        server.resetTicketExpired = true;
+        await tester.enterText(
+          find.byKey(const ValueKey('new-password')),
+          'newpass1',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('confirm-password')),
+          'newpass1',
+        );
+        await tester.tap(find.text('Save'));
+        await settle(tester, 800);
+        expect(find.byKey(const ValueKey('forgot-form')), findsOneWidget);
+        expect(
+          find.text('Your reset session expired. Please start again.'),
+          findsOneWidget,
+        );
+        expect(appState.isGuest, isTrue);
+        expect(tester.takeException(), isNull);
+        appState.stopTicker();
+      }, server.client);
+    });
+
+    testWidgets('Bangla: every step fits at 320dp', (tester) async {
+      tall(tester);
+      tester.view.physicalSize = const Size(320, 700);
+      appLang.value = AppLang.bn;
+      addTearDown(() => appLang.value = AppLang.en);
+      final server = FakeServer();
+      await http.runWithClient(() async {
+        appState.start();
+        await settle(tester, 2500);
+        await tester.pumpWidget(_host(email: 'me@example.com'));
+        await tester.tap(find.text('open'));
+        await settle(tester, 500);
+        await tester.tap(find.text('কোড পাঠান'));
+        await settle(tester, 600);
+        expect(find.byKey(const ValueKey('forgot-sent')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.enterText(
+          find.byKey(const ValueKey('code-field')),
+          '000000',
+        );
+        await tester.tap(find.text('ভেরিফাই করুন'));
+        await settle(tester, 600);
+        expect(find.textContaining('কোডটি ভুল'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.enterText(
+          find.byKey(const ValueKey('code-field')),
+          FakeServer.otp,
+        );
+        await tester.tap(find.text('ভেরিফাই করুন'));
+        await settle(tester, 500);
+        expect(find.text('কোড ঠিক আছে'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await settle(tester, 1500);
+        await tester.enterText(
+          find.byKey(const ValueKey('new-password')),
+          'newpass1',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('confirm-password')),
+          'x',
+        );
+        await tester.tap(find.text('সংরক্ষণ'));
+        await settle(tester, 400);
+        expect(find.text('পাসওয়ার্ড দুটি মিলছে না'), findsOneWidget);
         expect(tester.takeException(), isNull);
         appState.stopTicker();
       }, server.client);

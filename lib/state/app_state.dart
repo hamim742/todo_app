@@ -102,7 +102,9 @@ class AuthOutcome {
     this.merged = 0,
     this.cancelled = false,
     this.needsSetup = false,
+    this.statusCode,
   });
+  final int? statusCode;
   final String? error;
   final int merged; // tasks moved from this device's guest into the account
   final bool cancelled; // user closed the Google picker
@@ -1418,10 +1420,37 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Sets the new password with the e-mailed code and signs the user in (other devices are signed out by the server).
-  Future<AuthOutcome> resetPassword({
+  /// Step 2 of a password reset: checks the e-mailed code and returns a short-lived reset ticket (the code is used up).
+  Future<({String? error, String? token})> verifyResetOtp({
     required String email,
     required String otp,
+  }) async {
+    try {
+      final data = await api.post(
+        '/auth/verify-reset-otp',
+        retryOn401: false,
+        body: {'email': email.trim(), 'otp': otp},
+      );
+      final token = data is Map ? data['resetToken'] as String? : null;
+      if (token == null || token.isEmpty) {
+        return (
+          error: tr(
+            'Something went wrong. Please try again.',
+            'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।',
+          ),
+          token: null,
+        );
+      }
+      return (error: null, token: token);
+    } on ApiException catch (e) {
+      return (error: localizeAuthError(e.message), token: null);
+    }
+  }
+
+  /// Step 3: sets the new password with the reset ticket and signs the user in (other devices are signed out by the
+  /// server). A 400 means the ticket expired ([AuthOutcome.statusCode]).
+  Future<AuthOutcome> resetPassword({
+    required String resetToken,
     required String password,
   }) async {
     await _connectLocalGuest();
@@ -1430,8 +1459,7 @@ class AppState extends ChangeNotifier {
         '/auth/reset-password',
         retryOn401: false,
         body: {
-          'email': email.trim(),
-          'otp': otp,
+          'resetToken': resetToken,
           'password': password,
           'lang': appLang.value.name,
         },
@@ -1439,7 +1467,10 @@ class AppState extends ChangeNotifier {
       await _adopt(data, resetData: true, method: signInMethodEmail);
       return const AuthOutcome();
     } on ApiException catch (e) {
-      return AuthOutcome(error: localizeAuthError(e.message));
+      return AuthOutcome(
+        error: localizeAuthError(e.message),
+        statusCode: e.statusCode,
+      );
     }
   }
 

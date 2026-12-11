@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,8 +22,10 @@ Future<bool?> showForgotPasswordDialog(
   builder: (_) => ForgotPasswordDialog(initialEmail: email),
 );
 
-/// Two steps in one card: enter the e-mail -> we send a 6-digit code -> enter the code + a new password. Success
-/// signs the user in.
+enum _Step { email, code, verified, password }
+
+/// Three steps in one card: e-mail -> 6-digit code (own screen) -> new password. The code step trades the code for a
+/// short-lived reset ticket; the last step uses the ticket to set the password and signs the user in.
 class ForgotPasswordDialog extends StatefulWidget {
   const ForgotPasswordDialog({super.key, this.initialEmail = ''});
   final String initialEmail;
@@ -34,15 +38,20 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
   late final _email = TextEditingController(text: widget.initialEmail.trim());
   final _code = TextEditingController();
   final _pass = TextEditingController();
+  final _confirm = TextEditingController();
+  _Step _step = _Step.email;
   bool _busy = false, _resending = false, _show = false;
-  String? _fieldError, _error, _sentTo, _passError;
+  String? _fieldError, _error, _sentTo, _passError, _confirmError, _ticket;
   int _resendSeconds = 60, _resendEpoch = 0;
+  Timer? _advance;
 
   @override
   void dispose() {
+    _advance?.cancel();
     _email.dispose();
     _code.dispose();
     _pass.dispose();
+    _confirm.dispose();
     super.dispose();
   }
 
@@ -79,6 +88,8 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
       _busy = false;
       if (r.ok) {
         _sentTo = email;
+        _step = _Step.code;
+        _code.clear();
         _resendSeconds = r.resendAfter;
         _resendEpoch++;
       } else {
@@ -106,35 +117,72 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
     });
   }
 
-  Future<void> _reset() async {
+  Future<void> _verifyCode() async {
     if (_busy) return;
-    final code = _code.text.trim(), pass = _pass.text;
-    String? codeErr;
+    final code = _code.text.trim();
     if (code.length != 6) {
-      codeErr = tr('Enter the 6-digit code', '৬ সংখ্যার কোডটি লিখুন');
+      setState(
+        () => _error = tr('Enter the 6-digit code', '৬ সংখ্যার কোডটি লিখুন'),
+      );
+      return;
     }
+    HapticFeedback.lightImpact();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    ({String? error, String? token}) r;
+    try {
+      r = await appState.verifyResetOtp(email: _sentTo!, otp: code);
+    } catch (_) {
+      r = (error: _generic, token: null);
+    }
+    if (!mounted) return;
+    if (r.token == null) {
+      setState(() {
+        _busy = false;
+        _error = r.error ?? _generic;
+      });
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _ticket = r.token;
+      _step = _Step.verified;
+    });
+    _advance = Timer(const Duration(milliseconds: 1100), _toPassword);
+  }
+
+  void _toPassword() {
+    _advance?.cancel();
+    if (!mounted || _step != _Step.verified) return;
+    setState(() => _step = _Step.password);
+  }
+
+  Future<void> _save() async {
+    if (_busy) return;
+    final pass = _pass.text;
     final passErr = pass.length < 6
         ? tr('At least 6 characters', 'কমপক্ষে ৬ অক্ষর')
         : null;
-    if (codeErr != null || passErr != null) {
+    final confirmErr = passErr == null && _confirm.text != pass
+        ? tr('Passwords do not match', 'পাসওয়ার্ড দুটি মিলছে না')
+        : null;
+    if (passErr != null || confirmErr != null) {
       setState(() {
-        _error = codeErr;
         _passError = passErr;
+        _confirmError = confirmErr;
       });
       return;
     }
     HapticFeedback.lightImpact();
     setState(() {
       _busy = true;
-      _error = _passError = null;
+      _error = _passError = _confirmError = null;
     });
     AuthOutcome o;
     try {
-      o = await appState.resetPassword(
-        email: _sentTo!,
-        otp: code,
-        password: pass,
-      );
+      o = await appState.resetPassword(resetToken: _ticket!, password: pass);
     } catch (_) {
       o = AuthOutcome(error: _generic);
     }
@@ -147,6 +195,20 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
           'পাসওয়ার্ড বদলানো হয়েছে · আপনি লগইন করা আছেন',
         ),
       );
+    } else if (o.statusCode == 400) {
+      // the reset ticket ran out: start again from the e-mail
+      setState(() {
+        _busy = false;
+        _step = _Step.email;
+        _ticket = null;
+        _pass.clear();
+        _confirm.clear();
+        _code.clear();
+        _error = tr(
+          'Your reset session expired. Please start again.',
+          'রিসেটের সময় শেষ হয়ে গেছে। আবার শুরু করুন।',
+        );
+      });
     } else {
       setState(() {
         _busy = false;
@@ -155,13 +217,13 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
     }
   }
 
-  Widget _form(BuildContext context) => AppDialog(
+  Widget _emailStep(BuildContext context) => AppDialog(
     key: const ValueKey('forgot-form'),
     icon: Icons.lock_reset_rounded,
     title: tr('Forgot password?', 'পাসওয়ার্ড ভুলে গেছেন?'),
     message: tr(
-      "Enter your account's email and we'll send you a 6-digit code to set a new password.",
-      'আপনার অ্যাকাউন্টের ইমেইল লিখুন। নতুন পাসওয়ার্ড দেওয়ার জন্য একটি ৬ সংখ্যার কোড পাঠাব।',
+      "Enter your account's email and we'll send you a 6-digit code.",
+      'আপনার অ্যাকাউন্টের ইমেইল লিখুন। আমরা একটি ৬ সংখ্যার কোড পাঠাব।',
     ),
     canPop: !_busy,
     content: Column(
@@ -200,90 +262,159 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
     ),
   );
 
-  Widget _codeStep(BuildContext context) {
-    return AppDialog(
-      key: const ValueKey('forgot-sent'),
-      icon: Icons.mark_email_read_outlined,
-      title: tr('Check your email', 'ইমেইল দেখুন'),
-      message: tr(
-        'We sent a 6-digit code to $_sentTo. It works for ${n(10)} minutes. Check Spam too.',
-        '$_sentTo ঠিকানায় একটি ৬ সংখ্যার কোড পাঠিয়েছি। কোডটি ${n(10)} মিনিট কাজ করবে। স্প্যামও দেখুন।',
-      ),
-      canPop: !_busy,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CodeField(
-            controller: _code,
-            enabled: !_busy,
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
+  Widget _codeStep(BuildContext context) => AppDialog(
+    key: const ValueKey('forgot-sent'),
+    icon: Icons.mark_email_read_outlined,
+    title: tr('Check your email', 'ইমেইল দেখুন'),
+    message: tr(
+      'We sent a 6-digit code to $_sentTo. It works for ${n(10)} minutes. Check Spam too.',
+      '$_sentTo ঠিকানায় একটি ৬ সংখ্যার কোড পাঠিয়েছি। কোডটি ${n(10)} মিনিট কাজ করবে। স্প্যামও দেখুন।',
+    ),
+    canPop: !_busy,
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CodeField(
+          controller: _code,
+          enabled: !_busy,
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+          onSubmitted: _verifyCode,
+        ),
+        AppDialogError(_error),
+        Align(
+          child: ResendButton(
+            seconds: _resendSeconds,
+            epoch: _resendEpoch,
+            busy: _busy || _resending,
+            onResend: _resend,
           ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _pass,
-            enabled: !_busy,
-            obscureText: !_show,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _reset(),
-            decoration:
-                fieldDecoration(
-                  context,
-                  tr('New password', 'নতুন পাসওয়ার্ড'),
-                  error: _passError,
-                  icon: Icons.lock_outline_rounded,
-                ).copyWith(
-                  suffixIcon: IconButton(
-                    tooltip: _show
-                        ? tr('Hide password', 'পাসওয়ার্ড লুকান')
-                        : tr('Show password', 'পাসওয়ার্ড দেখান'),
-                    icon: Icon(
-                      _show
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                    ),
-                    onPressed: () => setState(() => _show = !_show),
-                  ),
-                ),
+        ),
+        TextButton(
+          key: const ValueKey('change-email'),
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                  _step = _Step.email;
+                  _error = null;
+                  _code.clear();
+                }),
+          child: Text(tr('Change email', 'ইমেইল বদলান')),
+        ),
+      ],
+    ),
+    actions: AppDialogActions(
+      confirmLabel: tr('Verify', 'ভেরিফাই করুন'),
+      cancelLabel: tr('Cancel', 'বাতিল'),
+      busy: _busy,
+      onConfirm: _verifyCode,
+      onCancel: () => Navigator.pop(context),
+    ),
+  );
+
+  Widget _verifiedStep(BuildContext context) => AppDialog(
+    key: const ValueKey('forgot-verified'),
+    icon: Icons.check_circle_outline_rounded,
+    title: tr('Code verified', 'কোড ঠিক আছে'),
+    message: tr('Now choose a new password.', 'এবার নতুন পাসওয়ার্ড বেছে নিন।'),
+    actions: AppDialogActions(
+      confirmLabel: tr('Continue', 'এগিয়ে যান'),
+      cancelLabel: null,
+      onConfirm: _toPassword,
+    ),
+  );
+
+  InputDecoration _passDecoration(
+    BuildContext context,
+    String label,
+    String? error,
+  ) =>
+      fieldDecoration(
+        context,
+        label,
+        error: error,
+        icon: Icons.lock_outline_rounded,
+      ).copyWith(
+        suffixIcon: IconButton(
+          tooltip: _show
+              ? tr('Hide password', 'পাসওয়ার্ড লুকান')
+              : tr('Show password', 'পাসওয়ার্ড দেখান'),
+          icon: Icon(
+            _show ? Icons.visibility_off_outlined : Icons.visibility_outlined,
           ),
-          AppDialogError(_error),
-          Align(
-            child: ResendButton(
-              seconds: _resendSeconds,
-              epoch: _resendEpoch,
-              busy: _busy || _resending,
-              onResend: _resend,
-            ),
+          onPressed: () => setState(() => _show = !_show),
+        ),
+      );
+
+  Widget _passwordStep(BuildContext context) => AppDialog(
+    key: const ValueKey('forgot-password-step'),
+    icon: Icons.lock_outline_rounded,
+    title: tr('New password', 'নতুন পাসওয়ার্ড'),
+    message: tr(
+      'Choose a new password for your account.',
+      'আপনার অ্যাকাউন্টের জন্য নতুন পাসওয়ার্ড দিন।',
+    ),
+    canPop: !_busy,
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: const ValueKey('new-password'),
+          controller: _pass,
+          enabled: !_busy,
+          autofocus: true,
+          obscureText: !_show,
+          textInputAction: TextInputAction.next,
+          onChanged: (_) {
+            if (_passError != null) setState(() => _passError = null);
+          },
+          decoration: _passDecoration(
+            context,
+            tr('New password', 'নতুন পাসওয়ার্ড'),
+            _passError,
           ),
-          TextButton(
-            key: const ValueKey('change-email'),
-            onPressed: _busy
-                ? null
-                : () => setState(() {
-                    _sentTo = null;
-                    _error = _passError = null;
-                    _code.clear();
-                  }),
-            child: Text(tr('Change email', 'ইমেইল বদলান')),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          key: const ValueKey('confirm-password'),
+          controller: _confirm,
+          enabled: !_busy,
+          obscureText: !_show,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) {
+            if (_confirmError != null) setState(() => _confirmError = null);
+          },
+          onSubmitted: (_) => _save(),
+          decoration: _passDecoration(
+            context,
+            tr('Confirm password', 'পাসওয়ার্ড আবার লিখুন'),
+            _confirmError,
           ),
-        ],
-      ),
-      actions: AppDialogActions(
-        confirmLabel: tr('Reset password', 'পাসওয়ার্ড বদলান'),
-        cancelLabel: tr('Cancel', 'বাতিল'),
-        busy: _busy,
-        onConfirm: _reset,
-        onCancel: () => Navigator.pop(context),
-      ),
-    );
-  }
+        ),
+        AppDialogError(_error),
+      ],
+    ),
+    actions: AppDialogActions(
+      confirmLabel: tr('Save', 'সংরক্ষণ'),
+      cancelLabel: tr('Cancel', 'বাতিল'),
+      busy: _busy,
+      onConfirm: _save,
+      onCancel: () => Navigator.pop(context),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
     duration: const Duration(milliseconds: 220),
     switchInCurve: Curves.easeOutCubic,
-    child: _sentTo == null ? _form(context) : _codeStep(context),
+    child: switch (_step) {
+      _Step.email => _emailStep(context),
+      _Step.code => _codeStep(context),
+      _Step.verified => _verifiedStep(context),
+      _Step.password => _passwordStep(context),
+    },
   );
 }
