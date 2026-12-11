@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 class FakeServer {
   final tasks = <Map<String, dynamic>>[];
   final goals = <Map<String, dynamic>>[];
+  final expenses = <Map<String, dynamic>>[];
   bool failGoalPatch = false; // PATCH /goals/:id is refused (400): the server says no, it is not an outage
   final requests = <String>[]; // "METHOD /path"
   final bodies =
@@ -251,6 +252,53 @@ class FakeServer {
           'targetDate': body['targetDate'],
         };
         return _ok(goals[i]);
+      }
+    }
+    if (serverDown && path.startsWith('/expenses')) {
+      return _err(500, 'Something went wrong');
+    }
+    if (path == '/expenses' && req.method == 'GET') {
+      final from = DateTime.tryParse(req.url.queryParameters['from'] ?? '');
+      final to = DateTime.tryParse(req.url.queryParameters['to'] ?? '');
+      final list =
+          expenses.where((e) {
+            final d = DateTime.parse(e['spentOn'] as String);
+            return (from == null || !d.isBefore(from)) &&
+                (to == null || d.isBefore(to));
+          }).toList()..sort(
+            (a, b) =>
+                (b['spentOn'] as String).compareTo(a['spentOn'] as String),
+          );
+      return _ok(list);
+    }
+    if (path == '/expenses' && req.method == 'POST') {
+      final amount = body['amount'];
+      if (amount is! int || amount < 1) return _err(400, 'Invalid amount');
+      final e = <String, dynamic>{
+        'id': 'exp${_seq++}',
+        'amount': amount,
+        'category': body['category'] ?? 'other',
+        'note': body['note'],
+        'spentOn': body['spentOn'] ?? DateTime.now().toUtc().toIso8601String(),
+      };
+      expenses.add(e);
+      return _ok(e);
+    }
+    final em = RegExp(r'^/expenses/([^/]+)$').firstMatch(path);
+    if (em != null) {
+      final i = expenses.indexWhere((x) => x['id'] == em.group(1));
+      if (i < 0) return _err(404, 'Expense not found');
+      if (req.method == 'DELETE') {
+        expenses.removeAt(i);
+        return _ok(null);
+      }
+      if (req.method == 'PATCH') {
+        expenses[i] = {
+          ...expenses[i],
+          for (final k in ['amount', 'category', 'note', 'spentOn'])
+            if (body.containsKey(k)) k: body[k],
+        };
+        return _ok(expenses[i]);
       }
     }
     if (serverDown &&

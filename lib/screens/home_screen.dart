@@ -17,6 +17,7 @@ import '../widgets/common.dart';
 import '../widgets/sync_status.dart';
 import 'alarm_reliability_screen.dart';
 import 'completed_view.dart';
+import 'expenses_screen.dart';
 import 'onboarding.dart';
 import 'prayer_times_screen.dart';
 import 'ramadan_screen.dart';
@@ -645,6 +646,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Text(_title(_tab), key: ValueKey(_tab)),
             ),
             actions: [
+              if (_tab == tabToday)
+                IconButton(
+                  key: const ValueKey('open-expenses'),
+                  tooltip: tr('Expenses', 'হিসাব'),
+                  icon: const Icon(Icons.account_balance_wallet_rounded),
+                  onPressed: () => openExpenses(context),
+                ),
               if (_tab == tabToday)
                 IconButton(
                   key: const ValueKey('open-completed'),
