@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:http/http.dart' as http;
@@ -160,6 +161,9 @@ List<PlannedAlarm> planTaskAlarms(Iterable<Task> tasks, DateTime now) {
       h.repeat,
       now,
       days: h.repeatDays,
+      // Android has no 64-alarm cap, so a repeating task keeps ringing for ~a month even if the app stays closed
+      count: (!kIsWeb && Platform.isAndroid) ? 30 : 3,
+      within: Duration(days: (!kIsWeb && Platform.isAndroid) ? 30 : 8),
     );
     for (var i = 0; i < next.length; i++) {
       // a prayer-anchored repeat follows the prayer, which moves a little every day
@@ -341,11 +345,23 @@ Future<void> _scheduleAt(
     androidScheduleMode: mode,
     payload: payload,
   );
+  // never schedule into the past (the plugin throws) — an alarm due within the next second rings 2 s from now
+  final floor = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 2));
+  if (at.isBefore(floor)) {
+    if (at.isBefore(floor.subtract(const Duration(minutes: 1)))) return;
+    at = floor;
+  }
   try {
     await go(AndroidScheduleMode.exactAllowWhileIdle);
-  } catch (_) {
+  } on PlatformException {
     // Exact-alarm permission denied: fall back to an approximate alarm.
-    await go(AndroidScheduleMode.inexactAllowWhileIdle);
+    try {
+      await go(AndroidScheduleMode.inexactAllowWhileIdle);
+    } catch (e) {
+      debugPrint('schedule failed ($id): $e');
+    }
+  } catch (e) {
+    debugPrint('schedule failed ($id): $e');
   }
 }
 
@@ -501,7 +517,7 @@ class NotificationService {
   }
 
   // iOS keeps only the 64 soonest pending notifications.
-  static const _maxScheduled = 60;
+  static final _maxScheduled = Platform.isIOS ? 60 : 300;
 
   Future<void> init() async {
     if (kIsWeb || _ready) return;
@@ -602,10 +618,6 @@ class NotificationService {
     );
   }
 
-  /// Rings a one-off alarm shortly, so the user can check sound, permissions and lock-screen behaviour.
-  Future<bool> scheduleTest({int seconds = 5}) async =>
-      await scheduleTestAlarm(after: Duration(seconds: seconds)) != null;
-
   /// "Test my alarm": the same alarm look, channel and scheduling as a task reminder, ringing after [after].
   /// Returns when it will ring (null when alarms aren't available here). The time is remembered, so a sync that
   /// replaces all notifications (see [syncReminders]) puts the test back.
@@ -687,7 +699,9 @@ class NotificationService {
     List<WeeklyNudge> weekly = const [],
   }) async {
     if (!_ready) return;
-    await _plugin.cancelAll();
+    // Overwrite by id first, then drop only the stale ones — a crash half-way never leaves the user with no
+    // alarms, and a notification that is ringing right now is left alone.
+    final keep = <int>{};
     final now = DateTime.now();
     // a "Test my alarm" that is still waiting must survive this clean-up
     final testAtMs = (await SharedPreferences.getInstance()).getInt(
@@ -695,11 +709,15 @@ class NotificationService {
     );
     if (testAtMs != null) {
       final testAt = DateTime.fromMillisecondsSinceEpoch(testAtMs);
-      if (testAt.isAfter(now)) await _scheduleTest(testAt);
+      if (testAt.isAfter(now)) {
+        keep.add(kTestAlarmId);
+        await _scheduleTest(testAt);
+      }
     }
     final upcoming = planTaskAlarms(tasks, now);
 
     for (final n in planning) {
+      keep.add(n.id);
       await _scheduleAt(
         _plugin,
         id: n.id,
@@ -712,6 +730,7 @@ class NotificationService {
     }
 
     for (final w in weekly) {
+      keep.add(w.id);
       await _scheduleAt(
         _plugin,
         id: w.id,
@@ -725,6 +744,7 @@ class NotificationService {
 
     // Sehri wakes you like an alarm clock; Iftar is a normal (sounding) reminder
     for (final r in ramadan) {
+      keep.add(r.id);
       await _scheduleAt(
         _plugin,
         id: r.id,
@@ -751,6 +771,7 @@ class NotificationService {
     for (final a in upcoming.take(room)) {
       final body = a.body();
       final fs = isFullScreenFor(a.task, fullScreen);
+      keep.add(a.id);
       await _scheduleAt(
         _plugin,
         id: a.id,
@@ -765,6 +786,13 @@ class NotificationService {
           fullScreen: fs,
         ),
       );
+    }
+    try {
+      for (final p in await _plugin.pendingNotificationRequests()) {
+        if (!keep.contains(p.id)) await _plugin.cancel(id: p.id);
+      }
+    } catch (e) {
+      debugPrint('cleanup failed: $e');
     }
   }
 

@@ -1321,7 +1321,7 @@ class _SettingsViewState extends State<SettingsView>
 
 // ---------------------------------------------------------------------- sheets & dialogs (own their controllers)
 
-/// Notification / exact-alarm permission status with the existing tr("Allow", 'অনুমতি দিন') and tr("Send test alarm", 'টেস্ট অ্যালার্ম বাজান') actions.
+/// Notification / exact-alarm permission status with the existing tr("Allow", 'অনুমতি দিন') action.
 class NotificationsSheet extends StatefulWidget {
   const NotificationsSheet({super.key});
 
@@ -1335,7 +1335,7 @@ class _NotificationsSheetState extends State<NotificationsSheet>
     notifications: null,
     exactAlarms: null,
   );
-  bool _permBusy = false, _testBusy = false;
+  bool _permBusy = false;
 
   @override
   void initState() {
@@ -1365,25 +1365,6 @@ class _NotificationsSheetState extends State<NotificationsSheet>
     await NotificationService.instance.requestPermissions();
     await _load();
     if (mounted) setState(() => _permBusy = false);
-  }
-
-  Future<void> _test() async {
-    setState(() => _testBusy = true);
-    final ok = await NotificationService.instance.scheduleTest(seconds: 5);
-    if (!mounted) return;
-    setState(() => _testBusy = false);
-    showToast(
-      ok
-          ? tr(
-              'Test alarm set — it rings in 5 seconds. Try locking your screen.',
-              'টেস্ট অ্যালার্ম সেট হয়েছে — ৫ সেকেন্ড পরে বাজবে। স্ক্রিন লক করে দেখুন।',
-            )
-          : tr(
-              "Alarms aren't available on this platform",
-              'এই ডিভাইসে অ্যালার্ম চালু করা যায় না',
-            ),
-      error: !ok,
-    );
   }
 
   Widget _row(String label, bool? granted) {
@@ -1472,17 +1453,6 @@ class _NotificationsSheetState extends State<NotificationsSheet>
                         : const Icon(Icons.shield_outlined, size: 18),
                     label: Text(tr('Allow', 'অনুমতি দিন')),
                   ),
-                OutlinedButton.icon(
-                  onPressed: _testBusy ? null : _test,
-                  icon: _testBusy
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2.2),
-                        )
-                      : const Icon(Icons.alarm_add_rounded, size: 18),
-                  label: Text(tr('Send test alarm', 'টেস্ট অ্যালার্ম বাজান')),
-                ),
               ],
             ),
           ],

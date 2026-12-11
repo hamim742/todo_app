@@ -31,6 +31,7 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
   Timer? _tick;
   DeviceInfo? _device;
   PhoneFamily? _picked; // the user chose another phone's steps
+  bool? _fullScreen;
   ({bool? notifications, bool? exactAlarms}) _perm = (
     notifications: null,
     exactAlarms: null,
@@ -102,10 +103,12 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
   Future<void> _loadStatus() async {
     final p = await NotificationService.instance.permissionStatus();
     final b = await DevicePlatform.instance.batteryOptimizationIgnored();
+    final fs = await DevicePlatform.instance.canUseFullScreenIntent();
     if (mounted) {
       setState(() {
         _perm = p;
         _battery = b;
+        _fullScreen = fs;
       });
     }
   }
@@ -248,6 +251,17 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
             await DevicePlatform.instance.openExactAlarmSettings();
           },
         ),
+      if (_fullScreen == false)
+        _checkRow(
+          scheme,
+          key: 'check-fullscreen',
+          label: tr('Full-screen alarm', 'ফুল-স্ক্রিন অ্যালার্ম'),
+          ok: _fullScreen,
+          fixLabel: tr('Allow', 'অনুমতি দিন'),
+          onFix: () async {
+            await NotificationService.instance.requestFullScreenPermission();
+          },
+        ),
       if (_battery != null)
         _checkRow(
           scheme,
@@ -274,6 +288,14 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
           ),
           const SizedBox(height: 12),
           ...rows,
+          const SizedBox(height: 4),
+          Text(
+            tr(
+              'Swiping the app away is fine. “Force stop” deletes all alarms until you open the app again.',
+              'অ্যাপ সোয়াইপ করে বন্ধ করলে সমস্যা নেই। কিন্তু “Force stop” করলে অ্যাপ আবার না খোলা পর্যন্ত সব অ্যালার্ম মুছে যায়।',
+            ),
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+          ),
           if (_perm.notifications == null &&
               _perm.exactAlarms == null &&
               _battery == null)
