@@ -9,6 +9,7 @@ class FakeServer {
   final tasks = <Map<String, dynamic>>[];
   final goals = <Map<String, dynamic>>[];
   final expenses = <Map<String, dynamic>>[];
+  final ledger = <Map<String, dynamic>>[];
   bool failGoalPatch = false; // PATCH /goals/:id is refused (400): the server says no, it is not an outage
   final requests = <String>[]; // "METHOD /path"
   final bodies =
@@ -352,6 +353,77 @@ class FakeServer {
             if (body.containsKey(k)) k: body[k],
         };
         return _ok(expenses[i]);
+      }
+    }
+    if (serverDown && path.startsWith('/ledger')) {
+      return _err(500, 'Something went wrong');
+    }
+    if (path == '/ledger' && req.method == 'GET') {
+      return _ok(
+        [...ledger]
+          ..sort((a, b) => (b['on'] as String).compareTo(a['on'] as String)),
+      );
+    }
+    if (path == '/ledger' && req.method == 'POST') {
+      final amount = body['amount'];
+      final person = ((body['person'] as String?) ?? '').trim();
+      if (amount is! int || amount < 1) return _err(400, 'Invalid amount');
+      if (person.isEmpty || person.length > 60) {
+        return _err(400, 'Invalid name');
+      }
+      if (!['lent', 'borrowed', 'received', 'paid'].contains(body['kind'])) {
+        return _err(400, 'Invalid kind');
+      }
+      final e = <String, dynamic>{
+        'id': 'led${_seq++}',
+        'person': person,
+        'kind': body['kind'],
+        'amount': amount,
+        'note': body['note'],
+        'on': body['on'] ?? DateTime.now().toUtc().toIso8601String(),
+        'createdAt': DateTime.now().toUtc().toIso8601String(),
+      };
+      ledger.add(e);
+      return _ok(e);
+    }
+    if (path == '/ledger/person' && req.method == 'PATCH') {
+      final from = ((body['from'] as String?) ?? '').trim().toLowerCase();
+      var count = 0;
+      for (final e in ledger) {
+        if ((e['person'] as String).trim().toLowerCase() == from) {
+          e['person'] = (body['to'] as String).trim();
+          count++;
+        }
+      }
+      return count == 0
+          ? _err(404, 'Person not found')
+          : _ok({'updated': count});
+    }
+    if (path == '/ledger/person' && req.method == 'DELETE') {
+      final name = (req.url.queryParameters['name'] ?? '').trim().toLowerCase();
+      final before = ledger.length;
+      ledger.removeWhere(
+        (e) => (e['person'] as String).trim().toLowerCase() == name,
+      );
+      return before == ledger.length
+          ? _err(404, 'Person not found')
+          : _ok({'deleted': before - ledger.length});
+    }
+    final lm = RegExp(r'^/ledger/([^/]+)$').firstMatch(path);
+    if (lm != null) {
+      final i = ledger.indexWhere((x) => x['id'] == lm.group(1));
+      if (i < 0) return _err(404, 'Entry not found');
+      if (req.method == 'DELETE') {
+        ledger.removeAt(i);
+        return _ok(null);
+      }
+      if (req.method == 'PATCH') {
+        ledger[i] = {
+          ...ledger[i],
+          for (final k in ['person', 'kind', 'amount', 'note', 'on'])
+            if (body.containsKey(k)) k: body[k],
+        };
+        return _ok(ledger[i]);
       }
     }
     if (serverDown &&

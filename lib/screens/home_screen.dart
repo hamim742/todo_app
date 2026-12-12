@@ -18,6 +18,7 @@ import '../widgets/sync_status.dart';
 import 'alarm_reliability_screen.dart';
 import 'completed_view.dart';
 import 'expenses_screen.dart';
+import 'ledger_screen.dart';
 import 'onboarding.dart';
 import 'prayer_times_screen.dart';
 import 'ramadan_screen.dart';
@@ -557,6 +558,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const FadeSlideIn(index: 2, child: RamadanCard()),
       _alarmNudge(),
       FadeSlideIn(index: 2, child: _expensesCard()),
+      const FadeSlideIn(index: 2, child: LedgerCard()),
       if (overdue.isNotEmpty) ...[
         SectionHeader(
           title: tr('Overdue', 'সময় পেরিয়ে গেছে'),
@@ -715,6 +717,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   tooltip: tr('Expenses', 'হিসাব'),
                   icon: const Icon(Icons.account_balance_wallet_rounded),
                   onPressed: () => openExpenses(context),
+                ),
+              if (_tab == tabToday)
+                IconButton(
+                  key: const ValueKey('open-ledger'),
+                  tooltip: tr('Lending / Loans', 'ধার-দেনা'),
+                  icon: const Icon(Icons.handshake_rounded),
+                  onPressed: () => openLedger(context),
                 ),
               if (_tab == tabToday)
                 IconButton(

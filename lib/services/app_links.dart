@@ -88,6 +88,18 @@ Future<bool> shareApp() async {
   }
 }
 
+/// Overridable in tests: opens the share sheet with plain [text] (a loan reminder to send on WhatsApp, SMS, …).
+Future<bool> Function(String text) shareText = shareTextMessage;
+
+Future<bool> shareTextMessage(String text) async {
+  try {
+    await SharePlus.instance.share(ShareParams(text: text));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Overridable in tests (real file I/O can't complete inside a widget test's fake clock).
 Future<bool> Function(String json, DateTime now) shareExport = shareExportFile;
 
