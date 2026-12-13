@@ -200,7 +200,7 @@ void main() {
         await settle(tester, 300);
         await tester.tap(find.byKey(const ValueKey('adjust-pick-time')));
         await settle(tester, 800);
-        await tester.tap(find.text('OK'));
+        await tester.tap(find.byKey(const ValueKey('time-done')));
         await settle(tester, 500);
         await tester.tap(find.byKey(const ValueKey('adjust-save')));
         await settle(tester, 800);

@@ -11,6 +11,7 @@ import '../utils/prayer_times.dart';
 import '../utils/repeat.dart';
 import '../utils/smart_fill.dart';
 import '../utils/voice_parser.dart';
+import '../widgets/easy_time_picker.dart';
 import 'voice_sheet.dart';
 import '../l10n/lang.dart';
 
@@ -281,9 +282,9 @@ class _TaskFormState extends State<_TaskForm> {
   }
 
   Future<void> _pickTime() async {
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(_due),
+    final time = await showEasyTimePicker(
+      context,
+      initial: TimeOfDay.fromDateTime(_due),
     );
     if (time != null) _setTime(time.hour, time.minute, custom: true);
   }

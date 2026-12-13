@@ -10,6 +10,7 @@ import '../utils/dates.dart';
 import '../utils/prayer_anchor.dart';
 import '../utils/prayer_times.dart';
 import '../utils/ramadan.dart' show countdownLabel;
+import '../widgets/easy_time_picker.dart';
 import '../widgets/settings_widgets.dart';
 import 'ramadan_screen.dart' show RamadanCard, openRamadan, pickDistrict;
 
@@ -479,9 +480,9 @@ class _AdjustSheetState extends State<_AdjustSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 onPressed: () async {
-                  final t = await showTimePicker(
-                    context: context,
-                    initialTime: TimeOfDay(
+                  final t = await showEasyTimePicker(
+                    context,
+                    initial: TimeOfDay(
                       hour: _fixedMin ~/ 60,
                       minute: _fixedMin % 60,
                     ),

@@ -628,7 +628,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('planning-time')));
       await pumpFor(tester, 800);
       expect(find.text('When should I remind you?'), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
+      await tester.tapAt(const Offset(10, 10)); // tap the dimmed area: dismiss
       await pumpFor(tester, 600);
       expect(appState.planning, on);
       expect(_current.requests.where((r) => r == 'PATCH /user/me'), isEmpty);
@@ -641,7 +641,7 @@ void main() {
       await scrollTo(tester, find.byKey(const ValueKey('planning-time')));
       await tester.tap(find.byKey(const ValueKey('planning-time')));
       await pumpFor(tester, 800);
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.byKey(const ValueKey('time-done')));
       await pumpFor(tester, 800);
       expect(appState.planning.startMinutes, 21 * 60);
       expect(_current.requests, contains('PATCH /user/me'));

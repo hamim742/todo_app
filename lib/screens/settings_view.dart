@@ -17,6 +17,7 @@ import '../theme.dart';
 import '../utils/bangla_calendar.dart';
 import '../utils/dates.dart' show timeLabel;
 import '../utils/sign_in_method.dart';
+import '../widgets/easy_time_picker.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/common.dart';
 import '../services/analytics.dart';
@@ -285,10 +286,10 @@ class _SettingsViewState extends State<SettingsView>
 
   Future<void> _pickPlanningTime() async {
     final p = appState.planning;
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: p.hour, minute: p.minute),
-      helpText: tr('When should I remind you?', 'কখন মনে করাব?'),
+    final t = await showEasyTimePicker(
+      context,
+      initial: TimeOfDay(hour: p.hour, minute: p.minute),
+      title: tr('When should I remind you?', 'কখন মনে করাব?'),
     );
     if (t == null || !mounted) return;
     await _setPlanning(p.copyWith(hour: t.hour, minute: t.minute));
