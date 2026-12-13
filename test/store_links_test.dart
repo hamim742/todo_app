@@ -36,12 +36,12 @@ void main() {
     test('encodes spaces as %20 (not +) and keeps newlines', () {
       final u = buildMailto(
         to: 'a@b.com',
-        subject: 'Shomoymoto support',
+        subject: 'Gochano Life support',
         body: 'Hello world\nLine 2',
       );
       expect(u.scheme, 'mailto');
       expect(u.path, 'a@b.com');
-      expect(u.toString(), contains('subject=Shomoymoto%20support'));
+      expect(u.toString(), contains('subject=Gochano%20Life%20support'));
       expect(u.toString(), isNot(contains('+')));
       expect(u.toString(), contains('body=Hello%20world%0ALine%202'));
     });
@@ -66,7 +66,7 @@ void main() {
       build: '45',
       platform: 'Android',
     );
-    expect(body, contains('Shomoymoto 1.2.3 (45)'));
+    expect(body, contains('Gochano Life 1.2.3 (45)'));
     expect(body, contains('Platform: Android'));
     expect(body, isNot(contains('@')));
     expect(

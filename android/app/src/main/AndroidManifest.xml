@@ -11,7 +11,7 @@
     <!-- Full-screen alarm for important reminders and Sehri (Android 14+: the user may need to allow it). -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <application
-        android:label="সময়মতো"
+        android:label="গোছানো লাইফ"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

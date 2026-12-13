@@ -143,7 +143,7 @@ class _TodoAppState extends State<TodoApp> {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: appState.themeMode,
       builder: (context, mode, _) => MaterialApp(
-        title: tr('Shomoymoto', 'সময়মতো'),
+        title: tr('Gochano Life', 'গোছানো লাইফ'),
         debugShowCheckedModeBanner: false,
         scaffoldMessengerKey: messengerKey,
         navigatorKey: navigatorKey,
@@ -239,7 +239,7 @@ class _SplashState extends State<_Splash> with SingleTickerProviderStateMixin {
             ),
             const SizedBox(height: 22),
             Text(
-              tr('Shomoymoto', 'সময়মতো'),
+              tr('Gochano Life', 'গোছানো লাইফ'),
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),

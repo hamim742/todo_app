@@ -60,7 +60,10 @@ void main() {
       final server = FakeServer();
       await http.runWithClient(() async {
         await openSettings(tester);
-        expect(find.text("You're using Shomoymoto as a guest"), findsOneWidget);
+        expect(
+          find.text("You're using Gochano Life as a guest"),
+          findsOneWidget,
+        );
         expect(find.text('Create account'), findsOneWidget);
         expect(
           find.textContaining('By continuing you agree to our'),
@@ -82,8 +85,8 @@ void main() {
           'HELP & FEEDBACK',
           'Contact support',
           'Send feedback',
-          'Rate Shomoymoto',
-          'Share Shomoymoto',
+          'Rate Gochano Life',
+          'Share Gochano Life',
           'ABOUT',
           'Version',
           'Open-source licenses',
@@ -97,8 +100,8 @@ void main() {
             reason: 'overflow while showing "$text"',
           );
         }
-        await scrollTo(tester, find.textContaining('Shomoymoto · v'));
-        expect(find.textContaining('Shomoymoto · v'), findsOneWidget);
+        await scrollTo(tester, find.textContaining('Gochano Life · v'));
+        expect(find.textContaining('Gochano Life · v'), findsOneWidget);
         expect(tester.takeException(), isNull);
       }, server.client);
     });
@@ -121,7 +124,7 @@ void main() {
         expect(find.text('Hamim'), findsWidgets);
         expect(find.text('hamim@example.com'), findsOneWidget);
         expect(find.text('Synced'), findsOneWidget);
-        expect(find.text("You're using Shomoymoto as a guest"), findsNothing);
+        expect(find.text("You're using Gochano Life as a guest"), findsNothing);
         await scrollTo(tester, find.text('Sign out'));
         expect(find.text('Sign out'), findsOneWidget);
         await scrollTo(tester, find.text('Delete account'));

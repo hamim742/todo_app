@@ -367,8 +367,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     const SizedBox(height: 2),
                     Text(
                       tr(
-                        'Your phone may stop Shomoymoto in the background. A 2-minute check fixes it.',
-                        'আপনার ফোন ব্যাকগ্রাউন্ডে সময়মতো বন্ধ করে দিতে পারে। ২ মিনিটের একটা চেকেই ঠিক হয়ে যায়।',
+                        'Your phone may stop Gochano Life in the background. A 2-minute check fixes it.',
+                        'আপনার ফোন ব্যাকগ্রাউন্ডে গোছানো লাইফ বন্ধ করে দিতে পারে। ২ মিনিটের একটা চেকেই ঠিক হয়ে যায়।',
                       ),
                       style: TextStyle(
                         fontSize: 13,

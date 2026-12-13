@@ -502,8 +502,8 @@ class _SettingsViewState extends State<SettingsView>
       context,
       icon: Icons.star_rounded,
       title: tr(
-        "Shomoymoto isn't on the store yet",
-        'সময়মতো এখনো স্টোরে আসেনি',
+        "Gochano Life isn't on the store yet",
+        'গোছানো লাইফ এখনো স্টোরে আসেনি',
       ),
       message: tr(
         'Once it is published you will be able to rate it here. Thank you for the support!',
@@ -649,8 +649,8 @@ class _SettingsViewState extends State<SettingsView>
               Expanded(
                 child: Text(
                   tr(
-                    "You're using Shomoymoto as a guest",
-                    'আপনি গেস্ট হিসেবে সময়মতো ব্যবহার করছেন',
+                    "You're using Gochano Life as a guest",
+                    'আপনি গেস্ট হিসেবে গোছানো লাইফ ব্যবহার করছেন',
                   ),
                   style: TextStyle(
                     color: Colors.white,
@@ -1200,7 +1200,7 @@ class _SettingsViewState extends State<SettingsView>
           title: tr('Contact support', 'সাপোর্টে যোগাযোগ'),
           color: AppColors.today(b),
           onTap: () =>
-              _link(() => composeSupportMail(subject: 'Shomoymoto support')),
+              _link(() => composeSupportMail(subject: 'Gochano Life support')),
         ),
         SettingsRow(
           icon: Icons.rate_review_outlined,
@@ -1208,23 +1208,23 @@ class _SettingsViewState extends State<SettingsView>
           color: AppColors.tomorrow(b),
           onTap: () => _link(
             () => composeSupportMail(
-              subject: 'Shomoymoto feedback',
+              subject: 'Gochano Life feedback',
               note: tr(
-                'What would make Shomoymoto better?',
-                'সময়মতো-কে আরও ভালো করতে কী করা যায়?',
+                'What would make Gochano Life better?',
+                'গোছানো লাইফ-কে আরও ভালো করতে কী করা যায়?',
               ),
             ),
           ),
         ),
         SettingsRow(
           icon: Icons.star_outline_rounded,
-          title: tr('Rate Shomoymoto', 'সময়মতো-কে রেটিং দিন'),
+          title: tr('Rate Gochano Life', 'গোছানো লাইফ-কে রেটিং দিন'),
           color: AppColors.warn(Theme.of(context).brightness),
           onTap: _rate,
         ),
         SettingsRow(
           icon: Icons.share_outlined,
-          title: tr('Share Shomoymoto', 'সময়মতো শেয়ার করুন'),
+          title: tr('Share Gochano Life', 'গোছানো লাইফ শেয়ার করুন'),
           color: AppColors.today(b),
           onTap: _share,
         ),
@@ -1428,8 +1428,8 @@ class _NotificationsSheetState extends State<NotificationsSheet>
             const SizedBox(height: 4),
             Text(
               tr(
-                'Shomoymoto needs these to ring on time, even when the app is closed.',
-                'অ্যাপ বন্ধ থাকলেও ঠিক সময়ে বাজতে সময়মতো-র এগুলো দরকার।',
+                'Gochano Life needs these to ring on time, even when the app is closed.',
+                'অ্যাপ বন্ধ থাকলেও ঠিক সময়ে বাজতে গোছানো লাইফ-এর এগুলো দরকার।',
               ),
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),

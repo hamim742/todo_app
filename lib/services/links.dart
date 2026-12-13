@@ -40,7 +40,7 @@ String supportMailBody({
 }) =>
     '${note.isEmpty ? '' : '$note\n\n'}'
     '—\n'
-    'App: Shomoymoto $version ($build)\n'
+    'App: Gochano Life $version ($build)\n'
     'Platform: $platform\n';
 
 String exportFileName(DateTime d) {
@@ -76,10 +76,10 @@ String platformLabel(TargetPlatform p) => switch (p) {
 
 String shareMessage(String storeUrl) => storeUrl.isEmpty
     ? tr(
-        'I use Shomoymoto to plan my tasks and never miss a reminder.',
-        'আমি সময়মতো দিয়ে কাজের প্ল্যান করি, কোনো রিমাইন্ডার আর মিস হয় না।',
+        'I use Gochano Life to plan my tasks and never miss a reminder.',
+        'আমি গোছানো লাইফ দিয়ে কাজের প্ল্যান করি, কোনো রিমাইন্ডার আর মিস হয় না।',
       )
     : tr(
-        'I use Shomoymoto to plan my tasks and never miss a reminder. Get it here: $storeUrl',
-        'আমি সময়মতো দিয়ে কাজের প্ল্যান করি, কোনো রিমাইন্ডার আর মিস হয় না। এখান থেকে নিন: $storeUrl',
+        'I use Gochano Life to plan my tasks and never miss a reminder. Get it here: $storeUrl',
+        'আমি গোছানো লাইফ দিয়ে কাজের প্ল্যান করি, কোনো রিমাইন্ডার আর মিস হয় না। এখান থেকে নিন: $storeUrl',
       );

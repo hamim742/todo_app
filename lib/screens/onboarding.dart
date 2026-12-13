@@ -286,7 +286,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       const SizedBox(width: 10),
       Expanded(
         child: Text(
-          tr('Shomoymoto', 'সময়মতো'),
+          tr('Gochano Life', 'গোছানো লাইফ'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
@@ -370,7 +370,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       _intro(
         scheme,
         Icons.translate_rounded,
-        '${tr('Welcome to Shomoymoto', 'সময়মতো-তে স্বাগতম')} 👋',
+        '${tr('Welcome to Gochano Life', 'গোছানো লাইফ-এ স্বাগতম')} 👋',
         tr(
           'You can change this anytime in Settings.',
           'সেটিংসে গিয়ে যেকোনো সময় বদলাতে পারবেন।',
@@ -470,8 +470,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           Icons.notifications_active_rounded,
           tr('Never miss a reminder', 'কোনো রিমাইন্ডার মিস করবেন না'),
           tr(
-            'Allow these so Shomoymoto can ring your alarm right on time, even when the app is closed.',
-            'এগুলো চালু করুন, যাতে অ্যাপ বন্ধ থাকলেও সময়মতো ঠিক সময়ে অ্যালার্ম বাজাতে পারে।',
+            'Allow these so Gochano Life can ring your alarm right on time, even when the app is closed.',
+            'এগুলো চালু করুন, যাতে অ্যাপ বন্ধ থাকলেও গোছানো লাইফ ঠিক সময়ে অ্যালার্ম বাজাতে পারে।',
           ),
         ),
         const SizedBox(height: 14),
@@ -516,15 +516,15 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             title: tr('Battery', 'ব্যাটারি'),
             done: _batteryOk == true,
             doneText: tr(
-              'Shomoymoto is not limited',
-              'ব্যাটারি সেভার সময়মতো-কে আটকাবে না',
+              'Gochano Life is not limited',
+              'ব্যাটারি সেভার গোছানো লাইফ-কে আটকাবে না',
             ),
             action: tr('Open battery settings', 'ব্যাটারি সেটিংস খুলুন'),
             onAction: () => DevicePlatform.instance.openBatterySettings(),
             note: _batteryOk == false
                 ? tr(
-                    'Some phones stop apps to save battery. Choose “Not optimised” for Shomoymoto.',
-                    'কিছু ফোন ব্যাটারি বাঁচাতে অ্যাপ বন্ধ করে দেয়। সময়মতো-র জন্য “Not optimised” বেছে নিন।',
+                    'Some phones stop apps to save battery. Choose “Not optimised” for Gochano Life.',
+                    'কিছু ফোন ব্যাটারি বাঁচাতে অ্যাপ বন্ধ করে দেয়। গোছানো লাইফ-এর জন্য “Not optimised” বেছে নিন।',
                   )
                 : null,
           ),

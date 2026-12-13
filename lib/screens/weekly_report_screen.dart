@@ -179,13 +179,18 @@ class WeeklyReportCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      tr('Shomoymoto', 'সময়মতো'),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
+                    Flexible(
+                      child: Text(
+                        tr('Gochano Life', 'গোছানো লাইফ'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     const Spacer(),
                     Text(
                       weekRangeLabel(r),
@@ -350,8 +355,8 @@ class WeeklyReportCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   tr(
-                    'Shomoymoto — tasks & reminders in Bangla',
-                    'সময়মতো — বাংলায় কাজ আর রিমাইন্ডার',
+                    'Gochano Life — Organised life, every day',
+                    'গোছানো লাইফ — গোছানো জীবন প্রতিদিন',
                   ),
                   style: const TextStyle(color: _dim, fontSize: 11.5),
                 ),

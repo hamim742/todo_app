@@ -1,4 +1,4 @@
-# Shomoymoto (সময়মতো) — Play Store & App Store checklist
+# Gochano Life (গোছানো লাইফ) — Play Store & App Store checklist
 
 What is already done in the code, and what **you** still have to decide or do. Nothing here has been
 submitted or tested on a store; treat the policy notes as a starting point and re-check the current
@@ -13,7 +13,7 @@ store rules before submitting (they change).
 | Terms acceptance when creating an account | Create-account sheet (required checkbox) |
 | Data export | Settings → *Export my data* (JSON via the share sheet) |
 | Support / feedback / rate / share | Settings → Help & feedback (`SUPPORT_EMAIL`, store URLs) |
-| App name **Shomoymoto**, app icon (adaptive on Android) | `android/.../AndroidManifest.xml`, `ios/Runner/Info.plist`, `assets/icon/` |
+| App name **Gochano Life**, app icon (adaptive on Android) | `android/.../AndroidManifest.xml`, `ios/Runner/Info.plist`, `assets/icon/` |
 | Release builds **block cleartext (http)** traffic | `usesCleartextTraffic` now only in `android/app/src/debug` and `profile` |
 | Release signing scaffold | `android/app/build.gradle.kts` reads `android/key.properties` (ignored by git) |
 

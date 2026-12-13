@@ -136,8 +136,8 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
               'এই ফোনে সরাসরি লিংক নেই — তাই অ্যাপ সেটিংস খোলা হয়েছে।',
             )
           : tr(
-              'Open your phone\'s Settings → Apps → Shomoymoto.',
-              'ফোনের সেটিংস → অ্যাপস → সময়মতো খুলুন।',
+              'Open your phone\'s Settings → Apps → Gochano Life.',
+              'ফোনের সেটিংস → অ্যাপস → গোছানো লাইফ খুলুন।',
             ),
       error: !ok,
     );
@@ -411,8 +411,8 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
           children: [
             Text(
               tr(
-                'Shomoymoto will ring a real alarm in about a minute. Lock your screen and put the phone down — just like on a normal day.',
-                'সময়মতো প্রায় এক মিনিট পরে একটা আসল অ্যালার্ম বাজাবে। স্ক্রিন লক করে ফোনটা রেখে দিন — ঠিক যেমন সাধারণ দিনে থাকে।',
+                'Gochano Life will ring a real alarm in about a minute. Lock your screen and put the phone down — just like on a normal day.',
+                'গোছানো লাইফ প্রায় এক মিনিট পরে একটা আসল অ্যালার্ম বাজাবে। স্ক্রিন লক করে ফোনটা রেখে দিন — ঠিক যেমন সাধারণ দিনে থাকে।',
               ),
               style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),
             ),

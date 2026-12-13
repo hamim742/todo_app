@@ -1,4 +1,4 @@
-// How Shomoymoto writes times and dates in Bangla (shared/bangla-format-fixtures.json — the web does the same).
+// How Gochano Life writes times and dates in Bangla (shared/bangla-format-fixtures.json — the web does the same).
 // Pure functions: no language checks here; callers decide (see utils/dates.dart).
 
 import '../l10n/lang.dart' show bnDigits;

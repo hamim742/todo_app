@@ -879,10 +879,10 @@ class _VoiceSheetState extends State<VoiceSheet>
   Widget _permissionHelp(ColorScheme scheme) => _HelpCard(
     scheme: scheme,
     message: tr(
-      'Allow the microphone so Shomoymoto can hear you. If you chose “Don’t ask again”, turn it on in '
-          'Settings → Apps → Shomoymoto → Permissions → Microphone.',
-      'সময়মতো যেন আপনার কথা শুনতে পারে, তাই মাইক্রোফোনের অনুমতি দিন। “আর জিজ্ঞেস করবেন না” বেছে থাকলে '
-          'Settings → Apps → Shomoymoto → Permissions → Microphone থেকে চালু করুন।',
+      'Allow the microphone so Gochano Life can hear you. If you chose “Don’t ask again”, turn it on in '
+          'Settings → Apps → Gochano Life → Permissions → Microphone.',
+      'গোছানো লাইফ যেন আপনার কথা শুনতে পারে, তাই মাইক্রোফোনের অনুমতি দিন। “আর জিজ্ঞেস করবেন না” বেছে থাকলে '
+          'Settings → Apps → Gochano Life → Permissions → Microphone থেকে চালু করুন।',
     ),
     actions: [
       TextButton(

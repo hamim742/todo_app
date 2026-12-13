@@ -132,7 +132,7 @@ Future<bool> shareExportFile(String json, DateTime now) async {
       ShareParams(
         files: [XFile(file.path, mimeType: 'application/json', name: name)],
         fileNameOverrides: [name],
-        subject: 'Shomoymoto data export',
+        subject: 'Gochano Life data export',
       ),
     );
     return true;

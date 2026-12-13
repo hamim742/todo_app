@@ -1,4 +1,4 @@
-# Play Store listing — সময়মতো / Shomoymoto
+# Play Store listing — গোছানো লাইফ / Gochano Life
 
 Paste-ready text for Play Console → Grow → Store presence → Main store listing. Bangla is the default listing;
 add English as a translation. Character counts were checked against Play's limits (title 30, short 80, full 4000).
@@ -7,17 +7,17 @@ add English as a translation. Character counts were checked against Play's limit
 
 ## বাংলা (ডিফল্ট)
 
-**App name (৩০):** সময়মতো – কাজ ও রিমাইন্ডার
+**App name (৩০):** গোছানো লাইফ – কাজ ও রিমাইন্ডার
 
 **Short description (৮০):**
 বলে কাজ যোগ করুন, ঠিক সময়ে অ্যালার্ম বাজবে। নামাজের সময়, সেহরি-ইফতারসহ।
 
 **Full description:**
 
-সময়মতো — বাংলায় কাজ আর রিমাইন্ডারের অ্যাপ। ওষুধ খাওয়া, বিল দেওয়া, মাকে ফোন করা, পরীক্ষার পড়া — যা মনে রাখতে হয়, সময়মতো ঠিক সময়ে মনে করিয়ে দেবে।
+গোছানো লাইফ — বাংলায় কাজ আর রিমাইন্ডারের অ্যাপ। ওষুধ খাওয়া, বিল দেওয়া, মাকে ফোন করা, পরীক্ষার পড়া — যা মনে রাখতে হয়, ঠিক সময়ে মনে করিয়ে দেবে। গোছানো লাইফ — গোছানো জীবন প্রতিদিন।
 
 🎙️ বলেই কাজ যোগ করুন
-শুধু বলুন “কাল বিকাল ৫টায় মাকে ফোন” — সময়মতো নিজেই তারিখ আর সময় বুঝে নেবে। বাংলা, ইংরেজি, এমনকি Banglish-ও বোঝে (“kal sokal 9tay doctor”)।
+শুধু বলুন “কাল বিকাল ৫টায় মাকে ফোন” — গোছানো লাইফ নিজেই তারিখ আর সময় বুঝে নেবে। বাংলা, ইংরেজি, এমনকি Banglish-ও বোঝে (“kal sokal 9tay doctor”)।
 
 ⏰ আসল অ্যালার্ম, অ্যাপ বন্ধ থাকলেও
 • ঠিক সময়ে অ্যালার্ম বাজবে, চাইলে কিছু মিনিট আগেও
@@ -55,23 +55,23 @@ add English as a translation. Character counts were checked against Play's limit
 বাংলা আর ইংরেজি দুই ভাষাতেই, লাইট আর ডার্ক থিমে।
 
 **What's new (প্রথম রিলিজ):**
-সময়মতো-র প্রথম সংস্করণ! বলে কাজ যোগ, আসল অ্যালার্ম, নামাজের সময় ধরে রিমাইন্ডার, রমজান মোড, হোম স্ক্রিন উইজেট আর সাপ্তাহিক রিপোর্ট। কোনো সমস্যা বা পরামর্শ থাকলে সেটিংস → মতামত পাঠান।
+গোছানো লাইফ-এর প্রথম সংস্করণ! বলে কাজ যোগ, আসল অ্যালার্ম, নামাজের সময় ধরে রিমাইন্ডার, রমজান মোড, হোম স্ক্রিন উইজেট আর সাপ্তাহিক রিপোর্ট। কোনো সমস্যা বা পরামর্শ থাকলে সেটিংস → মতামত পাঠান।
 
 ---
 
 ## English (translation)
 
-**App name (30):** Shomoymoto: Tasks & Reminders
+**App name (30):** Gochano Life: Tasks & Reminders
 
 **Short description (80):**
 Speak a task, get a real alarm on time. Prayer times, Sehri & Iftar built in.
 
 **Full description:**
 
-Shomoymoto (সময়মতো, "on time") is a Bangla-first task and reminder app. Medicine, bills, calling home, exam prep — whatever you need to remember, Shomoymoto reminds you right on time.
+Gochano Life (গোছানো লাইফ, "organised life") is a Bangla-first task and reminder app. Medicine, bills, calling home, exam prep — whatever you need to remember, Gochano Life reminds you right on time.
 
 🎙️ Add tasks by voice
-Just say "call mom tomorrow at 5 pm". Shomoymoto understands the date and time — in Bangla, English or Banglish.
+Just say "call mom tomorrow at 5 pm". Gochano Life understands the date and time — in Bangla, English or Banglish.
 
 ⏰ Real alarms, even when the app is closed
 • Rings on time, or a few minutes before
@@ -109,7 +109,7 @@ No ads. Your data is never sold or shared. Download or delete everything any tim
 In Bangla and English, light and dark themes.
 
 **What's new (first release):**
-The first version of Shomoymoto: voice tasks, real alarms, prayer-time reminders, Ramadan mode, home-screen widgets and a weekly report. Feedback: Settings → Send feedback.
+The first version of Gochano Life: voice tasks, real alarms, prayer-time reminders, Ramadan mode, home-screen widgets and a weekly report. Feedback: Settings → Send feedback.
 
 ---
 
@@ -118,12 +118,12 @@ The first version of Shomoymoto: voice tasks, real alarms, prayer-time reminders
 | Asset | Size | Content |
 |---|---|---|
 | App icon | 512 × 512 PNG | `assets/icon/shomoymoto-512.png` |
-| Feature graphic | 1024 × 500 | Navy background, "সময়মতো" large, line: "বলুন — সময়মতো মনে করিয়ে দেবে", a phone showing the Today screen on the right |
+| Feature graphic | 1024 × 500 | Navy background, "গোছানো লাইফ" large, line: "গোছানো জীবন প্রতিদিন", a phone showing the Today screen on the right |
 | Phone screenshots | 1080 × 1920 (or 1080 × 2400), 6–8 | In Bangla, light theme, with a short caption on top (below) |
 
 Screenshot captions (Bangla), in this order:
 1. **আজকের কাজ এক নজরে** — Today screen with a few tasks and the progress card
-2. **বলুন, বাকিটা সময়মতো বুঝে নেবে** — voice sheet with "কাল বিকাল ৫টায় মাকে ফোন" understood
+2. **বলুন, বাকিটা গোছানো লাইফ বুঝে নেবে** — voice sheet with "কাল বিকাল ৫টায় মাকে ফোন" understood
 3. **আসল অ্যালার্ম, ফোন লক থাকলেও** — the full-screen alarm
 4. **নামাজের সময় ধরে রিমাইন্ডার** — task form with "আসরের পরে" picked
 5. **রমজানে সেহরি-ইফতারের সময়** — Ramadan card + timetable (three ashras)

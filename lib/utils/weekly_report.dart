@@ -159,8 +159,8 @@ String reportHeadline(WeeklyReport r) {
 /// The text that goes with the shared picture.
 String reportShareText(WeeklyReport r, String storeUrl) {
   final base = tr(
-    'This week I finished ${r.done} task${r.done == 1 ? '' : 's'} with Shomoymoto!',
-    'এই সপ্তাহে সময়মতো দিয়ে ${bnDigits('${r.done}')}টা কাজ শেষ করলাম!',
+    'This week I finished ${r.done} task${r.done == 1 ? '' : 's'} with Gochano Life!',
+    'এই সপ্তাহে গোছানো লাইফ দিয়ে ${bnDigits('${r.done}')}টা কাজ শেষ করলাম!',
   );
   return storeUrl.isEmpty ? base : '$base $storeUrl';
 }

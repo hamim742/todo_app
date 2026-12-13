@@ -1073,8 +1073,8 @@ class _RamadanPosterScreenState extends State<RamadanPosterScreen> {
             data.buffer.asUint8List(),
             'shomoymoto-ramadan-${r.start.year}-${d.id}.png',
             tr(
-              'Ramadan timetable · ${d.en} · Shomoymoto',
-              'রমজানের সময়সূচি · ${d.bn} · সময়মতো',
+              'Ramadan timetable · ${d.en} · Gochano Life',
+              'রমজানের সময়সূচি · ${d.bn} · গোছানো লাইফ',
             ),
           );
         }
@@ -1265,8 +1265,8 @@ class RamadanPoster extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
                 child: Text(
                   tr(
-                    'Islamic Foundation Bangladesh method · dates follow the moon sighting · Eid ${fullDate(r.eid)} (approx.) · Shomoymoto app',
-                    'ইসলামিক ফাউন্ডেশন বাংলাদেশের পদ্ধতি · তারিখ চাঁদ দেখার ওপর নির্ভর করে · ঈদ ${fullDate(r.eid)} (আনুমানিক) · সময়মতো অ্যাপ',
+                    'Islamic Foundation Bangladesh method · dates follow the moon sighting · Eid ${fullDate(r.eid)} (approx.) · Gochano Life app',
+                    'ইসলামিক ফাউন্ডেশন বাংলাদেশের পদ্ধতি · তারিখ চাঁদ দেখার ওপর নির্ভর করে · ঈদ ${fullDate(r.eid)} (আনুমানিক) · গোছানো লাইফ অ্যাপ',
                   ),
                   style: const TextStyle(
                     fontSize: 10.5,

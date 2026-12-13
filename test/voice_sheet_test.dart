@@ -209,7 +209,7 @@ void main() {
     expect(find.text('Microphone permission needed'), findsOneWidget);
     expect(
       find.textContaining(
-        'Settings → Apps → Shomoymoto → Permissions → Microphone',
+        'Settings → Apps → Gochano Life → Permissions → Microphone',
       ),
       findsOneWidget,
     );

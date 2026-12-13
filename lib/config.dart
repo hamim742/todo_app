@@ -69,4 +69,4 @@ const String playStoreUrl = String.fromEnvironment('PLAY_STORE_URL');
 const String appStoreUrl = String.fromEnvironment('APP_STORE_URL');
 
 /// Product name shown in the UI.
-const String appName = 'Shomoymoto';
+const String appName = 'Gochano Life';

@@ -5,6 +5,6 @@
     <string name="widget_prayer_label">Prayer &amp; Ramadan</string>
     <string name="widget_prayer_description">Today’s prayer times; Sehri and Iftar during Ramadan</string>
     <!-- shown until the app has run once and sent the widget its data -->
-    <string name="widget_open_app">Open Shomoymoto once to fill this widget</string>
+    <string name="widget_open_app">Open Gochano Life once to fill this widget</string>
     <string name="widget_add">+ New</string>
 </resources>
