@@ -381,7 +381,9 @@ class _AuthSheetState extends State<AuthSheet> {
                             context,
                             email: _email.text,
                           );
-                          if (ok == true && context.mounted) Navigator.pop(context);
+                          if (ok == true && context.mounted) {
+                            Navigator.pop(context);
+                          }
                         },
                   child: Text(
                     tr('Forgot password?', 'পাসওয়ার্ড ভুলে গেছেন?'),

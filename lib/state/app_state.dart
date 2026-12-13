@@ -22,6 +22,7 @@ import '../services/snooze.dart';
 import '../utils/alarm_guide.dart';
 import '../utils/badges.dart';
 import '../utils/dates.dart';
+import '../utils/prayer_alarms.dart';
 import '../utils/prayer_anchor.dart';
 import '../utils/prayer_times.dart';
 import '../utils/ramadan.dart';
@@ -331,6 +332,28 @@ class AppState extends ChangeNotifier {
     );
   }
 
+  /// Per-prayer alarms (all off by default) and how many minutes before the prayer they ring.
+  PrayerAlarmSettings prayerAlarms = PrayerAlarmSettings.none;
+  static const kPrayerAlarmsKey = 'prayerAlarms';
+
+  /// How many alarm syncs have run (tests wait on this).
+  @visibleForTesting
+  int syncRuns = 0;
+
+  Future<void> setPrayerAlarms(PrayerAlarmSettings s) async {
+    if (s == prayerAlarms) return;
+    prayerAlarms = s;
+    notifyListeners();
+    _scheduleSync();
+    await (_p ??= await SharedPreferences.getInstance()).setString(
+      kPrayerAlarmsKey,
+      s.encode(),
+    );
+  }
+
+  Future<void> setPrayerAlarm(Prayer p, bool on) =>
+      setPrayerAlarms(prayerAlarms.toggled(p, on));
+
   RamadanInfo ramadan([DateTime? now]) =>
       ramadanInfo(now ?? clock(), adjustDays: hijriAdjust);
   bool get showRamadan =>
@@ -570,6 +593,7 @@ class AppState extends ChangeNotifier {
       prayerCustom = PrayerCustom.none;
     }
     currentPrayerCustom = () => prayerCustom;
+    prayerAlarms = PrayerAlarmSettings.decode(_p!.getString(kPrayerAlarmsKey));
     final sl = _p!.getInt(kSehriLeadKey), il = _p!.getInt(kIftarLeadKey);
     sehriAlarmLead = kSehriLeadOptions.contains(sl) ? sl : null;
     iftarAlarmLead = kIftarLeadOptions.contains(il) ? il : null;
@@ -2032,8 +2056,16 @@ class AppState extends ChangeNotifier {
             for (final t in forAlarms) applyLocalSnooze(t, local, now),
           ];
         }
+        syncRuns++;
         await NotificationService.instance.syncReminders(
           forAlarms,
+          prayerAlarms: planPrayerAlarms(
+            now: clock(),
+            district: ramadanDistrict,
+            custom: prayerCustom,
+            enabled: prayerAlarms.enabled,
+            leadMinutes: prayerAlarms.lead,
+          ),
           snoozeMinutes: snoozeMinutes,
           planning: planPlanningNotifications(
             now: DateTime.now(),

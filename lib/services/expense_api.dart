@@ -27,15 +27,14 @@ class ExpenseApi {
     required DateTime spentOn,
   }) async => Expense.fromJson(
     (await api.post(
-          '/expenses',
-          body: {
-            'amount': amount,
-            'category': category.name,
-            if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
-            'spentOn': spentOn.toUtc().toIso8601String(),
-          },
-        ))
-        as Map<String, dynamic>,
+      '/expenses',
+      body: {
+        'amount': amount,
+        'category': category.name,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+        'spentOn': spentOn.toUtc().toIso8601String(),
+      },
+    )) as Map<String, dynamic>,
   );
 
   /// `spentOn` is sent only when the day was changed, so editing an amount keeps the original time.

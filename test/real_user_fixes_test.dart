@@ -228,6 +228,11 @@ void main() {
             find.byType(Scrollable).first,
             const Offset(0, -300),
           );
+          await tester.drag(
+            find.byType(Scrollable).first,
+            const Offset(0, -150),
+          );
+          await settle(tester, 300);
           await tester.tap(find.byKey(const ValueKey('prayer-toggle')));
           await settle(tester, 800);
           expect(find.byKey(const ValueKey('tab-prayer')), findsNothing);

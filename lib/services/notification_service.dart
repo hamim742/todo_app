@@ -11,6 +11,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../config.dart';
 import '../models/models.dart';
+import '../utils/prayer_alarms.dart';
 import '../utils/prayer_anchor.dart';
 import '../utils/ramadan.dart';
 import '../utils/repeat.dart';
@@ -697,6 +698,7 @@ class NotificationService {
     List<RamadanAlarm> ramadan = const [],
     FullScreenMode fullScreen = FullScreenMode.off,
     List<WeeklyNudge> weekly = const [],
+    List<PrayerAlarm> prayerAlarms = const [],
   }) async {
     if (!_ready) return;
     // Overwrite by id first, then drop only the stale ones — a crash half-way never leaves the user with no
@@ -764,9 +766,27 @@ class NotificationService {
       );
     }
 
-    // iOS keeps only the 64 soonest pending notifications: leave room for the planning and Ramadan ones
+    // prayer alarms: the same alarm-clock channel as Sehri (no action buttons)
+    for (final a in prayerAlarms) {
+      keep.add(a.id);
+      await _scheduleAt(
+        _plugin,
+        id: a.id,
+        title: a.title,
+        body: a.body,
+        at: tz.TZDateTime.from(a.at, tz.local),
+        details: alarmDetails(snoozeMinutes, withActions: false),
+      );
+    }
+
+    // iOS keeps only the 64 soonest pending notifications: leave room for the planning, Ramadan and prayer ones
     final room =
-        (_maxScheduled + 4 - planning.length - ramadan.length - weekly.length)
+        (_maxScheduled +
+                4 -
+                planning.length -
+                ramadan.length -
+                weekly.length -
+                prayerAlarms.length)
             .clamp(20, _maxScheduled);
     for (final a in upcoming.take(room)) {
       final body = a.body();

@@ -5,7 +5,15 @@ import 'bangla_format.dart';
 
 /// Household money tracker ("হিসাব"): the weekly bazar, the month's rent, bills and other costs. Whole taka only.
 /// Same categories and rules as the website and the server.
-enum ExpenseCategory { bazar, rent, utilities, internet, transport, food, other }
+enum ExpenseCategory {
+  bazar,
+  rent,
+  utilities,
+  internet,
+  transport,
+  food,
+  other,
+}
 
 extension ExpenseCategoryInfo on ExpenseCategory {
   String get label => switch (this) {
