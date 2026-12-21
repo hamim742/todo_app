@@ -348,22 +348,24 @@ void main() {
     });
 
     testWidgets(
-      'far from Ramadan: no card on Today, but the Prayer tab opens it',
+      'far from Ramadan: no card on Today, but the Ibadat tab opens it',
       (tester) async {
         final server = FakeServer();
         await http.runWithClient(() async {
           await boot(tester, DateTime(2026, 9, 1, 10));
           expect(find.byKey(const ValueKey('ramadan-card')), findsNothing);
-          appState.tabRequest.value = 4; // the Prayer tab
+          appState.tabRequest.value = 4; // the Ibadat tab
           await settle(tester, 800);
           await tester.dragUntilVisible(
-            find.byKey(const ValueKey('ramadan-row')),
+            find.byKey(const ValueKey('ibadat-ramadan')),
             find.byType(Scrollable).first,
             const Offset(0, -300),
           );
-          await tester.ensureVisible(find.byKey(const ValueKey('ramadan-row')));
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('ibadat-ramadan')),
+          );
           await settle(tester, 300);
-          await tester.tap(find.byKey(const ValueKey('ramadan-row')));
+          await tester.tap(find.byKey(const ValueKey('ibadat-ramadan')));
           await settle(tester, 1200);
           expect(find.text('Ramadan is coming'), findsOneWidget);
           await tester.dragUntilVisible(

@@ -1,5 +1,5 @@
 // The fixes from the end-to-end "real user" review: typed sentences take effect on Save, tasks can be ticked off
-// ahead of their day, delete is in the edit form, missed tasks move in one tap, and the Prayer tab.
+// ahead of their day, delete is in the edit form, missed tasks move in one tap, and the Ibadat tab.
 import 'package:app/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -199,44 +199,55 @@ void main() {
     );
   });
 
-  group('the Prayer tab', () {
+  group('the Ibadat tab', () {
     testWidgets(
-      'is in the bar, shows the prayers and leads to Ramadan; hidden when prayer features are off',
+      'is always in the bar, opens the hub, its prayer card opens Prayer times; turning prayer reminders off keeps it',
       (tester) async {
         final server = await boot(tester);
         await http.runWithClient(() async {
           await start(tester);
-          expect(find.byKey(const ValueKey('tab-prayer')), findsOneWidget);
-          await tester.tap(find.text('Prayer').last);
+          expect(find.byKey(const ValueKey('tab-ibadat')), findsOneWidget);
+          await tester.tap(find.text('Ibadat').last);
           await settle(tester, 1000);
-          expect(find.byKey(const ValueKey('next-prayer')), findsOneWidget);
-          expect(find.byKey(const ValueKey('prayer-asr')), findsOneWidget);
-          await tester.dragUntilVisible(
-            find.byKey(const ValueKey('ramadan-row')),
-            find.byType(Scrollable).first,
-            const Offset(0, -300),
+          expect(
+            find.byKey(const ValueKey('ibadat-prayer-card')),
+            findsOneWidget,
           );
-          expect(find.byKey(const ValueKey('ramadan-row')), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('ibadat-tile-kalima')),
+            findsOneWidget,
+          );
           expect(
             find.text('New task'),
             findsNothing,
           ); // no task buttons on this tab
 
-          // switching prayer features off removes the tab and goes back to Today
+          // the prayer card leads to the prayer times page (and to Ramadan from there as before)
+          await tester.tap(find.byKey(const ValueKey('ibadat-prayer-card')));
+          await settle(tester, 1200);
+          expect(find.byKey(const ValueKey('next-prayer')), findsOneWidget);
+          expect(find.byKey(const ValueKey('prayer-asr')), findsOneWidget);
+
+          // switching the prayer reminders off no longer hides the tab
           await tester.dragUntilVisible(
             find.byKey(const ValueKey('prayer-toggle')),
             find.byType(Scrollable).first,
             const Offset(0, -300),
           );
-          await tester.drag(
-            find.byType(Scrollable).first,
-            const Offset(0, -150),
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('prayer-toggle')),
           );
           await settle(tester, 300);
           await tester.tap(find.byKey(const ValueKey('prayer-toggle')));
           await settle(tester, 800);
-          expect(find.byKey(const ValueKey('tab-prayer')), findsNothing);
-          expect(find.text('New task'), findsOneWidget);
+          expect(appState.prayerTimesEnabled, isFalse);
+          await tester.binding.handlePopRoute(); // system back
+          await settle(tester, 800);
+          expect(find.byKey(const ValueKey('tab-ibadat')), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('ibadat-prayer-card')),
+            findsOneWidget,
+          );
           await appState.setPrayerTimesEnabled(true);
           expect(tester.takeException(), isNull);
         }, () => server.client());

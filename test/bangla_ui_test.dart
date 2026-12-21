@@ -78,7 +78,7 @@ void main() {
           expect(cal, isNot(contains(_latinDigit)));
           expect(find.text('নতুন কাজ'), findsOneWidget);
 
-          for (final label in ['সামনে', 'নামাজ', 'লক্ষ্য', 'সেটিংস', 'আজ']) {
+          for (final label in ['সামনে', 'ইবাদত', 'লক্ষ্য', 'সেটিংস', 'আজ']) {
             await tester.tap(find.text(label).last);
             await pumpFor(tester, 800);
             expect(tester.takeException(), isNull, reason: 'tab $label');

@@ -1089,12 +1089,12 @@ class _SettingsViewState extends State<SettingsView>
               title: tr('Prayer & Ramadan', 'নামাজ ও রমজান'),
               subtitle: appState.prayerTimesEnabled
                   ? tr(
-                      'Also in the Prayer tab · your district and times',
-                      '“নামাজ” ট্যাবেও আছে · জেলা আর নিজের সময়',
+                      'Also in the Ibadat tab · your district and times',
+                      '“ইবাদত” ট্যাবেও আছে · জেলা আর নিজের সময়',
                     )
                   : tr(
-                      'Off — turn on for the Prayer tab and “after Asr” reminders',
-                      'বন্ধ — চালু করলে “নামাজ” ট্যাব আর “আসরের পরে” রিমাইন্ডার',
+                      'Prayer reminders off — turn on for “after Asr” reminders',
+                      'নামাজ ধরে রিমাইন্ডার বন্ধ — চালু করলে “আসরের পরে” রিমাইন্ডার',
                     ),
               color: AppColors.today(b),
               value: isBn

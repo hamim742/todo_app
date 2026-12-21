@@ -22,7 +22,7 @@ import 'ramadan_screen.dart' show RamadanCard, openRamadan, pickDistrict;
 void openPrayerTimes(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute<void>(builder: (_) => const PrayerTimesScreen()));
 
-/// The prayer page opened from Settings (the same content as the "নামাজ" tab).
+/// The prayer page, opened from the Ibadat tab's prayer card and from Settings.
 class PrayerTimesScreen extends StatelessWidget {
   const PrayerTimesScreen({super.key});
 
@@ -114,7 +114,8 @@ IconData _prayerIcon(Prayer p) => switch (p) {
 };
 
 /// Today's prayer times for the user's district, the user's own times, the per-prayer alarms and the prayer switches.
-/// As the "নামাজ" tab ([inTab]) it also leads to Ramadan: the Ramadan card in season, and a row to its page all year.
+/// Embedded as a tab ([inTab]; the home screen now shows the Ibadat hub instead) it also leads to Ramadan: the
+/// Ramadan card in season, and a row to its page all year.
 class PrayerTimesView extends StatefulWidget {
   const PrayerTimesView({super.key, this.inTab = false});
   final bool inTab;
@@ -512,8 +513,8 @@ class _PrayerTimesViewState extends State<PrayerTimesView> {
                   'নামাজের সময় ধরে রিমাইন্ডার',
                 ),
                 subtitle: tr(
-                  'The Prayer tab and “By prayer time” in the task form',
-                  '“নামাজ” ট্যাব আর কাজের ফর্মে “নামাজ ধরে”',
+                  '“By prayer time” in the task form and on task cards',
+                  'কাজের ফর্মে “নামাজ ধরে” আর কাজের কার্ডে নামাজের সময়',
                 ),
                 color: AppColors.tomorrow(b),
                 showChevron: false,

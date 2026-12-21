@@ -1,0 +1,452 @@
+// The Ibadat section's content: kalimas, the duas of salah, short surahs, daily duas, dhikr for the tasbih counter,
+// the rak'ah table and step-by-step rules. All of it lives in assets/ibadat/ibadat.json (generated, reviewed
+// separately — never edited by hand here); this file only parses it.
+
+import 'dart:convert';
+
+import 'package:flutter/services.dart' show AssetBundle, rootBundle;
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/lang.dart';
+
+const kIbadatAsset = 'assets/ibadat/ibadat.json';
+
+/// The four reading lists. [jsonKey] is the list's key in the JSON.
+enum IbadatCategory {
+  kalima('kalimas'),
+  salahDua('salah_duas'),
+  surah('surahs'),
+  daily('daily_duas');
+
+  const IbadatCategory(this.jsonKey);
+  final String jsonKey;
+
+  String get title => switch (this) {
+    kalima => tr('Kalimas', 'কালেমা'),
+    salahDua => tr('Duas of salah', 'নামাজের দোয়া'),
+    surah => tr('Surahs for salah', 'নামাজের সূরা'),
+    daily => tr('Daily duas', 'দৈনন্দিন দোয়া'),
+  };
+
+  IconData get icon => switch (this) {
+    kalima => Icons.auto_awesome_rounded,
+    salahDua => Icons.front_hand_rounded,
+    surah => Icons.menu_book_rounded,
+    daily => Icons.wb_sunny_rounded,
+  };
+}
+
+String _s(Map<String, dynamic> j, String k) => (j[k] as String?) ?? '';
+String? _opt(Map<String, dynamic> j, String k) {
+  final v = j[k];
+  if (v is String && v.trim().isNotEmpty) return v;
+  return null;
+}
+
+/// A kalima, dua or surah: Arabic, pronunciation and meaning in both languages.
+class IbadatItem {
+  IbadatItem({
+    required this.id,
+    required this.category,
+    required this.titleBn,
+    required this.titleEn,
+    required this.arabic,
+    required this.pronBn,
+    required this.pronEn,
+    required this.meaningBn,
+    required this.meaningEn,
+    this.whenBn,
+    this.whenEn,
+    this.ref,
+    this.repeat,
+  });
+
+  factory IbadatItem.fromJson(Map<String, dynamic> j, IbadatCategory c) =>
+      IbadatItem(
+        id: _s(j, 'id'),
+        category: c,
+        titleBn: _s(j, 'title_bn'),
+        titleEn: _s(j, 'title_en'),
+        arabic: _s(j, 'arabic'),
+        pronBn: _s(j, 'pron_bn'),
+        pronEn: _s(j, 'pron_en'),
+        meaningBn: _s(j, 'meaning_bn'),
+        meaningEn: _s(j, 'meaning_en'),
+        whenBn: _opt(j, 'when_bn'),
+        whenEn: _opt(j, 'when_en'),
+        ref: _opt(j, 'ref'),
+        repeat: (j['repeat'] as num?)?.toInt(),
+      );
+
+  final String id;
+  final IbadatCategory category;
+  final String titleBn, titleEn, arabic, pronBn, pronEn, meaningBn, meaningEn;
+  final String? whenBn, whenEn, ref;
+
+  /// How many times it is said (e.g. 3 in rukūʿ), when the content says so.
+  final int? repeat;
+
+  String get title => tr(titleEn, titleBn);
+  String get pron => tr(pronEn, pronBn);
+  String get meaning => tr(meaningEn, meaningBn);
+  String? get when => isBn ? (whenBn ?? whenEn) : (whenEn ?? whenBn);
+
+  /// The pronunciation's first line / sentence, for list cards.
+  String get pronPreview {
+    final p = pron.trim();
+    final cut = p.indexOf(RegExp(r'[\n।.]'));
+    return cut > 0 ? p.substring(0, cut).trim() : p;
+  }
+
+  /// What "Copy" and "Share" send: Arabic, pronunciation and meaning.
+  String shareText() {
+    final b = StringBuffer()
+      ..writeln(title)
+      ..writeln()
+      ..writeln(arabic)
+      ..writeln()
+      ..writeln(pron)
+      ..writeln()
+      ..writeln(meaning);
+    if (ref != null) b.writeln('(${ref!})');
+    return b.toString().trim();
+  }
+
+  /// All the text the search looks through, folded for matching.
+  late final String _haystack = foldForSearch(
+    [
+      titleBn,
+      titleEn,
+      pronBn,
+      pronEn,
+      meaningBn,
+      meaningEn,
+      arabic,
+      id.replaceAll('-', ' '),
+    ].join('\n'),
+  );
+
+  bool matches(String foldedQuery) => _haystack.contains(foldedQuery);
+}
+
+/// Lower-case, Latin diacritics dropped (ā → a, ḥ → h), Arabic vowel marks dropped, apostrophes and ʿ removed, so
+/// "subhanallah" finds "Subḥānallāh".
+String foldForSearch(String s) {
+  const from = 'āáàâäīíìîïūúùûüēéèêëōóòôöḥḍṣṭẓḍġñçʾʿ’\'`';
+  const to = 'aaaaaiiiiiuuuuueeeeeooooohdstzdgnc      ';
+  final out = StringBuffer();
+  for (final r in s.toLowerCase().runes) {
+    // Arabic harakat, superscript alif, tatweel
+    if ((r >= 0x064B && r <= 0x065F) || r == 0x0670 || r == 0x0640) continue;
+    final ch = String.fromCharCode(r);
+    final i = from.indexOf(ch);
+    if (i < 0) {
+      out.write(ch);
+    } else if (to[i] != ' ') {
+      out.write(to[i]);
+    }
+  }
+  return out.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+/// A phrase for the tasbih counter, with the usual count.
+@immutable
+class Dhikr {
+  const Dhikr({
+    required this.id,
+    required this.arabic,
+    required this.pronBn,
+    required this.pronEn,
+    required this.meaningBn,
+    required this.meaningEn,
+    required this.target,
+  });
+
+  factory Dhikr.fromJson(Map<String, dynamic> j) => Dhikr(
+    id: _s(j, 'id'),
+    arabic: _s(j, 'arabic'),
+    pronBn: _s(j, 'pron_bn'),
+    pronEn: _s(j, 'pron_en'),
+    meaningBn: _s(j, 'meaning_bn'),
+    meaningEn: _s(j, 'meaning_en'),
+    target: (j['target'] as num?)?.toInt() ?? 33,
+  );
+
+  final String id, arabic, pronBn, pronEn, meaningBn, meaningEn;
+  final int target;
+
+  String get pron => tr(pronEn, pronBn);
+  String get meaning => tr(meaningEn, meaningBn);
+}
+
+/// Several dhikr said one after the other (after salah: 33 · 33 · 34).
+@immutable
+class DhikrSequence {
+  const DhikrSequence({
+    required this.id,
+    required this.titleBn,
+    required this.titleEn,
+    required this.noteBn,
+    required this.noteEn,
+    required this.steps,
+    this.ref,
+  });
+
+  factory DhikrSequence.fromJson(Map<String, dynamic> j) => DhikrSequence(
+    id: _s(j, 'id'),
+    titleBn: _s(j, 'title_bn'),
+    titleEn: _s(j, 'title_en'),
+    noteBn: _s(j, 'note_bn'),
+    noteEn: _s(j, 'note_en'),
+    steps: [for (final s in (j['steps'] as List? ?? const [])) '$s'],
+    ref: _opt(j, 'ref'),
+  );
+
+  final String id, titleBn, titleEn, noteBn, noteEn;
+
+  /// Dhikr ids, in order.
+  final List<String> steps;
+  final String? ref;
+
+  String get title => tr(titleEn, titleBn);
+  String get note => tr(noteEn, noteBn);
+}
+
+/// One block of a waqt's rak'ahs ("4 sunnah muakkadah").
+@immutable
+class RakatPart {
+  const RakatPart(this.kind, this.count);
+  final String kind;
+  final int count;
+  bool get isFard => kind == 'fard';
+}
+
+@immutable
+class RakatWaqt {
+  const RakatWaqt({
+    required this.id,
+    required this.bn,
+    required this.en,
+    required this.parts,
+  });
+
+  factory RakatWaqt.fromJson(Map<String, dynamic> j) => RakatWaqt(
+    id: _s(j, 'id'),
+    bn: _s(j, 'bn'),
+    en: _s(j, 'en'),
+    parts: [
+      for (final p in (j['parts'] as List? ?? const []))
+        RakatPart('${(p as Map)['kind']}', (p['count'] as num?)?.toInt() ?? 0),
+    ],
+  );
+
+  final String id, bn, en;
+  final List<RakatPart> parts;
+
+  String get name => tr(en, bn);
+  int get total => parts.fold(0, (a, p) => a + p.count);
+  int get fard => parts.where((p) => p.isFard).fold(0, (a, p) => a + p.count);
+}
+
+/// A bilingual line of a rule; [links] are ids of [IbadatItem]s to open.
+@immutable
+class RuleLine {
+  const RuleLine({required this.bn, required this.en, this.links = const []});
+
+  factory RuleLine.fromJson(Map<String, dynamic> j) => RuleLine(
+    bn: _s(j, 'bn'),
+    en: _s(j, 'en'),
+    links: [for (final l in (j['links'] as List? ?? const [])) '$l'],
+  );
+
+  final String bn, en;
+  final List<String> links;
+  String get text => tr(en, bn);
+}
+
+@immutable
+class RuleSection {
+  const RuleSection({
+    required this.id,
+    required this.titleBn,
+    required this.titleEn,
+    required this.steps,
+    required this.notes,
+  });
+
+  factory RuleSection.fromJson(Map<String, dynamic> j) => RuleSection(
+    id: _s(j, 'id'),
+    titleBn: _s(j, 'title_bn'),
+    titleEn: _s(j, 'title_en'),
+    steps: [
+      for (final s in (j['steps'] as List? ?? const []))
+        RuleLine.fromJson((s as Map).cast<String, dynamic>()),
+    ],
+    notes: [
+      for (final s in (j['notes'] as List? ?? const []))
+        RuleLine.fromJson((s as Map).cast<String, dynamic>()),
+    ],
+  );
+
+  final String id, titleBn, titleEn;
+  final List<RuleLine> steps, notes;
+  String get title => tr(titleEn, titleBn);
+}
+
+/// Everything in ibadat.json.
+class IbadatContent {
+  IbadatContent._({
+    required this.noteBn,
+    required this.noteEn,
+    required Map<IbadatCategory, List<IbadatItem>> lists,
+    required this.dhikr,
+    required this.sequences,
+    required this.rakats,
+    required this.rakatKinds,
+    required this.rules,
+  }) : _lists = lists {
+    for (final l in lists.values) {
+      for (final it in l) {
+        _byId.putIfAbsent(it.id, () => it);
+      }
+    }
+  }
+
+  factory IbadatContent.parse(String source) {
+    final j = (jsonDecode(source) as Map).cast<String, dynamic>();
+    List<Map<String, dynamic>> list(String k) => [
+      for (final e in (j[k] as List? ?? const []))
+        (e as Map).cast<String, dynamic>(),
+    ];
+    final meta = ((j['meta'] as Map?) ?? const {}).cast<String, dynamic>();
+    final kinds = ((j['rakat_kinds'] as Map?) ?? const {})
+        .cast<String, dynamic>();
+    return IbadatContent._(
+      noteBn: _s(meta, 'note_bn'),
+      noteEn: _s(meta, 'note_en'),
+      lists: {
+        for (final c in IbadatCategory.values)
+          c: [for (final e in list(c.jsonKey)) IbadatItem.fromJson(e, c)],
+      },
+      dhikr: [for (final e in list('dhikr')) Dhikr.fromJson(e)],
+      sequences: [for (final e in list('sequences')) DhikrSequence.fromJson(e)],
+      rakats: [for (final e in list('rakats')) RakatWaqt.fromJson(e)],
+      rakatKinds: {
+        for (final e in kinds.entries)
+          e.key: (
+            bn: '${(e.value as Map)['bn'] ?? e.key}',
+            en: '${(e.value as Map)['en'] ?? e.key}',
+          ),
+      },
+      rules: [for (final e in list('rules')) RuleSection.fromJson(e)],
+    );
+  }
+
+  final String noteBn, noteEn;
+  final Map<IbadatCategory, List<IbadatItem>> _lists;
+  final Map<String, IbadatItem> _byId = {};
+  final List<Dhikr> dhikr;
+  final List<DhikrSequence> sequences;
+  final List<RakatWaqt> rakats;
+  final Map<String, ({String bn, String en})> rakatKinds;
+  final List<RuleSection> rules;
+
+  String get note => tr(noteEn, noteBn);
+
+  List<IbadatItem> itemsOf(IbadatCategory c) => _lists[c] ?? const [];
+
+  /// Every kalima, dua and surah, in the order of the categories.
+  List<IbadatItem> get allItems => [
+    for (final c in IbadatCategory.values) ...itemsOf(c),
+  ];
+
+  IbadatItem? item(String id) => _byId[id];
+
+  Dhikr? dhikrById(String id) => dhikr.where((d) => d.id == id).firstOrNull;
+
+  DhikrSequence? sequence(String id) =>
+      sequences.where((s) => s.id == id).firstOrNull;
+
+  String kindName(String kind) {
+    final k = rakatKinds[kind];
+    if (k == null) return kind;
+    return tr(k.en, k.bn);
+  }
+
+  /// Items whose titles, pronunciations, meanings (or Arabic) contain [query]. Title matches come first.
+  List<IbadatItem> search(String query) {
+    final q = foldForSearch(query);
+    if (q.isEmpty) return const [];
+    final hits = allItems.where((i) => i.matches(q)).toList();
+    int rank(IbadatItem i) =>
+        foldForSearch('${i.titleBn}\n${i.titleEn}').contains(q) ? 0 : 1;
+    hits.sort((a, b) => rank(a).compareTo(rank(b)));
+    return hits;
+  }
+
+  /// The pool "Dua of the day" picks from: the daily duas, then the duas of salah.
+  List<IbadatItem> get duaPool => [
+    ...itemsOf(IbadatCategory.daily),
+    ...itemsOf(IbadatCategory.salahDua),
+  ];
+
+  /// The same dua all day, a different one the next day (by day of the year).
+  IbadatItem? duaOfTheDay(DateTime now) {
+    final pool = duaPool;
+    if (pool.isEmpty) return null;
+    final start = DateTime.utc(now.year);
+    final day = DateTime.utc(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(start).inDays;
+    return pool[(day + now.year) % pool.length];
+  }
+
+  /// Rule links that point to no item (should be empty; checked by a test).
+  List<String> brokenLinks() => [
+    for (final r in rules)
+      for (final l in [...r.steps, ...r.notes])
+        for (final id in l.links)
+          if (item(id) == null) '${r.id}→$id',
+  ];
+
+  // ------------------------------------------------------------------ loading
+  static Future<IbadatContent>? _cache;
+
+  /// Parsed once per app run. Reads the bytes and decodes here (AssetBundle.loadString hands big files to an
+  /// isolate, which never finishes inside a widget test's fake clock).
+  static Future<IbadatContent> load({AssetBundle? bundle}) =>
+      _cache ??= (bundle ?? rootBundle)
+          .load(kIbadatAsset)
+          .then(
+            (data) => IbadatContent.parse(
+              utf8.decode(
+                data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+              ),
+            ),
+          );
+
+  /// The content once [load] has finished (null before).
+  static IbadatContent? loaded;
+
+  /// [load], remembering the result in [loaded]. Plain `then` on purpose: an `async` version of this never
+  /// completed inside the full-app widget tests (fake clock + the HTTP client zone).
+  static Future<IbadatContent> ensure() {
+    final c = loaded;
+    if (c != null) return Future.value(c);
+    return load().then(
+      (c) => loaded = c,
+      onError: (Object e, StackTrace s) {
+        _cache = null; // try again next time
+        Error.throwWithStackTrace(e, s);
+      },
+    );
+  }
+
+  @visibleForTesting
+  static void setForTest(IbadatContent? c) {
+    loaded = c;
+    _cache = c == null ? null : Future.value(c);
+  }
+}

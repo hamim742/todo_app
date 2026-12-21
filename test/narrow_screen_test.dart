@@ -39,7 +39,13 @@ void main() {
           for (var i = 0; i < 25; i++) {
             await tester.pump(const Duration(milliseconds: 100));
           }
-          for (final label in ['Next', 'Goals', 'Settings', 'Today']) {
+          for (final label in [
+            'Next',
+            'Ibadat',
+            'Goals',
+            'Settings',
+            'Today',
+          ]) {
             await tester.tap(find.text(label).last);
             for (var i = 0; i < 8; i++) {
               await tester.pump(const Duration(milliseconds: 100));

@@ -23,6 +23,7 @@ import 'onboarding.dart';
 import 'prayer_times_screen.dart';
 import 'ramadan_screen.dart';
 import 'goals_view.dart';
+import 'ibadat_screen.dart';
 import 'settings_view.dart';
 import 'task_form.dart';
 import 'voice_sheet.dart';
@@ -40,31 +41,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _fabExtended = true;
 
   /// Tabs are identified by a stable id (also what `appState.tabRequest` carries): 0 Today, 1 Upcoming, 2 Goals,
-  /// 3 Settings, 4 Prayer. The bar shows them as Today · Upcoming · Prayer · Goals · Settings; Prayer only while the
-  /// prayer features are on. "Missed" lives at the top of Today; "Completed" opens from Today's app bar.
+  /// 3 Settings, 4 Ibadat. The bar shows them as Today · Upcoming · Ibadat · Goals · Settings. Ibadat is always
+  /// there (prayer times open from its card). "Missed" lives at the top of Today; "Completed" opens from Today's
+  /// app bar.
   static const tabToday = 0,
       tabUpcoming = 1,
       tabGoals = 2,
       tabSettings = 3,
-      tabPrayer = 4;
+      tabIbadat = 4;
 
   static String _title(int id) => switch (id) {
     tabToday => tr('Today', 'আজ'),
     tabUpcoming => tr('Upcoming', 'সামনে'),
     tabGoals => tr('Goals', 'লক্ষ্য'),
-    tabPrayer => tr('Prayer', 'নামাজ'),
+    tabIbadat => tr('Ibadat', 'ইবাদত'),
     _ => tr('Settings', 'সেটিংস'),
   };
 
-  List<int> get _visibleTabs => [
+  List<int> get _visibleTabs => const [
     tabToday,
     tabUpcoming,
-    if (appState.prayerTimesEnabled) tabPrayer,
+    tabIbadat,
     tabGoals,
     tabSettings,
   ];
 
-  /// The tab on screen; falls back to Today when the Prayer tab was just switched off.
+  /// The tab on screen (Today for an unknown id).
   int get _tab => _visibleTabs.contains(_index) ? _index : tabToday;
 
   void _openMissed() =>
@@ -691,7 +693,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return switch (_tab) {
       tabToday => _todayTab(),
       tabUpcoming => _upcomingTab(),
-      tabPrayer => const PrayerTimesView(inTab: true),
+      tabIbadat => const IbadatScreen(inTab: true),
       tabGoals => const GoalsView(),
       _ => const SettingsView(),
     };
@@ -855,13 +857,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 selectedIcon: Icon(Icons.event_rounded),
                 label: tr('Next', 'সামনে'),
               ),
-              if (appState.prayerTimesEnabled)
-                NavigationDestination(
-                  key: const ValueKey('tab-prayer'),
-                  icon: const Icon(Icons.mosque_outlined),
-                  selectedIcon: const Icon(Icons.mosque_rounded),
-                  label: tr('Prayer', 'নামাজ'),
-                ),
+              NavigationDestination(
+                key: const ValueKey('tab-ibadat'),
+                icon: const Icon(Icons.mosque_outlined),
+                selectedIcon: const Icon(Icons.mosque_rounded),
+                label: tr('Ibadat', 'ইবাদত'),
+              ),
               NavigationDestination(
                 icon: Icon(Icons.flag_outlined),
                 selectedIcon: Icon(Icons.flag_rounded),

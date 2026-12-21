@@ -1,0 +1,983 @@
+{
+ "version": 1,
+ "meta": {
+  "madhab": "hanafi",
+  "note_bn": "নিয়মগুলো হানাফি মাজহাব অনুযায়ী, যা বাংলাদেশে প্রচলিত। আরবি উচ্চারণ বাংলা অক্ষরে হুবহু লেখা যায় না — সঠিক উচ্চারণ কারও কাছ থেকে শিখে নিন। কোনো বিষয়ে সন্দেহ হলে একজন আলেমের পরামর্শ নিন।",
+  "note_en": "Rules follow the Hanafi school, as practised in Bangladesh. Arabic cannot be written exactly in other scripts — learn the correct pronunciation from someone who knows. When in doubt, ask a scholar.",
+  "review": "Draft content written by an AI assistant: every Arabic text, transliteration, translation and ruling must be checked by a qualified alim before public release."
+ },
+ "kalimas": [
+  {
+   "id": "kalima-tayyiba",
+   "title_bn": "প্রথম কালেমা — তাইয়্যিবাহ",
+   "title_en": "1st Kalima — Tayyibah",
+   "arabic": "لَا إِلٰهَ إِلَّا اللّٰهُ مُحَمَّدٌ رَّسُوْلُ اللّٰهِ",
+   "pron_bn": "লা ইলাহা ইল্লাল্লাহু মুহাম্মাদুর রাসূলুল্লাহ",
+   "pron_en": "Lā ilāha illallāhu Muḥammadur-rasūlullāh",
+   "meaning_bn": "আল্লাহ ছাড়া কোনো ইলাহ (উপাস্য) নেই, মুহাম্মদ (সা.) আল্লাহর রাসূল।",
+   "meaning_en": "There is no god but Allah; Muhammad is the Messenger of Allah."
+  },
+  {
+   "id": "kalima-shahadat",
+   "title_bn": "দ্বিতীয় কালেমা — শাহাদাত",
+   "title_en": "2nd Kalima — Shahādah",
+   "arabic": "أَشْهَدُ أَنْ لَّا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُوْلُهُ",
+   "pron_bn": "আশহাদু আল লা ইলাহা ইল্লাল্লাহু ওয়াহদাহু লা শারীকা লাহু, ওয়া আশহাদু আন্না মুহাম্মাদান আবদুহু ওয়া রাসূলুহু",
+   "pron_en": "Ash-hadu al-lā ilāha illallāhu waḥdahū lā sharīka lah, wa ash-hadu anna Muḥammadan ʿabduhū wa rasūluh",
+   "meaning_bn": "আমি সাক্ষ্য দিচ্ছি যে আল্লাহ ছাড়া কোনো ইলাহ নেই, তিনি এক, তাঁর কোনো শরিক নেই। আমি আরও সাক্ষ্য দিচ্ছি যে মুহাম্মদ (সা.) তাঁর বান্দা ও রাসূল।",
+   "meaning_en": "I bear witness that there is no god but Allah, alone, without partner, and I bear witness that Muhammad is His servant and Messenger."
+  },
+  {
+   "id": "kalima-tamjid",
+   "title_bn": "তৃতীয় কালেমা — তামজীদ",
+   "title_en": "3rd Kalima — Tamjīd",
+   "arabic": "سُبْحَانَ اللّٰهِ وَالْحَمْدُ لِلّٰهِ وَلَا إِلٰهَ إِلَّا اللّٰهُ وَاللّٰهُ أَكْبَرُ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ الْعَلِيِّ الْعَظِيْمِ",
+   "pron_bn": "সুবহানাল্লাহি ওয়াল হামদু লিল্লাহি ওয়া লা ইলাহা ইল্লাল্লাহু ওয়াল্লাহু আকবার, ওয়া লা হাওলা ওয়া লা কুওয়াতা ইল্লা বিল্লাহিল আলিয়্যিল আযীম",
+   "pron_en": "Subḥānallāhi wal-ḥamdu lillāhi wa lā ilāha illallāhu wallāhu akbar, wa lā ḥawla wa lā quwwata illā billāhil-ʿaliyyil-ʿaẓīm",
+   "meaning_bn": "আল্লাহ পবিত্র, সব প্রশংসা আল্লাহর, আল্লাহ ছাড়া কোনো ইলাহ নেই, আল্লাহ সবচেয়ে মহান। মহান ও সর্বোচ্চ আল্লাহর সাহায্য ছাড়া কোনো শক্তি ও সামর্থ্য নেই।",
+   "meaning_en": "Glory be to Allah, all praise is for Allah, there is no god but Allah, and Allah is the Greatest. There is no might nor power except with Allah, the Most High, the Most Great."
+  },
+  {
+   "id": "kalima-tawhid",
+   "title_bn": "চতুর্থ কালেমা — তাওহীদ",
+   "title_en": "4th Kalima — Tawḥīd",
+   "arabic": "لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، يُحْيِيْ وَيُمِيْتُ، وَهُوَ حَيٌّ لَّا يَمُوْتُ أَبَدًا أَبَدًا، ذُو الْجَلَالِ وَالْإِكْرَامِ، بِيَدِهِ الْخَيْرُ، وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ",
+   "pron_bn": "লা ইলাহা ইল্লাল্লাহু ওয়াহদাহু লা শারীকা লাহু, লাহুল মুলকু ওয়া লাহুল হামদু, ইউহয়ী ওয়া ইউমীতু, ওয়া হুওয়া হাইয়্যুল লা ইয়ামূতু আবাদান আবাদা, যুল জালালি ওয়াল ইকরাম, বিয়াদিহিল খাইর, ওয়া হুওয়া আলা কুল্লি শাইয়িন কাদীর",
+   "pron_en": "Lā ilāha illallāhu waḥdahū lā sharīka lah, lahul-mulku wa lahul-ḥamd, yuḥyī wa yumīt, wa huwa ḥayyul-lā yamūtu abadan abadā, dhul-jalāli wal-ikrām, biyadihil-khayr, wa huwa ʿalā kulli shay'in qadīr",
+   "meaning_bn": "আল্লাহ ছাড়া কোনো ইলাহ নেই, তিনি এক, তাঁর কোনো শরিক নেই। রাজত্ব তাঁরই, প্রশংসাও তাঁরই। তিনিই জীবন দেন ও মৃত্যু দেন। তিনি চিরঞ্জীব, কখনো মৃত্যুবরণ করবেন না। তিনি মহিমা ও সম্মানের অধিকারী, তাঁর হাতেই সব কল্যাণ, এবং তিনি সব কিছুর ওপর ক্ষমতাবান।",
+   "meaning_en": "There is no god but Allah, alone, without partner. His is the dominion and His is the praise. He gives life and causes death, and He is Ever-Living and never dies. Owner of majesty and honour; in His hand is all good, and He has power over all things."
+  },
+  {
+   "id": "kalima-istighfar",
+   "title_bn": "পঞ্চম কালেমা — আস্তাগফার",
+   "title_en": "5th Kalima — Astaghfār",
+   "arabic": "أَسْتَغْفِرُ اللّٰهَ رَبِّيْ مِنْ كُلِّ ذَنْبٍ أَذْنَبْتُهُ عَمَدًا أَوْ خَطَأً سِرًّا أَوْ عَلَانِيَةً وَّأَتُوْبُ إِلَيْهِ مِنَ الذَّنْبِ الَّذِيْ أَعْلَمُ وَمِنَ الذَّنْبِ الَّذِيْ لَا أَعْلَمُ، إِنَّكَ أَنْتَ عَلَّامُ الْغُيُوْبِ وَسَتَّارُ الْعُيُوْبِ وَغَفَّارُ الذُّنُوْبِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ الْعَلِيِّ الْعَظِيْمِ",
+   "pron_bn": "আস্তাগফিরুল্লাহা রাব্বী মিন কুল্লি যামবিন আযনাবতুহু আমাদান আও খাতাআন সিররান আও আলানিয়াতাও ওয়া আতূবু ইলাইহি মিনায যামবিল্লাযী আ'লামু ওয়া মিনায যামবিল্লাযী লা আ'লামু, ইন্নাকা আনতা আল্লামুল গুয়ূবি ওয়া সাত্তারুল উয়ূবি ওয়া গাফফারুয যুনূব, ওয়া লা হাওলা ওয়া লা কুওয়াতা ইল্লা বিল্লাহিল আলিয়্যিল আযীম",
+   "pron_en": "Astaghfirullāha rabbī min kulli dhambin adhnabtuhū ʿamadan aw khaṭa'an sirran aw ʿalāniyatan wa atūbu ilayhi minadh-dhambilladhī aʿlamu wa minadh-dhambilladhī lā aʿlam, innaka anta ʿallāmul-ghuyūbi wa sattārul-ʿuyūbi wa ghaffārudh-dhunūb, wa lā ḥawla wa lā quwwata illā billāhil-ʿaliyyil-ʿaẓīm",
+   "meaning_bn": "আমি আমার রব আল্লাহর কাছে ক্ষমা চাই সব গুনাহ থেকে, যা আমি জেনে বা ভুলে, গোপনে বা প্রকাশ্যে করেছি। আমি তাঁর কাছে তওবা করছি সেই গুনাহ থেকে যা আমি জানি এবং যা আমি জানি না। নিশ্চয়ই আপনি গোপন বিষয় সবচেয়ে ভালো জানেন, দোষ গোপনকারী এবং গুনাহ ক্ষমাকারী। মহান ও সর্বোচ্চ আল্লাহর সাহায্য ছাড়া কোনো শক্তি ও সামর্থ্য নেই।",
+   "meaning_en": "I seek forgiveness from Allah, my Lord, for every sin I committed knowingly or by mistake, secretly or openly, and I turn to Him in repentance from the sins I know and the sins I do not know. You are the Knower of the unseen, the Concealer of faults and the Forgiver of sins. There is no might nor power except with Allah, the Most High, the Most Great."
+  },
+  {
+   "id": "kalima-radde-kufr",
+   "title_bn": "ষষ্ঠ কালেমা — রদ্দে কুফর",
+   "title_en": "6th Kalima — Radd-e-Kufr",
+   "arabic": "اَللّٰهُمَّ إِنِّيْ أَعُوْذُ بِكَ مِنْ أَنْ أُشْرِكَ بِكَ شَيْئًا وَّأَنَا أَعْلَمُ بِهِ، وَأَسْتَغْفِرُكَ لِمَا لَا أَعْلَمُ بِهِ، تُبْتُ عَنْهُ وَتَبَرَّأْتُ مِنَ الْكُفْرِ وَالشِّرْكِ وَالْكِذْبِ وَالْغِيْبَةِ وَالْبِدْعَةِ وَالنَّمِيْمَةِ وَالْفَوَاحِشِ وَالْبُهْتَانِ وَالْمَعَاصِيْ كُلِّهَا، وَأَسْلَمْتُ وَأَقُوْلُ لَا إِلٰهَ إِلَّا اللّٰهُ مُحَمَّدٌ رَّسُوْلُ اللّٰهِ",
+   "pron_bn": "আল্লাহুম্মা ইন্নী আঊযু বিকা মিন আন উশরিকা বিকা শাইআও ওয়া আনা আ'লামু বিহী, ওয়া আস্তাগফিরুকা লিমা লা আ'লামু বিহী, তুবতু আনহু ওয়া তাবাররা'তু মিনাল কুফরি ওয়াশ শিরকি ওয়াল কিযবি ওয়াল গীবাতি ওয়াল বিদআতি ওয়ান নামীমাতি ওয়াল ফাওয়াহিশি ওয়াল বুহতানি ওয়াল মাআসী কুল্লিহা, ওয়া আসলামতু ওয়া আকূলু লা ইলাহা ইল্লাল্লাহু মুহাম্মাদুর রাসূলুল্লাহ",
+   "pron_en": "Allāhumma innī aʿūdhu bika min an ushrika bika shay'an wa ana aʿlamu bih, wa astaghfiruka limā lā aʿlamu bih, tubtu ʿanhu wa tabarra'tu minal-kufri wash-shirki wal-kidhbi wal-ghībati wal-bidʿati wan-namīmati wal-fawāḥishi wal-buhtāni wal-maʿāṣī kullihā, wa aslamtu wa aqūlu lā ilāha illallāhu Muḥammadur-rasūlullāh",
+   "meaning_bn": "হে আল্লাহ! জেনে-বুঝে আপনার সাথে কোনো কিছুকে শরিক করা থেকে আমি আপনার আশ্রয় চাই, আর না জেনে যা করেছি তার জন্য ক্ষমা চাই। আমি তা থেকে তওবা করছি এবং কুফর, শিরক, মিথ্যা, গীবত, বিদআত, চোগলখুরি, অশ্লীলতা, অপবাদ ও সব রকম পাপ থেকে নিজেকে মুক্ত ঘোষণা করছি। আমি ইসলাম গ্রহণ করলাম এবং বলছি, আল্লাহ ছাড়া কোনো ইলাহ নেই, মুহাম্মদ (সা.) আল্লাহর রাসূল।",
+   "meaning_en": "O Allah, I seek refuge in You from knowingly associating anything with You, and I seek Your forgiveness for what I do not know. I repent from it and free myself from disbelief, idolatry, lying, backbiting, innovation, tale-bearing, indecency, slander and all sins. I submit, and I say: there is no god but Allah; Muhammad is the Messenger of Allah."
+  }
+ ],
+ "salah_duas": [
+  {
+   "id": "takbir-tahrima",
+   "title_bn": "তাকবিরে তাহরিমা",
+   "title_en": "Takbīr al-Taḥrīmah",
+   "arabic": "اَللّٰهُ أَكْبَرُ",
+   "pron_bn": "আল্লাহু আকবার",
+   "pron_en": "Allāhu akbar",
+   "meaning_bn": "আল্লাহ সবচেয়ে মহান।",
+   "meaning_en": "Allah is the Greatest.",
+   "when_bn": "নামাজ শুরু করার সময় দুই হাত তুলে বলতে হয়; এরপর থেকে নামাজের বাইরের সব কাজ হারাম হয়ে যায়।",
+   "when_en": "Said with raised hands to begin the prayer; from then on everything outside the prayer is forbidden."
+  },
+  {
+   "id": "sana",
+   "title_bn": "সানা",
+   "title_en": "Thanā (opening praise)",
+   "arabic": "سُبْحَانَكَ اللّٰهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالٰى جَدُّكَ وَلَا إِلٰهَ غَيْرُكَ",
+   "pron_bn": "সুবহানাকা আল্লাহুম্মা ওয়া বিহামদিকা ওয়া তাবারাকাসমুকা ওয়া তাআলা জাদ্দুকা ওয়া লা ইলাহা গাইরুক",
+   "pron_en": "Subḥānaka Allāhumma wa biḥamdika wa tabārakasmuka wa taʿālā jadduka wa lā ilāha ghayruk",
+   "meaning_bn": "হে আল্লাহ! আপনি পবিত্র, সব প্রশংসা আপনার। আপনার নাম বরকতময়, আপনার মর্যাদা অতি উচ্চ, আর আপনি ছাড়া কোনো ইলাহ নেই।",
+   "meaning_en": "Glory be to You, O Allah, and praise. Blessed is Your name, exalted is Your majesty, and there is no god besides You.",
+   "when_bn": "তাকবিরে তাহরিমার পর হাত বেঁধে, প্রথম রাকাতে।",
+   "when_en": "After the opening takbīr, in the first rak'ah."
+  },
+  {
+   "id": "taawwuz",
+   "title_bn": "তাআউয",
+   "title_en": "Taʿawwudh",
+   "arabic": "أَعُوْذُ بِاللّٰهِ مِنَ الشَّيْطَانِ الرَّجِيْمِ",
+   "pron_bn": "আঊযু বিল্লাহি মিনাশ শাইতানির রাজীম",
+   "pron_en": "Aʿūdhu billāhi minash-shayṭānir-rajīm",
+   "meaning_bn": "বিতাড়িত শয়তান থেকে আমি আল্লাহর আশ্রয় চাই।",
+   "meaning_en": "I seek refuge in Allah from Satan, the accursed.",
+   "when_bn": "সানার পর, সূরা ফাতিহার আগে।",
+   "when_en": "After the Thanā, before al-Fātiḥah."
+  },
+  {
+   "id": "tasmiya",
+   "title_bn": "তাসমিয়া (বিসমিল্লাহ)",
+   "title_en": "Tasmiyah (Bismillah)",
+   "arabic": "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ",
+   "pron_bn": "বিসমিল্লাহির রাহমানির রাহীম",
+   "pron_en": "Bismillāhir-raḥmānir-raḥīm",
+   "meaning_bn": "পরম করুণাময়, অতি দয়ালু আল্লাহর নামে।",
+   "meaning_en": "In the name of Allah, the Most Gracious, the Most Merciful.",
+   "when_bn": "প্রতি রাকাতে সূরা ফাতিহার আগে, আস্তে।",
+   "when_en": "Quietly before al-Fātiḥah in every rak'ah."
+  },
+  {
+   "id": "ruku",
+   "title_bn": "রুকুর তাসবিহ",
+   "title_en": "Tasbīḥ in rukūʿ",
+   "arabic": "سُبْحَانَ رَبِّيَ الْعَظِيْمِ",
+   "pron_bn": "সুবহানা রাব্বিয়াল আযীম",
+   "pron_en": "Subḥāna rabbiyal-ʿaẓīm",
+   "meaning_bn": "আমার মহান রব পবিত্র।",
+   "meaning_en": "Glory be to my Lord, the Most Great.",
+   "when_bn": "রুকুতে কমপক্ষে তিনবার।",
+   "when_en": "At least three times in rukūʿ.",
+   "repeat": 3
+  },
+  {
+   "id": "tasmi",
+   "title_bn": "রুকু থেকে ওঠার সময় (তাসমি)",
+   "title_en": "Rising from rukūʿ (Tasmīʿ)",
+   "arabic": "سَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ",
+   "pron_bn": "সামিআল্লাহু লিমান হামিদাহ",
+   "pron_en": "Samiʿallāhu liman ḥamidah",
+   "meaning_bn": "যে আল্লাহর প্রশংসা করে, আল্লাহ তা শোনেন।",
+   "meaning_en": "Allah hears the one who praises Him.",
+   "when_bn": "রুকু থেকে সোজা হয়ে দাঁড়ানোর সময়।",
+   "when_en": "While rising from rukūʿ."
+  },
+  {
+   "id": "tahmid",
+   "title_bn": "তাহমিদ",
+   "title_en": "Taḥmīd",
+   "arabic": "رَبَّنَا لَكَ الْحَمْدُ",
+   "pron_bn": "রাব্বানা লাকাল হামদ",
+   "pron_en": "Rabbanā lakal-ḥamd",
+   "meaning_bn": "হে আমাদের রব! সব প্রশংসা আপনারই।",
+   "meaning_en": "Our Lord, to You belongs all praise.",
+   "when_bn": "রুকু থেকে উঠে সোজা দাঁড়িয়ে।",
+   "when_en": "Standing upright after rukūʿ."
+  },
+  {
+   "id": "sijda",
+   "title_bn": "সিজদার তাসবিহ",
+   "title_en": "Tasbīḥ in sujūd",
+   "arabic": "سُبْحَانَ رَبِّيَ الْأَعْلٰى",
+   "pron_bn": "সুবহানা রাব্বিয়াল আ'লা",
+   "pron_en": "Subḥāna rabbiyal-aʿlā",
+   "meaning_bn": "আমার সর্বোচ্চ রব পবিত্র।",
+   "meaning_en": "Glory be to my Lord, the Most High.",
+   "when_bn": "প্রতি সিজদায় কমপক্ষে তিনবার।",
+   "when_en": "At least three times in each sajdah.",
+   "repeat": 3
+  },
+  {
+   "id": "jalsa",
+   "title_bn": "দুই সিজদার মাঝের দোয়া",
+   "title_en": "Between the two prostrations",
+   "arabic": "اَللّٰهُمَّ اغْفِرْ لِيْ وَارْحَمْنِيْ وَاهْدِنِيْ وَعَافِنِيْ وَارْزُقْنِيْ",
+   "pron_bn": "আল্লাহুম্মাগফিরলী ওয়ারহামনী ওয়াহদিনী ওয়া আফিনী ওয়ারযুকনী",
+   "pron_en": "Allāhummaghfir lī warḥamnī wahdinī wa ʿāfinī warzuqnī",
+   "meaning_bn": "হে আল্লাহ! আমাকে ক্ষমা করুন, দয়া করুন, সঠিক পথ দেখান, সুস্থ রাখুন এবং রিজিক দিন।",
+   "meaning_en": "O Allah, forgive me, have mercy on me, guide me, keep me well and provide for me.",
+   "when_bn": "প্রথম সিজদার পর সোজা হয়ে বসে।",
+   "when_en": "Sitting between the two prostrations.",
+   "ref": "আবু দাউদ, তিরমিযি"
+  },
+  {
+   "id": "tashahhud",
+   "title_bn": "তাশাহহুদ (আত্তাহিয়্যাতু)",
+   "title_en": "Tashahhud (At-Taḥiyyāt)",
+   "arabic": "اَلتَّحِيَّاتُ لِلّٰهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ، اَلسَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ، اَلسَّلَامُ عَلَيْنَا وَعَلٰى عِبَادِ اللّٰهِ الصَّالِحِيْنَ، أَشْهَدُ أَنْ لَّا إِلٰهَ إِلَّا اللّٰهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُوْلُهُ",
+   "pron_bn": "আত্তাহিয়্যাতু লিল্লাহি ওয়াস সালাওয়াতু ওয়াত তাইয়্যিবাতু, আসসালামু আলাইকা আইয়্যুহান নাবিয়্যু ওয়া রাহমাতুল্লাহি ওয়া বারাকাতুহু, আসসালামু আলাইনা ওয়া আলা ইবাদিল্লাহিস সালিহীন, আশহাদু আল লা ইলাহা ইল্লাল্লাহু ওয়া আশহাদু আন্না মুহাম্মাদান আবদুহু ওয়া রাসূলুহু",
+   "pron_en": "At-taḥiyyātu lillāhi waṣ-ṣalawātu waṭ-ṭayyibāt, as-salāmu ʿalayka ayyuhan-nabiyyu wa raḥmatullāhi wa barakātuh, as-salāmu ʿalaynā wa ʿalā ʿibādillāhiṣ-ṣāliḥīn, ash-hadu al-lā ilāha illallāhu wa ash-hadu anna Muḥammadan ʿabduhū wa rasūluh",
+   "meaning_bn": "সব সম্মান, সব ইবাদত ও সব পবিত্র বিষয় আল্লাহর জন্য। হে নবী! আপনার ওপর সালাম এবং আল্লাহর রহমত ও বরকত বর্ষিত হোক। আমাদের ওপর এবং আল্লাহর নেক বান্দাদের ওপর সালাম। আমি সাক্ষ্য দিচ্ছি যে আল্লাহ ছাড়া কোনো ইলাহ নেই এবং আমি সাক্ষ্য দিচ্ছি যে মুহাম্মদ (সা.) তাঁর বান্দা ও রাসূল।",
+   "meaning_en": "All greetings, prayers and good things are for Allah. Peace be upon you, O Prophet, and the mercy of Allah and His blessings. Peace be upon us and upon the righteous servants of Allah. I bear witness that there is no god but Allah, and I bear witness that Muhammad is His servant and Messenger.",
+   "when_bn": "প্রতি দুই রাকাত পর বৈঠকে এবং শেষ বৈঠকে।",
+   "when_en": "In every sitting: after each two rak'ahs and in the final sitting.",
+   "ref": "বুখারি, মুসলিম"
+  },
+  {
+   "id": "durood",
+   "title_bn": "দরুদে ইবরাহিম",
+   "title_en": "Durūd Ibrāhīm (Ṣalawāt)",
+   "arabic": "اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَّعَلٰى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلٰى إِبْرَاهِيْمَ وَعَلٰى آلِ إِبْرَاهِيْمَ إِنَّكَ حَمِيْدٌ مَّجِيْدٌ، اَللّٰهُمَّ بَارِكْ عَلٰى مُحَمَّدٍ وَّعَلٰى آلِ مُحَمَّدٍ كَمَا بَارَكْتَ عَلٰى إِبْرَاهِيْمَ وَعَلٰى آلِ إِبْرَاهِيْمَ إِنَّكَ حَمِيْدٌ مَّجِيْدٌ",
+   "pron_bn": "আল্লাহুম্মা সাল্লি আলা মুহাম্মাদিও ওয়া আলা আলি মুহাম্মাদিন কামা সাল্লাইতা আলা ইবরাহীমা ওয়া আলা আলি ইবরাহীমা ইন্নাকা হামীদুম মাজীদ। আল্লাহুম্মা বারিক আলা মুহাম্মাদিও ওয়া আলা আলি মুহাম্মাদিন কামা বারাকতা আলা ইবরাহীমা ওয়া আলা আলি ইবরাহীমা ইন্নাকা হামীদুম মাজীদ।",
+   "pron_en": "Allāhumma ṣalli ʿalā Muḥammadin wa ʿalā āli Muḥammadin kamā ṣallayta ʿalā Ibrāhīma wa ʿalā āli Ibrāhīma innaka ḥamīdum-majīd. Allāhumma bārik ʿalā Muḥammadin wa ʿalā āli Muḥammadin kamā bārakta ʿalā Ibrāhīma wa ʿalā āli Ibrāhīma innaka ḥamīdum-majīd.",
+   "meaning_bn": "হে আল্লাহ! মুহাম্মদ (সা.) ও তাঁর পরিবারের ওপর রহমত বর্ষণ করুন, যেমন আপনি ইবরাহিম (আ.) ও তাঁর পরিবারের ওপর রহমত বর্ষণ করেছেন। নিশ্চয়ই আপনি প্রশংসিত ও মর্যাদাবান। হে আল্লাহ! মুহাম্মদ (সা.) ও তাঁর পরিবারের ওপর বরকত দিন, যেমন আপনি ইবরাহিম (আ.) ও তাঁর পরিবারের ওপর বরকত দিয়েছেন। নিশ্চয়ই আপনি প্রশংসিত ও মর্যাদাবান।",
+   "meaning_en": "O Allah, send prayers upon Muhammad and the family of Muhammad as You sent prayers upon Ibrahim and the family of Ibrahim; You are Praiseworthy, Glorious. O Allah, bless Muhammad and the family of Muhammad as You blessed Ibrahim and the family of Ibrahim; You are Praiseworthy, Glorious.",
+   "when_bn": "শেষ বৈঠকে তাশাহহুদের পর।",
+   "when_en": "In the final sitting, after the tashahhud.",
+   "ref": "বুখারি, মুসলিম"
+  },
+  {
+   "id": "dua-masura",
+   "title_bn": "দোয়া মাসুরা",
+   "title_en": "Duʿā Ma'thūrah",
+   "arabic": "اَللّٰهُمَّ إِنِّيْ ظَلَمْتُ نَفْسِيْ ظُلْمًا كَثِيْرًا وَّلَا يَغْفِرُ الذُّنُوْبَ إِلَّا أَنْتَ فَاغْفِرْ لِيْ مَغْفِرَةً مِّنْ عِنْدِكَ وَارْحَمْنِيْ إِنَّكَ أَنْتَ الْغَفُوْرُ الرَّحِيْمُ",
+   "pron_bn": "আল্লাহুম্মা ইন্নী যালামতু নাফসী যুলমান কাসীরাও ওয়া লা ইয়াগফিরুয যুনূবা ইল্লা আনতা, ফাগফিরলী মাগফিরাতাম মিন ইনদিকা ওয়ারহামনী, ইন্নাকা আনতাল গাফূরুর রাহীম",
+   "pron_en": "Allāhumma innī ẓalamtu nafsī ẓulman kathīran wa lā yaghfirudh-dhunūba illā ant, faghfir lī maghfiratan min ʿindika warḥamnī, innaka antal-ghafūrur-raḥīm",
+   "meaning_bn": "হে আল্লাহ! আমি নিজের ওপর অনেক জুলুম করেছি, আর আপনি ছাড়া কেউ গুনাহ ক্ষমা করতে পারে না। তাই আপনার পক্ষ থেকে আমাকে ক্ষমা করুন এবং আমার ওপর দয়া করুন। নিশ্চয়ই আপনি অতি ক্ষমাশীল, পরম দয়ালু।",
+   "meaning_en": "O Allah, I have wronged myself greatly and none forgives sins but You, so grant me forgiveness from Yourself and have mercy on me. You are the Most Forgiving, the Most Merciful.",
+   "when_bn": "শেষ বৈঠকে দরুদের পর, সালামের আগে।",
+   "when_en": "In the final sitting after the Durūd, before the salām.",
+   "ref": "বুখারি, মুসলিম"
+  },
+  {
+   "id": "salam",
+   "title_bn": "সালাম ফেরানো",
+   "title_en": "Ending with salām",
+   "arabic": "اَلسَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ",
+   "pron_bn": "আসসালামু আলাইকুম ওয়া রাহমাতুল্লাহ",
+   "pron_en": "As-salāmu ʿalaykum wa raḥmatullāh",
+   "meaning_bn": "আপনাদের ওপর শান্তি ও আল্লাহর রহমত বর্ষিত হোক।",
+   "meaning_en": "Peace be upon you and the mercy of Allah.",
+   "when_bn": "প্রথমে ডান দিকে, তারপর বাম দিকে মুখ ফিরিয়ে।",
+   "when_en": "Turning the face to the right, then to the left."
+  },
+  {
+   "id": "qunoot",
+   "title_bn": "দোয়া কুনুত",
+   "title_en": "Duʿā al-Qunūt",
+   "arabic": "اَللّٰهُمَّ إِنَّا نَسْتَعِيْنُكَ وَنَسْتَغْفِرُكَ وَنُؤْمِنُ بِكَ وَنَتَوَكَّلُ عَلَيْكَ وَنُثْنِيْ عَلَيْكَ الْخَيْرَ، وَنَشْكُرُكَ وَلَا نَكْفُرُكَ، وَنَخْلَعُ وَنَتْرُكُ مَنْ يَّفْجُرُكَ، اَللّٰهُمَّ إِيَّاكَ نَعْبُدُ وَلَكَ نُصَلِّيْ وَنَسْجُدُ، وَإِلَيْكَ نَسْعٰى وَنَحْفِدُ، وَنَرْجُوْ رَحْمَتَكَ وَنَخْشٰى عَذَابَكَ، إِنَّ عَذَابَكَ بِالْكُفَّارِ مُلْحِقٌ",
+   "pron_bn": "আল্লাহুম্মা ইন্না নাসতাঈনুকা ওয়া নাসতাগফিরুকা ওয়া নু'মিনু বিকা ওয়া নাতাওয়াক্কালু আলাইকা ওয়া নুসনী আলাইকাল খাইর, ওয়া নাশকুরুকা ওয়া লা নাকফুরুকা, ওয়া নাখলাউ ওয়া নাতরুকু মাই ইয়াফজুরুকা। আল্লাহুম্মা ইয়্যাকা না'বুদু ওয়া লাকা নুসাল্লী ওয়া নাসজুদু, ওয়া ইলাইকা নাসআ ওয়া নাহফিদু, ওয়া নারজূ রাহমাতাকা ওয়া নাখশা আযাবাকা, ইন্না আযাবাকা বিল কুফফারি মুলহিক।",
+   "pron_en": "Allāhumma innā nastaʿīnuka wa nastaghfiruka wa nu'minu bika wa natawakkalu ʿalayka wa nuthnī ʿalaykal-khayr, wa nashkuruka wa lā nakfuruk, wa nakhlaʿu wa natruku man yafjuruk. Allāhumma iyyāka naʿbudu wa laka nuṣallī wa nasjud, wa ilayka nasʿā wa naḥfid, wa narjū raḥmataka wa nakhshā ʿadhābak, inna ʿadhābaka bil-kuffāri mulḥiq.",
+   "meaning_bn": "হে আল্লাহ! আমরা আপনার কাছে সাহায্য চাই, ক্ষমা চাই, আপনার ওপর ঈমান আনি, আপনার ওপর ভরসা করি এবং আপনার উত্তম প্রশংসা করি। আমরা আপনার কৃতজ্ঞতা স্বীকার করি, অকৃতজ্ঞ হই না। যে আপনার অবাধ্য হয়, আমরা তাকে ছেড়ে দিই ও তার সঙ্গ ত্যাগ করি। হে আল্লাহ! আমরা আপনারই ইবাদত করি, আপনার জন্যই নামাজ পড়ি ও সিজদা করি, আপনার দিকেই ছুটে চলি ও এগিয়ে যাই। আমরা আপনার রহমতের আশা করি এবং আপনার শাস্তিকে ভয় করি। নিশ্চয়ই আপনার শাস্তি কাফিরদের ওপর আসবেই।",
+   "meaning_en": "O Allah, we seek Your help and Your forgiveness, we believe in You and rely on You, and we praise You in the best way. We thank You and are not ungrateful, and we abandon and forsake whoever disobeys You. O Allah, You alone we worship, to You we pray and prostrate, towards You we strive and hasten. We hope for Your mercy and fear Your punishment; Your punishment will surely reach the disbelievers.",
+   "when_bn": "বিতর নামাজের তৃতীয় রাকাতে, রুকুর আগে (হানাফি মাজহাব)।",
+   "when_en": "In the third rak'ah of Witr, before rukūʿ (Hanafi)."
+  },
+  {
+   "id": "after-salah-salam",
+   "title_bn": "ফরজ নামাজের পর",
+   "title_en": "After the obligatory prayer",
+   "arabic": "اَللّٰهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+   "pron_bn": "আল্লাহুম্মা আনতাস সালামু ওয়া মিনকাস সালাম, তাবারাকতা ইয়া যাল জালালি ওয়াল ইকরাম",
+   "pron_en": "Allāhumma antas-salāmu wa minkas-salām, tabārakta yā dhal-jalāli wal-ikrām",
+   "meaning_bn": "হে আল্লাহ! আপনি শান্তিময়, আপনার কাছ থেকেই শান্তি। আপনি বরকতময়, হে মহিমা ও সম্মানের অধিকারী।",
+   "meaning_en": "O Allah, You are Peace and from You comes peace. Blessed are You, O Owner of majesty and honour.",
+   "when_bn": "সালামের পর তিনবার “আস্তাগফিরুল্লাহ” বলে এটি পড়ুন।",
+   "when_en": "After the salām, say “Astaghfirullāh” three times, then this.",
+   "ref": "মুসলিম"
+  },
+  {
+   "id": "tarawih-tasbih",
+   "title_bn": "তারাবির তাসবিহ",
+   "title_en": "Tarāwīḥ tasbīḥ",
+   "arabic": "سُبْحَانَ ذِي الْمُلْكِ وَالْمَلَكُوْتِ، سُبْحَانَ ذِي الْعِزَّةِ وَالْعَظَمَةِ وَالْهَيْبَةِ وَالْقُدْرَةِ وَالْكِبْرِيَاءِ وَالْجَبَرُوْتِ، سُبْحَانَ الْمَلِكِ الْحَيِّ الَّذِيْ لَا يَنَامُ وَلَا يَمُوْتُ، سُبُّوْحٌ قُدُّوْسٌ رَبُّنَا وَرَبُّ الْمَلَائِكَةِ وَالرُّوْحِ",
+   "pron_bn": "সুবহানা যিল মুলকি ওয়াল মালাকূত, সুবহানা যিল ইযযাতি ওয়াল আযমাতি ওয়াল হাইবাতি ওয়াল কুদরাতি ওয়াল কিবরিয়ায়ি ওয়াল জাবারূত, সুবহানাল মালিকিল হাইয়্যিল্লাযী লা ইয়ানামু ওয়া লা ইয়ামূত, সুব্বূহুন কুদ্দূসুন রাব্বুনা ওয়া রাব্বুল মালাইকাতি ওয়ার রূহ",
+   "pron_en": "Subḥāna dhil-mulki wal-malakūt, subḥāna dhil-ʿizzati wal-ʿaẓamati wal-haybati wal-qudrati wal-kibriyā'i wal-jabarūt, subḥānal-malikil-ḥayyilladhī lā yanāmu wa lā yamūt, subbūḥun quddūsun rabbunā wa rabbul-malā'ikati war-rūḥ",
+   "meaning_bn": "পবিত্র তিনি, যিনি দৃশ্য ও অদৃশ্য জগতের রাজত্বের মালিক। পবিত্র তিনি, যিনি সম্মান, মহত্ত্ব, প্রভাব, ক্ষমতা, বড়ত্ব ও প্রতাপের অধিকারী। পবিত্র সেই চিরঞ্জীব বাদশাহ, যিনি ঘুমান না এবং মৃত্যুবরণ করেন না। তিনি অতি পবিত্র, মহাপবিত্র — আমাদের রব এবং ফেরেশতা ও রুহের রব।",
+   "meaning_en": "Glory be to the Owner of the dominion and the unseen kingdom. Glory be to the Owner of honour, greatness, awe, power, grandeur and might. Glory be to the Ever-Living King who neither sleeps nor dies. Most Glorious, Most Holy — our Lord and the Lord of the angels and the Spirit.",
+   "when_bn": "রমজানে তারাবির প্রতি চার রাকাত পর (বাংলাদেশে প্রচলিত আমল)।",
+   "when_en": "In Ramadan, after every four rak'ahs of Tarāwīḥ (a common practice in Bangladesh)."
+  },
+  {
+   "id": "ayatul-kursi",
+   "title_bn": "আয়াতুল কুরসি",
+   "title_en": "Āyat al-Kursī",
+   "arabic": "اَللّٰهُ لَا إِلٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّوْمُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَّلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمٰوٰتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِيْ يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيْهِمْ وَمَا خَلْفَهُمْ ۚ وَلَا يُحِيْطُوْنَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمٰوٰتِ وَالْأَرْضَ ۚ وَلَا يَئُوْدُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيْمُ",
+   "pron_bn": "আল্লাহু লা ইলাহা ইল্লা হুওয়াল হাইয়্যুল কাইয়্যূম। লা তা'খুযুহূ সিনাতুও ওয়া লা নাউম। লাহূ মা ফিস সামাওয়াতি ওয়া মা ফিল আরদ। মান যাল্লাযী ইয়াশফাউ ইনদাহূ ইল্লা বিইযনিহ। ইয়া'লামু মা বাইনা আইদীহিম ওয়া মা খালফাহুম। ওয়া লা ইউহীতূনা বিশাইয়িম মিন ইলমিহী ইল্লা বিমা শা-আ। ওয়াসিআ কুরসিয়্যুহুস সামাওয়াতি ওয়াল আরদ। ওয়া লা ইয়াঊদুহূ হিফযুহুমা। ওয়া হুওয়াল আলিয়্যুল আযীম।",
+   "pron_en": "Allāhu lā ilāha illā huwal-ḥayyul-qayyūm. Lā ta'khudhuhū sinatun wa lā nawm. Lahū mā fis-samāwāti wa mā fil-arḍ. Man dhalladhī yashfaʿu ʿindahū illā bi-idhnih. Yaʿlamu mā bayna aydīhim wa mā khalfahum. Wa lā yuḥīṭūna bishay'in min ʿilmihī illā bimā shā'. Wasiʿa kursiyyuhus-samāwāti wal-arḍ. Wa lā ya'ūduhū ḥifẓuhumā. Wa huwal-ʿaliyyul-ʿaẓīm.",
+   "meaning_bn": "আল্লাহ, তিনি ছাড়া কোনো ইলাহ নেই; তিনি চিরঞ্জীব, সবকিছুর ধারক। তন্দ্রা ও ঘুম তাঁকে স্পর্শ করে না। আসমান ও জমিনে যা কিছু আছে সবই তাঁর। কে আছে যে তাঁর অনুমতি ছাড়া তাঁর কাছে সুপারিশ করবে? তাদের সামনে ও পেছনে যা আছে তিনি তা জানেন। তিনি যা চান তা ছাড়া তাঁর জ্ঞানের কিছুই তারা আয়ত্ত করতে পারে না। তাঁর কুরসি আসমান ও জমিন পরিবেষ্টন করে আছে, এবং এ দুটির রক্ষণাবেক্ষণ তাঁকে ক্লান্ত করে না। তিনি সর্বোচ্চ, মহান।",
+   "meaning_en": "Allah — there is no god but He, the Ever-Living, the Sustainer of all. Neither drowsiness nor sleep overtakes Him. To Him belongs whatever is in the heavens and the earth. Who can intercede with Him except by His permission? He knows what is before them and what is behind them, and they encompass nothing of His knowledge except what He wills. His Kursī extends over the heavens and the earth, and preserving them does not tire Him. He is the Most High, the Most Great.",
+   "when_bn": "প্রতি ফরজ নামাজের পর এবং ঘুমানোর আগে।",
+   "when_en": "After each obligatory prayer and before sleeping.",
+   "ref": "সূরা বাকারা ২:২৫৫"
+  }
+ ],
+ "surahs": [
+  {
+   "id": "surah-fatiha",
+   "title_bn": "সূরা ফাতিহা",
+   "title_en": "Sūrah al-Fātiḥah",
+   "arabic": "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ ۝ اَلْحَمْدُ لِلّٰهِ رَبِّ الْعٰلَمِيْنَ ۝ اَلرَّحْمٰنِ الرَّحِيْمِ ۝ مٰلِكِ يَوْمِ الدِّيْنِ ۝ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِيْنُ ۝ اِهْدِنَا الصِّرَاطَ الْمُسْتَقِيْمَ ۝ صِرَاطَ الَّذِيْنَ أَنْعَمْتَ عَلَيْهِمْ ۙ غَيْرِ الْمَغْضُوْبِ عَلَيْهِمْ وَلَا الضَّآلِّيْنَ",
+   "pron_bn": "বিসমিল্লাহির রাহমানির রাহীম। আলহামদু লিল্লাহি রাব্বিল আলামীন। আর-রাহমানির রাহীম। মালিকি ইয়াওমিদ্দীন। ইয়্যাকা না'বুদু ওয়া ইয়্যাকা নাসতাঈন। ইহদিনাস সিরাতাল মুসতাকীম। সিরাতাল্লাযীনা আনআমতা আলাইহিম, গাইরিল মাগদূবি আলাইহিম ওয়ালাদ দাল্লীন।",
+   "pron_en": "Bismillāhir-raḥmānir-raḥīm. Al-ḥamdu lillāhi rabbil-ʿālamīn. Ar-raḥmānir-raḥīm. Māliki yawmid-dīn. Iyyāka naʿbudu wa iyyāka nastaʿīn. Ihdinaṣ-ṣirāṭal-mustaqīm. Ṣirāṭalladhīna anʿamta ʿalayhim, ghayril-maghḍūbi ʿalayhim wa laḍ-ḍāllīn.",
+   "meaning_bn": "পরম করুণাময়, অতি দয়ালু আল্লাহর নামে। সব প্রশংসা আল্লাহর, যিনি সৃষ্টিজগতের রব। যিনি পরম করুণাময়, অতি দয়ালু। যিনি বিচার দিনের মালিক। আমরা শুধু আপনারই ইবাদত করি এবং শুধু আপনারই কাছে সাহায্য চাই। আমাদের সরল পথ দেখান — তাদের পথ, যাদের আপনি অনুগ্রহ করেছেন; তাদের পথ নয়, যারা গজবপ্রাপ্ত এবং যারা পথভ্রষ্ট।",
+   "meaning_en": "In the name of Allah, the Most Gracious, the Most Merciful. All praise is for Allah, Lord of the worlds, the Most Gracious, the Most Merciful, Master of the Day of Judgement. You alone we worship and You alone we ask for help. Guide us to the straight path — the path of those You have blessed, not of those who earned Your anger, nor of those who went astray.",
+   "when_bn": "প্রতি রাকাতে। শেষে আস্তে “আমীন” বলুন।",
+   "when_en": "In every rak'ah; say “Āmīn” quietly at the end.",
+   "ref": "সূরা ১"
+  },
+  {
+   "id": "surah-ikhlas",
+   "title_bn": "সূরা ইখলাস",
+   "title_en": "Sūrah al-Ikhlāṣ",
+   "arabic": "قُلْ هُوَ اللّٰهُ أَحَدٌ ۝ اَللّٰهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُوْلَدْ ۝ وَلَمْ يَكُنْ لَّهُ كُفُوًا أَحَدٌ",
+   "pron_bn": "কুল হুওয়াল্লাহু আহাদ। আল্লাহুস সামাদ। লাম ইয়ালিদ ওয়া লাম ইউলাদ। ওয়া লাম ইয়াকুল লাহূ কুফুওয়ান আহাদ।",
+   "pron_en": "Qul huwallāhu aḥad. Allāhuṣ-ṣamad. Lam yalid wa lam yūlad. Wa lam yakul-lahū kufuwan aḥad.",
+   "meaning_bn": "বলুন, তিনি আল্লাহ, এক-অদ্বিতীয়। আল্লাহ অমুখাপেক্ষী। তিনি কাউকে জন্ম দেননি এবং কারও থেকে জন্ম নেননি। আর তাঁর সমতুল্য কেউ নেই।",
+   "meaning_en": "Say: He is Allah, the One. Allah, the Eternal Refuge. He neither begets nor is born, and there is none comparable to Him.",
+   "ref": "সূরা ১১২"
+  },
+  {
+   "id": "surah-kawthar",
+   "title_bn": "সূরা কাওসার",
+   "title_en": "Sūrah al-Kawthar",
+   "arabic": "إِنَّا أَعْطَيْنٰكَ الْكَوْثَرَ ۝ فَصَلِّ لِرَبِّكَ وَانْحَرْ ۝ إِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ",
+   "pron_bn": "ইন্না আ'তাইনা কাল কাওসার। ফাসাল্লি লিরাব্বিকা ওয়ানহার। ইন্না শানিআকা হুওয়াল আবতার।",
+   "pron_en": "Innā aʿṭaynākal-kawthar. Faṣalli lirabbika wanḥar. Inna shāni'aka huwal-abtar.",
+   "meaning_bn": "নিশ্চয়ই আমি আপনাকে কাওসার দান করেছি। অতএব আপনার রবের উদ্দেশে নামাজ পড়ুন ও কোরবানি করুন। নিশ্চয়ই আপনার শত্রুই নির্বংশ।",
+   "meaning_en": "Indeed, We have granted you al-Kawthar. So pray to your Lord and sacrifice. Indeed, your enemy is the one cut off.",
+   "ref": "সূরা ১০৮"
+  },
+  {
+   "id": "surah-asr",
+   "title_bn": "সূরা আসর",
+   "title_en": "Sūrah al-ʿAṣr",
+   "arabic": "وَالْعَصْرِ ۝ إِنَّ الْإِنْسَانَ لَفِيْ خُسْرٍ ۝ إِلَّا الَّذِيْنَ آمَنُوْا وَعَمِلُوا الصّٰلِحٰتِ وَتَوَاصَوْا بِالْحَقِّ ۙ وَتَوَاصَوْا بِالصَّبْرِ",
+   "pron_bn": "ওয়াল আসর। ইন্নাল ইনসানা লাফী খুসর। ইল্লাল্লাযীনা আমানূ ওয়া আমিলুস সালিহাতি ওয়া তাওয়াসাও বিল হাক্কি ওয়া তাওয়াসাও বিস সাবর।",
+   "pron_en": "Wal-ʿaṣr. Innal-insāna lafī khusr. Illalladhīna āmanū wa ʿamiluṣ-ṣāliḥāti wa tawāṣaw bil-ḥaqqi wa tawāṣaw biṣ-ṣabr.",
+   "meaning_bn": "সময়ের শপথ! নিশ্চয়ই মানুষ ক্ষতির মধ্যে আছে — তবে তারা নয়, যারা ঈমান এনেছে, সৎকাজ করেছে, একে অপরকে সত্যের উপদেশ দিয়েছে এবং ধৈর্যের উপদেশ দিয়েছে।",
+   "meaning_en": "By time! Surely mankind is in loss, except those who believe, do good deeds, and urge one another to the truth and to patience.",
+   "ref": "সূরা ১০৩"
+  },
+  {
+   "id": "surah-falaq",
+   "title_bn": "সূরা ফালাক",
+   "title_en": "Sūrah al-Falaq",
+   "arabic": "قُلْ أَعُوْذُ بِرَبِّ الْفَلَقِ ۝ مِنْ شَرِّ مَا خَلَقَ ۝ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِنْ شَرِّ النَّفّٰثٰتِ فِي الْعُقَدِ ۝ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ",
+   "pron_bn": "কুল আঊযু বিরাব্বিল ফালাক। মিন শাররি মা খালাক। ওয়া মিন শাররি গাসিকিন ইযা ওয়াকাব। ওয়া মিন শাররিন নাফফাসাতি ফিল উকাদ। ওয়া মিন শাররি হাসিদিন ইযা হাসাদ।",
+   "pron_en": "Qul aʿūdhu birabbil-falaq. Min sharri mā khalaq. Wa min sharri ghāsiqin idhā waqab. Wa min sharrin-naffāthāti fil-ʿuqad. Wa min sharri ḥāsidin idhā ḥasad.",
+   "meaning_bn": "বলুন, আমি আশ্রয় চাই ভোরের রবের কাছে — তিনি যা সৃষ্টি করেছেন তার অনিষ্ট থেকে, অন্ধকার রাতের অনিষ্ট থেকে যখন তা ছেয়ে যায়, গিরায় ফুঁ দেওয়া নারীদের (জাদুকরদের) অনিষ্ট থেকে, এবং হিংসুকের অনিষ্ট থেকে যখন সে হিংসা করে।",
+   "meaning_en": "Say: I seek refuge in the Lord of daybreak, from the evil of what He created, from the evil of darkness when it settles, from the evil of those who blow on knots, and from the evil of an envier when he envies.",
+   "ref": "সূরা ১১৩"
+  },
+  {
+   "id": "surah-nas",
+   "title_bn": "সূরা নাস",
+   "title_en": "Sūrah an-Nās",
+   "arabic": "قُلْ أَعُوْذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلٰهِ النَّاسِ ۝ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ اَلَّذِيْ يُوَسْوِسُ فِيْ صُدُوْرِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ",
+   "pron_bn": "কুল আঊযু বিরাব্বিন নাস। মালিকিন নাস। ইলাহিন নাস। মিন শাররিল ওয়াসওয়াসিল খান্নাস। আল্লাযী ইউওয়াসভিসু ফী সুদূরিন নাস। মিনাল জিন্নাতি ওয়ান নাস।",
+   "pron_en": "Qul aʿūdhu birabbin-nās. Malikin-nās. Ilāhin-nās. Min sharril-waswāsil-khannās. Alladhī yuwaswisu fī ṣudūrin-nās. Minal-jinnati wan-nās.",
+   "meaning_bn": "বলুন, আমি আশ্রয় চাই মানুষের রবের কাছে, মানুষের বাদশাহর কাছে, মানুষের ইলাহের কাছে — সেই কুমন্ত্রণাদাতার অনিষ্ট থেকে, যে (আল্লাহর নাম নিলে) পিছিয়ে যায়, যে মানুষের অন্তরে কুমন্ত্রণা দেয় — জিনের মধ্য থেকে হোক বা মানুষের মধ্য থেকে।",
+   "meaning_en": "Say: I seek refuge in the Lord of mankind, the King of mankind, the God of mankind, from the evil of the retreating whisperer who whispers into the hearts of mankind — from among jinn and mankind.",
+   "ref": "সূরা ১১৪"
+  }
+ ],
+ "daily_duas": [
+  {
+   "id": "sleep",
+   "title_bn": "ঘুমানোর আগে",
+   "title_en": "Before sleeping",
+   "arabic": "بِاسْمِكَ اللّٰهُمَّ أَمُوْتُ وَأَحْيَا",
+   "pron_bn": "বিসমিকা আল্লাহুম্মা আমূতু ওয়া আহইয়া",
+   "pron_en": "Bismika Allāhumma amūtu wa aḥyā",
+   "meaning_bn": "হে আল্লাহ! আপনার নামেই আমি মৃত্যুবরণ করি (ঘুমাই) এবং জীবিত হই (জাগি)।",
+   "meaning_en": "In Your name, O Allah, I die (sleep) and I live (wake).",
+   "ref": "বুখারি"
+  },
+  {
+   "id": "wake",
+   "title_bn": "ঘুম থেকে উঠে",
+   "title_en": "On waking up",
+   "arabic": "اَلْحَمْدُ لِلّٰهِ الَّذِيْ أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُوْرُ",
+   "pron_bn": "আলহামদু লিল্লাহিল্লাযী আহইয়ানা বা'দা মা আমাতানা ওয়া ইলাইহিন নুশূর",
+   "pron_en": "Al-ḥamdu lillāhilladhī aḥyānā baʿda mā amātanā wa ilayhin-nushūr",
+   "meaning_bn": "সব প্রশংসা আল্লাহর, যিনি মৃত্যুর (ঘুমের) পর আমাদের জীবিত করেছেন, আর তাঁর কাছেই ফিরে যেতে হবে।",
+   "meaning_en": "All praise is for Allah who gave us life after causing us to die, and to Him is the return.",
+   "ref": "বুখারি"
+  },
+  {
+   "id": "eat-start",
+   "title_bn": "খাওয়ার শুরুতে",
+   "title_en": "Before eating",
+   "arabic": "بِسْمِ اللّٰهِ",
+   "pron_bn": "বিসমিল্লাহ",
+   "pron_en": "Bismillāh",
+   "meaning_bn": "আল্লাহর নামে (শুরু করছি)।",
+   "meaning_en": "In the name of Allah.",
+   "when_bn": "শুরুতে বলতে ভুলে গেলে বলুন: বিসমিল্লাহি আওয়ালাহু ওয়া আখিরাহু।",
+   "when_en": "If you forgot at the start, say: Bismillāhi awwalahū wa ākhirahū.",
+   "ref": "আবু দাউদ, তিরমিযি"
+  },
+  {
+   "id": "eat-end",
+   "title_bn": "খাওয়ার পরে",
+   "title_en": "After eating",
+   "arabic": "اَلْحَمْدُ لِلّٰهِ الَّذِيْ أَطْعَمَنِيْ هٰذَا وَرَزَقَنِيْهِ مِنْ غَيْرِ حَوْلٍ مِّنِّيْ وَلَا قُوَّةٍ",
+   "pron_bn": "আলহামদু লিল্লাহিল্লাযী আতআমানী হাযা ওয়া রাযাকানীহি মিন গাইরি হাওলিম মিন্নী ওয়া লা কুওয়াহ",
+   "pron_en": "Al-ḥamdu lillāhilladhī aṭʿamanī hādhā wa razaqanīhi min ghayri ḥawlin minnī wa lā quwwah",
+   "meaning_bn": "সব প্রশংসা আল্লাহর, যিনি আমাকে এই খাবার খাইয়েছেন এবং আমার কোনো চেষ্টা ও শক্তি ছাড়াই তা দান করেছেন।",
+   "meaning_en": "All praise is for Allah who fed me this and provided it for me without any might or power from me.",
+   "ref": "আবু দাউদ, তিরমিযি"
+  },
+  {
+   "id": "leave-home",
+   "title_bn": "ঘর থেকে বের হওয়ার সময়",
+   "title_en": "Leaving home",
+   "arabic": "بِسْمِ اللّٰهِ تَوَكَّلْتُ عَلَى اللّٰهِ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ",
+   "pron_bn": "বিসমিল্লাহি তাওয়াক্কালতু আলাল্লাহি ওয়া লা হাওলা ওয়া লা কুওয়াতা ইল্লা বিল্লাহ",
+   "pron_en": "Bismillāhi tawakkaltu ʿalallāhi wa lā ḥawla wa lā quwwata illā billāh",
+   "meaning_bn": "আল্লাহর নামে (বের হলাম), আল্লাহর ওপর ভরসা করলাম; আল্লাহর সাহায্য ছাড়া কোনো শক্তি ও সামর্থ্য নেই।",
+   "meaning_en": "In the name of Allah, I rely on Allah; there is no might nor power except with Allah.",
+   "ref": "আবু দাউদ, তিরমিযি"
+  },
+  {
+   "id": "toilet-in",
+   "title_bn": "টয়লেটে ঢোকার আগে",
+   "title_en": "Before entering the toilet",
+   "arabic": "اَللّٰهُمَّ إِنِّيْ أَعُوْذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ",
+   "pron_bn": "আল্লাহুম্মা ইন্নী আঊযু বিকা মিনাল খুবুসি ওয়াল খাবাইস",
+   "pron_en": "Allāhumma innī aʿūdhu bika minal-khubuthi wal-khabā'ith",
+   "meaning_bn": "হে আল্লাহ! আমি আপনার কাছে সব অপবিত্র পুরুষ ও নারী জিন-শয়তান থেকে আশ্রয় চাই।",
+   "meaning_en": "O Allah, I seek refuge in You from male and female evil beings.",
+   "when_bn": "ঢোকার আগে “বিসমিল্লাহ” বলে এটি পড়ুন, বাম পা দিয়ে ঢুকুন।",
+   "when_en": "Say “Bismillāh”, then this, and enter with the left foot.",
+   "ref": "বুখারি, মুসলিম"
+  },
+  {
+   "id": "toilet-out",
+   "title_bn": "টয়লেট থেকে বের হয়ে",
+   "title_en": "After leaving the toilet",
+   "arabic": "غُفْرَانَكَ",
+   "pron_bn": "গুফরানাকা",
+   "pron_en": "Ghufrānak",
+   "meaning_bn": "(হে আল্লাহ!) আমি আপনার ক্ষমা চাই।",
+   "meaning_en": "(O Allah,) I seek Your forgiveness.",
+   "when_bn": "ডান পা দিয়ে বের হয়ে।",
+   "when_en": "Leaving with the right foot.",
+   "ref": "আবু দাউদ, তিরমিযি"
+  },
+  {
+   "id": "travel",
+   "title_bn": "যানবাহনে ওঠার পর",
+   "title_en": "Boarding a vehicle",
+   "arabic": "سُبْحَانَ الَّذِيْ سَخَّرَ لَنَا هٰذَا وَمَا كُنَّا لَهُ مُقْرِنِيْنَ وَإِنَّا إِلٰى رَبِّنَا لَمُنْقَلِبُوْنَ",
+   "pron_bn": "সুবহানাল্লাযী সাখখারা লানা হাযা ওয়া মা কুন্না লাহূ মুকরিনীন, ওয়া ইন্না ইলা রাব্বিনা লামুনকালিবূন",
+   "pron_en": "Subḥānalladhī sakhkhara lanā hādhā wa mā kunnā lahū muqrinīn, wa innā ilā rabbinā lamunqalibūn",
+   "meaning_bn": "পবিত্র তিনি, যিনি এটিকে আমাদের বশীভূত করে দিয়েছেন, অথচ আমরা একে বশ করতে সক্ষম ছিলাম না। আর নিশ্চয়ই আমরা আমাদের রবের কাছে ফিরে যাব।",
+   "meaning_en": "Glory be to Him who has subjected this to us, though we could never have done it ourselves, and to our Lord we shall surely return.",
+   "ref": "সূরা যুখরুফ ৪৩:১৩–১৪"
+  },
+  {
+   "id": "rabbana-atina",
+   "title_bn": "দুনিয়া ও আখিরাতের কল্যাণ",
+   "title_en": "Good in this world and the next",
+   "arabic": "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَّفِي الْآخِرَةِ حَسَنَةً وَّقِنَا عَذَابَ النَّارِ",
+   "pron_bn": "রাব্বানা আতিনা ফিদ দুনইয়া হাসানাতাও ওয়া ফিল আখিরাতি হাসানাতাও ওয়া কিনা আযাবান নার",
+   "pron_en": "Rabbanā ātinā fid-dunyā ḥasanatan wa fil-ākhirati ḥasanatan wa qinā ʿadhāban-nār",
+   "meaning_bn": "হে আমাদের রব! আমাদের দুনিয়াতে কল্যাণ দিন, আখিরাতেও কল্যাণ দিন এবং আগুনের আজাব থেকে রক্ষা করুন।",
+   "meaning_en": "Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.",
+   "ref": "সূরা বাকারা ২:২০১"
+  },
+  {
+   "id": "parents",
+   "title_bn": "মা-বাবার জন্য",
+   "title_en": "For parents",
+   "arabic": "رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِيْ صَغِيْرًا",
+   "pron_bn": "রাব্বির হামহুমা কামা রাব্বাইয়ানী সাগীরা",
+   "pron_en": "Rabbir-ḥamhumā kamā rabbayānī ṣaghīrā",
+   "meaning_bn": "হে আমার রব! তাঁদের প্রতি দয়া করুন, যেমন তাঁরা শৈশবে আমাকে লালন-পালন করেছেন।",
+   "meaning_en": "My Lord, have mercy on them as they raised me when I was small.",
+   "ref": "সূরা বনি ইসরাঈল ১৭:২৪"
+  },
+  {
+   "id": "knowledge",
+   "title_bn": "জ্ঞান বৃদ্ধির জন্য",
+   "title_en": "For more knowledge",
+   "arabic": "رَبِّ زِدْنِيْ عِلْمًا",
+   "pron_bn": "রাব্বি যিদনী ইলমা",
+   "pron_en": "Rabbi zidnī ʿilmā",
+   "meaning_bn": "হে আমার রব! আমার জ্ঞান বাড়িয়ে দিন।",
+   "meaning_en": "My Lord, increase me in knowledge.",
+   "ref": "সূরা ত্বা-হা ২০:১১৪"
+  }
+ ],
+ "dhikr": [
+  {
+   "id": "subhanallah",
+   "arabic": "سُبْحَانَ اللّٰهِ",
+   "pron_bn": "সুবহানাল্লাহ",
+   "pron_en": "Subḥānallāh",
+   "meaning_bn": "আল্লাহ পবিত্র",
+   "meaning_en": "Glory be to Allah",
+   "target": 33
+  },
+  {
+   "id": "alhamdulillah",
+   "arabic": "اَلْحَمْدُ لِلّٰهِ",
+   "pron_bn": "আলহামদুলিল্লাহ",
+   "pron_en": "Al-ḥamdu lillāh",
+   "meaning_bn": "সব প্রশংসা আল্লাহর",
+   "meaning_en": "All praise is for Allah",
+   "target": 33
+  },
+  {
+   "id": "allahu-akbar",
+   "arabic": "اَللّٰهُ أَكْبَرُ",
+   "pron_bn": "আল্লাহু আকবার",
+   "pron_en": "Allāhu akbar",
+   "meaning_bn": "আল্লাহ সবচেয়ে মহান",
+   "meaning_en": "Allah is the Greatest",
+   "target": 34
+  },
+  {
+   "id": "astaghfirullah",
+   "arabic": "أَسْتَغْفِرُ اللّٰهَ",
+   "pron_bn": "আস্তাগফিরুল্লাহ",
+   "pron_en": "Astaghfirullāh",
+   "meaning_bn": "আমি আল্লাহর কাছে ক্ষমা চাই",
+   "meaning_en": "I seek Allah's forgiveness",
+   "target": 100
+  },
+  {
+   "id": "la-ilaha",
+   "arabic": "لَا إِلٰهَ إِلَّا اللّٰهُ",
+   "pron_bn": "লা ইলাহা ইল্লাল্লাহ",
+   "pron_en": "Lā ilāha illallāh",
+   "meaning_bn": "আল্লাহ ছাড়া কোনো ইলাহ নেই",
+   "meaning_en": "There is no god but Allah",
+   "target": 100
+  },
+  {
+   "id": "subhanallahi-wabihamdihi",
+   "arabic": "سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ",
+   "pron_bn": "সুবহানাল্লাহি ওয়া বিহামদিহি",
+   "pron_en": "Subḥānallāhi wa biḥamdih",
+   "meaning_bn": "আল্লাহ পবিত্র এবং সব প্রশংসা তাঁর",
+   "meaning_en": "Glory and praise be to Allah",
+   "target": 100
+  },
+  {
+   "id": "la-hawla",
+   "arabic": "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ",
+   "pron_bn": "লা হাওলা ওয়া লা কুওয়াতা ইল্লা বিল্লাহ",
+   "pron_en": "Lā ḥawla wa lā quwwata illā billāh",
+   "meaning_bn": "আল্লাহর সাহায্য ছাড়া কোনো শক্তি ও সামর্থ্য নেই",
+   "meaning_en": "There is no might nor power except with Allah",
+   "target": 100
+  },
+  {
+   "id": "durood-short",
+   "arabic": "صَلَّى اللّٰهُ عَلَيْهِ وَسَلَّمَ",
+   "pron_bn": "সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম",
+   "pron_en": "Ṣallallāhu ʿalayhi wa sallam",
+   "meaning_bn": "নবী (সা.)-এর ওপর আল্লাহর রহমত ও শান্তি বর্ষিত হোক",
+   "meaning_en": "Allah's blessings and peace be upon him (the Prophet)",
+   "target": 100
+  }
+ ],
+ "sequences": [
+  {
+   "id": "after-salah",
+   "title_bn": "নামাজের পরের তাসবিহ",
+   "title_en": "Tasbīḥ after prayer",
+   "note_bn": "প্রতি ফরজ নামাজের পর: সুবহানাল্লাহ ৩৩, আলহামদুলিল্লাহ ৩৩, আল্লাহু আকবার ৩৪ বার।",
+   "note_en": "After each obligatory prayer: Subḥānallāh 33, Al-ḥamdu lillāh 33, Allāhu akbar 34 times.",
+   "steps": [
+    "subhanallah",
+    "alhamdulillah",
+    "allahu-akbar"
+   ],
+   "ref": "মুসলিম"
+  }
+ ],
+ "rakats": [
+  {
+   "id": "fajr",
+   "bn": "ফজর",
+   "en": "Fajr",
+   "parts": [
+    {
+     "kind": "sunnah_muakkadah",
+     "count": 2
+    },
+    {
+     "kind": "fard",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "dhuhr",
+   "bn": "যোহর",
+   "en": "Dhuhr",
+   "parts": [
+    {
+     "kind": "sunnah_muakkadah",
+     "count": 4
+    },
+    {
+     "kind": "fard",
+     "count": 4
+    },
+    {
+     "kind": "sunnah_muakkadah",
+     "count": 2
+    },
+    {
+     "kind": "nafl",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "asr",
+   "bn": "আসর",
+   "en": "Asr",
+   "parts": [
+    {
+     "kind": "sunnah_ghair",
+     "count": 4
+    },
+    {
+     "kind": "fard",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "maghrib",
+   "bn": "মাগরিব",
+   "en": "Maghrib",
+   "parts": [
+    {
+     "kind": "fard",
+     "count": 3
+    },
+    {
+     "kind": "sunnah_muakkadah",
+     "count": 2
+    },
+    {
+     "kind": "nafl",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "isha",
+   "bn": "এশা",
+   "en": "Isha",
+   "parts": [
+    {
+     "kind": "sunnah_ghair",
+     "count": 4
+    },
+    {
+     "kind": "fard",
+     "count": 4
+    },
+    {
+     "kind": "sunnah_muakkadah",
+     "count": 2
+    },
+    {
+     "kind": "nafl",
+     "count": 2
+    },
+    {
+     "kind": "witr",
+     "count": 3
+    },
+    {
+     "kind": "nafl",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "jumuah",
+   "bn": "জুমা (শুক্রবার, যোহরের বদলে)",
+   "en": "Jumu'ah (Friday, instead of Dhuhr)",
+   "parts": [
+    {
+     "kind": "sunnah_muakkadah",
+     "count": 4
+    },
+    {
+     "kind": "fard",
+     "count": 2
+    },
+    {
+     "kind": "sunnah_muakkadah",
+     "count": 4
+    },
+    {
+     "kind": "sunnah_muakkadah",
+     "count": 2
+    },
+    {
+     "kind": "nafl",
+     "count": 2
+    }
+   ]
+  }
+ ],
+ "rakat_kinds": {
+  "fard": {
+   "bn": "ফরজ",
+   "en": "Farḍ (obligatory)"
+  },
+  "witr": {
+   "bn": "বিতর (ওয়াজিব)",
+   "en": "Witr (wājib)"
+  },
+  "sunnah_muakkadah": {
+   "bn": "সুন্নতে মুয়াক্কাদা",
+   "en": "Sunnah (emphasised)"
+  },
+  "sunnah_ghair": {
+   "bn": "সুন্নতে গায়রে মুয়াক্কাদা",
+   "en": "Sunnah (non-emphasised)"
+  },
+  "nafl": {
+   "bn": "নফল",
+   "en": "Nafl (optional)"
+  }
+ },
+ "rules": [
+  {
+   "id": "wudu",
+   "title_bn": "অজুর নিয়ম",
+   "title_en": "How to do wuḍū'",
+   "steps": [
+    {
+     "bn": "মনে মনে অজুর নিয়ত করুন এবং “বিসমিল্লাহ” বলে শুরু করুন।",
+     "en": "Intend wuḍū' in your heart and begin with “Bismillāh”."
+    },
+    {
+     "bn": "দুই হাত কবজি পর্যন্ত তিনবার ধুয়ে নিন।",
+     "en": "Wash both hands up to the wrists three times."
+    },
+    {
+     "bn": "তিনবার কুলি করুন, তারপর তিনবার নাকে পানি দিয়ে পরিষ্কার করুন।",
+     "en": "Rinse the mouth three times, then rinse the nose three times."
+    },
+    {
+     "bn": "পুরো মুখমণ্ডল তিনবার ধুয়ে নিন — কপালের চুলের গোড়া থেকে থুতনির নিচ পর্যন্ত, এক কানের লতি থেকে অন্য কানের লতি পর্যন্ত।",
+     "en": "Wash the whole face three times — from the hairline to below the chin and from ear to ear."
+    },
+    {
+     "bn": "প্রথমে ডান হাত, তারপর বাম হাত কনুইসহ তিনবার করে ধুয়ে নিন।",
+     "en": "Wash the right arm, then the left, up to and including the elbows, three times each."
+    },
+    {
+     "bn": "ভেজা হাতে পুরো মাথা মাসেহ করুন, তারপর দুই কান মাসেহ করুন।",
+     "en": "Wipe the whole head with wet hands, then wipe both ears."
+    },
+    {
+     "bn": "প্রথমে ডান পা, তারপর বাম পা টাখনুসহ তিনবার করে ধুয়ে নিন; আঙুলের ফাঁকও খেয়াল রাখুন।",
+     "en": "Wash the right foot, then the left, including the ankles, three times each; reach between the toes."
+    }
+   ],
+   "notes": [
+    {
+     "bn": "অজুর ফরজ চারটি: মুখমণ্ডল ধোয়া, দুই হাত কনুইসহ ধোয়া, মাথার এক-চতুর্থাংশ মাসেহ করা, দুই পা টাখনুসহ ধোয়া।",
+     "en": "The four farḍ of wuḍū': washing the face, washing both arms including the elbows, wiping a quarter of the head, washing both feet including the ankles."
+    },
+    {
+     "bn": "অজু ভাঙে: প্রস্রাব-পায়খানার রাস্তা দিয়ে কিছু বের হলে, শরীর থেকে রক্ত বা পুঁজ বের হয়ে গড়িয়ে পড়লে, মুখ ভরে বমি হলে, হেলান দিয়ে বা শুয়ে ঘুমালে, অজ্ঞান হলে, নামাজে শব্দ করে হাসলে।",
+     "en": "Wuḍū' breaks by: anything leaving the private parts, blood or pus flowing from the body, a mouthful of vomit, sleeping lying down or leaning, fainting, laughing aloud in prayer."
+    }
+   ]
+  },
+  {
+   "id": "farz",
+   "title_bn": "নামাজের ফরজ (১৩টি)",
+   "title_en": "The 13 farḍ of prayer",
+   "steps": [
+    {
+     "bn": "নামাজের বাইরে ৭টি: শরীর পাক, কাপড় পাক, নামাজের জায়গা পাক, সতর ঢাকা, কিবলামুখী হওয়া, ওয়াক্ত হওয়া, নিয়ত করা।",
+     "en": "Seven outside the prayer: clean body, clean clothes, clean place, covering the satr, facing the qiblah, the time having begun, the intention."
+    },
+    {
+     "bn": "নামাজের ভেতরে ৬টি: তাকবিরে তাহরিমা, কিয়াম (দাঁড়ানো), কিরাত (কুরআন পড়া), রুকু, দুই সিজদা, শেষ বৈঠক।",
+     "en": "Six inside the prayer: the opening takbīr, standing, recitation, rukūʿ, the two prostrations, the final sitting."
+    }
+   ],
+   "notes": [
+    {
+     "bn": "কোনো ফরজ ছুটে গেলে নামাজ হয় না, আবার পড়তে হয়।",
+     "en": "If a farḍ is missed the prayer is invalid and must be repeated."
+    }
+   ]
+  },
+  {
+   "id": "how-to-pray",
+   "title_bn": "নামাজ পড়ার নিয়ম (ধাপে ধাপে)",
+   "title_en": "How to pray, step by step",
+   "steps": [
+    {
+     "bn": "অজু করে পবিত্র জায়গায় কিবলার দিকে মুখ করে দাঁড়ান। মনে মনে নিয়ত করুন — কোন ওয়াক্তের, কত রাকাত, ফরজ না সুন্নত।",
+     "en": "With wuḍū', stand on a clean place facing the qiblah. Intend in your heart which prayer, how many rak'ahs, farḍ or sunnah."
+    },
+    {
+     "bn": "দুই হাত কান পর্যন্ত তুলে (মহিলারা কাঁধ পর্যন্ত) “আল্লাহু আকবার” বলে হাত বাঁধুন।",
+     "en": "Raise the hands to the ears (women: to the shoulders), say “Allāhu akbar” and fold them.",
+     "links": [
+      "takbir-tahrima"
+     ]
+    },
+    {
+     "bn": "সানা পড়ুন, তারপর আঊযুবিল্লাহ ও বিসমিল্লাহ পড়ুন।",
+     "en": "Recite the Thanā, then the Taʿawwudh and Bismillāh.",
+     "links": [
+      "sana",
+      "taawwuz",
+      "tasmiya"
+     ]
+    },
+    {
+     "bn": "সূরা ফাতিহা পড়ুন, শেষে আস্তে “আমীন” বলুন। এরপর অন্য একটি সূরা বা কমপক্ষে ছোট তিন আয়াত পড়ুন।",
+     "en": "Recite al-Fātiḥah and say “Āmīn” quietly. Then recite another sūrah or at least three short verses.",
+     "links": [
+      "surah-fatiha",
+      "surah-ikhlas"
+     ]
+    },
+    {
+     "bn": "“আল্লাহু আকবার” বলে রুকুতে যান, কমপক্ষে তিনবার “সুবহানা রাব্বিয়াল আযীম” বলুন।",
+     "en": "Say “Allāhu akbar”, bow into rukūʿ, and say “Subḥāna rabbiyal-ʿaẓīm” at least three times.",
+     "links": [
+      "ruku"
+     ]
+    },
+    {
+     "bn": "“সামিআল্লাহু লিমান হামিদাহ” বলে সোজা হয়ে দাঁড়ান এবং “রাব্বানা লাকাল হামদ” বলুন।",
+     "en": "Rise saying “Samiʿallāhu liman ḥamidah”, stand straight, and say “Rabbanā lakal-ḥamd”.",
+     "links": [
+      "tasmi",
+      "tahmid"
+     ]
+    },
+    {
+     "bn": "“আল্লাহু আকবার” বলে সিজদায় যান, কমপক্ষে তিনবার “সুবহানা রাব্বিয়াল আ'লা” বলুন।",
+     "en": "Say “Allāhu akbar” and prostrate; say “Subḥāna rabbiyal-aʿlā” at least three times.",
+     "links": [
+      "sijda"
+     ]
+    },
+    {
+     "bn": "“আল্লাহু আকবার” বলে সোজা হয়ে বসুন, একটু থেমে আবার “আল্লাহু আকবার” বলে দ্বিতীয় সিজদা করুন।",
+     "en": "Say “Allāhu akbar”, sit up briefly, then say “Allāhu akbar” and make the second prostration.",
+     "links": [
+      "jalsa",
+      "sijda"
+     ]
+    },
+    {
+     "bn": "“আল্লাহু আকবার” বলে দাঁড়িয়ে দ্বিতীয় রাকাত একইভাবে পড়ুন (এবার সানা পড়তে হয় না)।",
+     "en": "Say “Allāhu akbar”, stand up and pray the second rak'ah the same way (without the Thanā)."
+    },
+    {
+     "bn": "দ্বিতীয় রাকাতের দুই সিজদার পর বসে তাশাহহুদ পড়ুন।",
+     "en": "After the two prostrations of the second rak'ah, sit and recite the tashahhud.",
+     "links": [
+      "tashahhud"
+     ]
+    },
+    {
+     "bn": "নামাজ দুই রাকাতের হলে এরপর দরুদ ও দোয়া মাসুরা পড়ে ডানে ও বামে সালাম ফেরান।",
+     "en": "If the prayer has two rak'ahs, recite the Durūd and Duʿā Ma'thūrah, then give salām to the right and the left.",
+     "links": [
+      "durood",
+      "dua-masura",
+      "salam"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "bn": "তিন বা চার রাকাতের নামাজে দ্বিতীয় রাকাতের বৈঠকে শুধু তাশাহহুদ পড়ে “আল্লাহু আকবার” বলে দাঁড়িয়ে যান, এবং শেষ বৈঠকে তাশাহহুদ, দরুদ ও দোয়া মাসুরা পড়ে সালাম ফেরান।",
+     "en": "In three- or four-rak'ah prayers, at the sitting after the second rak'ah recite only the tashahhud and stand up; in the final sitting recite the tashahhud, Durūd and Duʿā Ma'thūrah, then give salām."
+    },
+    {
+     "bn": "ফরজ নামাজের তৃতীয় ও চতুর্থ রাকাতে শুধু সূরা ফাতিহা পড়লেই হয়; সুন্নত, নফল ও বিতরে প্রতি রাকাতে ফাতিহার সঙ্গে সূরা মেলাতে হয়।",
+     "en": "In the 3rd and 4th rak'ahs of a farḍ prayer only al-Fātiḥah is recited; in sunnah, nafl and witr add a sūrah in every rak'ah."
+    },
+    {
+     "bn": "নিয়ত মনের ইচ্ছা; মুখে বলা জরুরি নয়। যেমন মনে মনে: “আমি আজকের ফজরের দুই রাকাত ফরজ নামাজ আল্লাহর জন্য কিবলামুখী হয়ে পড়ছি।”",
+     "en": "The intention is in the heart; saying it aloud is not required. For example: “I am praying the two farḍ rak'ahs of today's Fajr for Allah, facing the qiblah.”"
+    }
+   ]
+  },
+  {
+   "id": "witr",
+   "title_bn": "বিতর নামাজ",
+   "title_en": "The Witr prayer",
+   "steps": [
+    {
+     "bn": "এশার পর তিন রাকাত, এক সালামে (হানাফি মাজহাব)।",
+     "en": "Three rak'ahs after Isha, with one salām (Hanafi)."
+    },
+    {
+     "bn": "প্রথম দুই রাকাত সাধারণ নিয়মে পড়ে দ্বিতীয় রাকাতে বসে শুধু তাশাহহুদ পড়ে দাঁড়িয়ে যান।",
+     "en": "Pray the first two rak'ahs normally; at the sitting after the second, recite only the tashahhud and stand up."
+    },
+    {
+     "bn": "তৃতীয় রাকাতে ফাতিহা ও সূরা পড়ার পর “আল্লাহু আকবার” বলে কান পর্যন্ত হাত তুলে আবার বাঁধুন এবং দোয়া কুনুত পড়ুন।",
+     "en": "In the third rak'ah, after al-Fātiḥah and a sūrah, say “Allāhu akbar”, raise the hands to the ears, fold them again and recite the Qunūt.",
+     "links": [
+      "qunoot"
+     ]
+    },
+    {
+     "bn": "তারপর রুকু, সিজদা ও শেষ বৈঠক করে সালাম ফেরান।",
+     "en": "Then bow, prostrate, sit for the final sitting and give salām."
+    }
+   ],
+   "notes": [
+    {
+     "bn": "দোয়া কুনুত মুখস্থ না থাকলে শিখে নেওয়া পর্যন্ত “রাব্বানা আতিনা…” পড়া যায়।",
+     "en": "Until the Qunūt is memorised, “Rabbanā ātinā…” may be recited instead.",
+     "links": [
+      "rabbana-atina"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sahu",
+   "title_bn": "সিজদায়ে সাহু",
+   "title_en": "Sajdah of forgetfulness (Sahw)",
+   "steps": [
+    {
+     "bn": "নামাজে ভুলে কোনো ওয়াজিব ছুটে গেলে বা দেরি হলে সিজদায়ে সাহু দিতে হয়।",
+     "en": "If a wājib is missed or delayed by mistake, the sajdah of forgetfulness is due."
+    },
+    {
+     "bn": "শেষ বৈঠকে শুধু তাশাহহুদ পড়ে ডান দিকে এক সালাম ফেরান।",
+     "en": "In the final sitting, recite only the tashahhud and give one salām to the right."
+    },
+    {
+     "bn": "তারপর “আল্লাহু আকবার” বলে দুটি সিজদা করুন।",
+     "en": "Then say “Allāhu akbar” and make two prostrations."
+    },
+    {
+     "bn": "আবার বসে তাশাহহুদ, দরুদ ও দোয়া মাসুরা পড়ে দুই দিকে সালাম ফেরান।",
+     "en": "Sit again, recite the tashahhud, Durūd and Duʿā Ma'thūrah, and give salām to both sides."
+    }
+   ],
+   "notes": [
+    {
+     "bn": "কোনো ফরজ ছুটে গেলে সিজদায়ে সাহু যথেষ্ট নয় — নামাজ আবার পড়তে হবে।",
+     "en": "If a farḍ was missed, the sajdah of forgetfulness is not enough — repeat the prayer."
+    }
+   ]
+  },
+  {
+   "id": "forbidden",
+   "title_bn": "যে সময় নামাজ পড়া নিষেধ",
+   "title_en": "When prayer is not allowed",
+   "steps": [
+    {
+     "bn": "সূর্যোদয়ের সময় — সূর্য পুরোপুরি উঠে কিছুটা ওপরে না আসা পর্যন্ত।",
+     "en": "At sunrise — until the sun has fully risen a little."
+    },
+    {
+     "bn": "ঠিক দুপুরে — সূর্য মাথার ঠিক ওপরে থাকার সময়।",
+     "en": "At exact midday — when the sun is at its zenith."
+    },
+    {
+     "bn": "সূর্যাস্তের সময় — সূর্য হলুদ হয়ে ডুবে যাওয়া পর্যন্ত (তবে সেদিনের আসর এখনো না পড়ে থাকলে তা তখনই পড়ে নিতে হবে)।",
+     "en": "At sunset — while the sun yellows and sets (though that day's Asr, if not yet prayed, must still be prayed)."
+    }
+   ],
+   "notes": [
+    {
+     "bn": "অ্যাপের নামাজের সময় পাতায় সূর্যোদয়ের সময় দেখে নিতে পারেন।",
+     "en": "See the sunrise time on the Prayer times page."
+    }
+   ]
+  }
+ ]
+}
