@@ -3,7 +3,7 @@
  "source_url": "https://sunnah.com/tirmidhi:3507",
  "grading_note_en": "That Allah has ninety-nine names and that whoever 'enumerates/preserves' them enters Paradise is sahih (Bukhari 7392, Muslim 2677). The list of the names, however, is only in narrations like Tirmidhi 3507. Tirmidhi called it gharib, and many hadith scholars (e.g. Ibn Taymiyyah, Ibn Hajar in Fath al-Bari) consider the list an addition by a narrator (al-Walid b. Muslim) rather than the Prophet's words. Albani and Zubair Ali Zai grade this narration da'if. Every name in it is still a valid description of Allah used by scholars. Ibn Majah 3861 gives a noticeably different list.",
  "grading_note_bn": "আল্লাহর ৯৯টি নাম আছে এবং যে এগুলো আয়ত্ত করবে সে জান্নাতে যাবে — এ হাদিস সহিহ (বুখারি ৭৩৯২, মুসলিম ২৬৭৭)। তবে নামগুলোর এই তালিকা কেবল তিরমিযি ৩৫০৭-এর মতো বর্ণনায় আছে। অনেক মুহাদ্দিস তালিকাটিকে বর্ণনাকারীর সংযোজন মনে করেন, এবং আলবানি এ বর্ণনাকে দুর্বল বলেছেন। তালিকাটি প্রচলিত ও আলেমদের কাছে গ্রহণযোগ্য, তবে “নবীজি (সা.) ঠিক এই তালিকা দিয়েছেন” — এমন দাবি করা ঠিক নয়।",
- "edition_note": "This edition's text has 98 names after 'هُوَ اللّٰهُ الَّذِيْ لَا إِلٰهَ إِلَّا هُوَ', so 'Allāh' is counted as #1 to make 99. Many printed lists and posters drop 'Allāh' and add 'الأَحَدُ' (Al-Aḥad) after 'الْوَاحِدُ'. Some Tirmidhi manuscripts have that too. An alim should decide which numbering to show. Arabic is as in the source (it uses 'لاَ'-style marks and 'الْحَىُّ' with alif maqsura). Only the name 'Allāh' was changed, to the generator's اللّٰه style.",
+ "edition_note": "This list counts “Allah” as no. 1 to make 99. Many printed lists use “Al-Ahad” instead of “Allah” — both are in circulation.",
  "names": [
   {
    "n": 1,
@@ -797,5 +797,6 @@
    "meaning_bn": "পরম ধৈর্যশীল",
    "meaning_en": "The Most Patient"
   }
- ]
+ ],
+ "edition_note_bn": "এই তালিকায় “আল্লাহ” নামটিকে ১ নম্বর ধরে ৯৯টি গোনা হয়েছে। অনেক প্রচলিত তালিকায় “আল্লাহ”-র বদলে “আল-আহাদ” থাকে — দুটোই প্রচলিত।"
 }

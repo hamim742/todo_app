@@ -31,8 +31,13 @@ class AppInfo {
   static String get label => '$appName · v$version ($build)';
 }
 
+/// Tests set this to see what [openExternal] would open, without the platform plugin.
+@visibleForTesting
+Future<bool> Function(Uri uri)? openExternalForTest;
+
 /// Opens [uri] outside the app. Returns false (never throws) if nothing could handle it.
 Future<bool> openExternal(Uri uri) async {
+  if (openExternalForTest case final f?) return f(uri);
   try {
     return await launchUrl(uri, mode: LaunchMode.externalApplication);
   } catch (_) {

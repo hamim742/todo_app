@@ -13,7 +13,8 @@
    "when_en": "When the adhan ends (sending ṣalawāt first is sunnah — Muslim 384). The Prophet ﷺ said whoever says it will be granted his intercession on the Day of Resurrection.",
    "ref": "বুখারি ৬১৪",
    "source_url": "https://sunnah.com/bukhari:614",
-   "grade_note": "Bukhari. Note: the additions 'وَالدَّرَجَةَ الرَّفِيْعَةَ' (popular in Bangladesh) have no known source, and 'إِنَّكَ لَا تُخْلِفُ الْمِيْعَادَ' is only in al-Bayhaqī. Both are left out here. Muslim 384 (repeat the adhan, then send ṣalawāt, then ask for al-Wasīlah) was checked."
+   "grade_note": "প্রচলিত “ওয়াদ-দারাজাতার রাফিআহ” ও “ইন্নাকা লা তুখলিফুল মিআদ” অংশ দুটো সহিহ সূত্রে নেই, তাই এখানে রাখা হয়নি।",
+   "grade_note_en": "The popular additions “wad-darajatar-rafi'ah” and “innaka la tukhliful-mi'ad” are not in authentic sources, so they are left out."
   },
   {
    "id": "after-wudu",
@@ -28,7 +29,8 @@
    "when_en": "After completing wuḍū' well. The hadith says the eight gates of Paradise are opened for the one who says it.",
    "ref": "মুসলিম ২৩৪ (শাহাদাত অংশ); তিরমিযি ৫৫ (“আল্লাহুম্মাজ'আলনী…” অংশ)",
    "source_url": "https://sunnah.com/muslim:234b",
-   "grade_note": "Muslim 234 (the version through Zayd b. al-Ḥubāb) has the testimony with 'وحده لا شريك له' and 'عبده ورسوله'. The closing 'اللهم اجعلني من التوابين واجعلني من المتطهرين' is only in Tirmidhi 55. Albani: sahih. Tirmidhi himself says the chain is muḍṭarib (inconsistent), and Zubair Ali Zai grades it da'if."
+   "grade_note": "সাক্ষ্যের অংশ সহিহ মুসলিমে; শেষের “আল্লাহুম্মাজ আলনী…” অংশ শুধু তিরমিযিতে, যার সনদ নিয়ে মতভেদ আছে।",
+   "grade_note_en": "The testimony is in Sahih Muslim; the closing “Allahummaj'alni…” is only in Tirmidhi, whose chain is debated."
   },
   {
    "id": "masjid-in",
@@ -43,7 +45,8 @@
    "when_en": "When entering the masjid (with the right foot).",
    "ref": "মুসলিম ৭১৩",
    "source_url": "https://sunnah.com/muslim:713a",
-   "grade_note": "Muslim. Entering with the right foot comes from scholars' practice; it is not part of this hadith."
+   "grade_note": "ডান পা দিয়ে প্রবেশ করা আলেমদের আমল থেকে, এই হাদিসের অংশ নয়।",
+   "grade_note_en": "Entering with the right foot is scholars' practice, not part of this hadith."
   },
   {
    "id": "masjid-out",
@@ -57,8 +60,7 @@
    "when_bn": "বাম পা দিয়ে মসজিদ থেকে বের হওয়ার সময়।",
    "when_en": "When leaving the masjid (with the left foot).",
    "ref": "মুসলিম ৭১৩",
-   "source_url": "https://sunnah.com/muslim:713a",
-   "grade_note": "Muslim."
+   "source_url": "https://sunnah.com/muslim:713a"
   },
   {
    "id": "enter-home",
@@ -73,7 +75,8 @@
    "when_en": "Mention Allah's name on entering, then greet the household with salām. The hadith says that if one mentions Allah on entering and at meals, Satan finds neither lodging nor food there.",
    "ref": "মুসলিম ২০১৮",
    "source_url": "https://sunnah.com/muslim:2018a",
-   "grade_note": "Muslim 2018 (mentioning Allah on entering) is sahih. The longer 'اللهم إني أسألك خير المولج…' dua is Abu Dawud 5096 and is graded da'if (Albani, Zubair Ali Zai), so it is deliberately left out."
+   "grade_note": "দীর্ঘ “আল্লাহুম্মা ইন্নী আসআলুকা খাইরাল মাওলাজ…” দোয়াটির হাদিস দুর্বল, তাই রাখা হয়নি।",
+   "grade_note_en": "The longer “Allahumma inni as'aluka khayral-mawlaj…” dua is weak, so it is left out."
   },
   {
    "id": "new-clothes",
@@ -88,7 +91,8 @@
    "when_en": "When putting on a new garment for the first time.",
    "ref": "আবু দাউদ ৪০২০",
    "source_url": "https://sunnah.com/abudawud:4020",
-   "grade_note": "Albani: sahih. An alternative, also hasan: Abu Dawud 4023, 'الْحَمْدُ لِلّٰهِ الَّذِيْ كَسَانِيْ هٰذَا الثَّوْبَ وَرَزَقَنِيْهِ مِنْ غَيْرِ حَوْلٍ مِّنِّيْ وَلَا قُوَّةٍ'."
+   "grade_note": "আরেকটি গ্রহণযোগ্য রূপ: “আলহামদু লিল্লাহিল্লাযী কাসানী হাযাস সাওবা…” (আবু দাউদ ৪০২৩)।",
+   "grade_note_en": "Another accepted form: “Al-hamdu lillahilladhi kasani hadhath-thawb…” (Abu Dawud 4023)."
   },
   {
    "id": "sneeze",
@@ -102,8 +106,7 @@
    "when_bn": "হাঁচি দেওয়ার পর।",
    "when_en": "After sneezing.",
    "ref": "বুখারি ৬২২৪",
-   "source_url": "https://sunnah.com/bukhari:6224",
-   "grade_note": "Bukhari."
+   "source_url": "https://sunnah.com/bukhari:6224"
   },
   {
    "id": "sneeze-reply",
@@ -117,8 +120,7 @@
    "when_bn": "যে শুনবে সে বলবে।",
    "when_en": "Said by the one who hears.",
    "ref": "বুখারি ৬২২৪",
-   "source_url": "https://sunnah.com/bukhari:6224",
-   "grade_note": "Bukhari."
+   "source_url": "https://sunnah.com/bukhari:6224"
   },
   {
    "id": "sneeze-answer",
@@ -132,8 +134,7 @@
    "when_bn": "হাঁচিদাতা উত্তরে বলবে।",
    "when_en": "Said by the sneezer in reply.",
    "ref": "বুখারি ৬২২৪",
-   "source_url": "https://sunnah.com/bukhari:6224",
-   "grade_note": "Bukhari."
+   "source_url": "https://sunnah.com/bukhari:6224"
   },
   {
    "id": "distress-yunus",
@@ -148,7 +149,8 @@
    "when_en": "In any hardship, worry or need. The hadith says Allah answers any Muslim who calls on Him with it.",
    "ref": "সূরা আম্বিয়া ২১:৮৭; তিরমিযি ৩৫০৫",
    "source_url": "https://api.quran.com/api/v4/quran/verses/imlaei?verse_key=21:87",
-   "grade_note": "The text is Qur'an 21:87 (the part after 'أَنْ'), checked against quran.com. The virtue is Tirmidhi 3505 (Albani: sahih)."
+   "grade_note": "আয়াতটি সূরা আম্বিয়া ২১:৮৭; ফজিলতের হাদিস তিরমিযি ৩৫০৫।",
+   "grade_note_en": "The verse is Qur'an 21:87; its virtue is in Tirmidhi 3505."
   },
   {
    "id": "anxiety",
@@ -162,8 +164,7 @@
    "when_bn": "দুশ্চিন্তা, মন খারাপ বা ঋণের চাপে; যেকোনো সময়।",
    "when_en": "When worried, sad or in debt; at any time.",
    "ref": "বুখারি ৬৩৬৯",
-   "source_url": "https://sunnah.com/bukhari:6369",
-   "grade_note": "Bukhari."
+   "source_url": "https://sunnah.com/bukhari:6369"
   },
   {
    "id": "visit-sick",
@@ -177,8 +178,7 @@
    "when_bn": "অসুস্থ ব্যক্তির কাছে গিয়ে তাকে বলুন।",
    "when_en": "Say it to the sick person when visiting.",
    "ref": "বুখারি ৫৬৫৬ (এবং ৩৬১৬)",
-   "source_url": "https://sunnah.com/bukhari:5656",
-   "grade_note": "Bukhari. NOTE: this phrase is Bukhari 5656 and 3616, not 5675. Bukhari 5675 is a different dua, 'Adhhibil-ba's…', added below as visit-sick-ruqyah."
+   "source_url": "https://sunnah.com/bukhari:5656"
   },
   {
    "id": "visit-sick-7",
@@ -194,7 +194,8 @@
    "ref": "আবু দাউদ ৩১০৬",
    "repeat": 7,
    "source_url": "https://sunnah.com/abudawud:3106",
-   "grade_note": "Albani: sahih. Zubair Ali Zai: isnad hasan."
+   "grade_note": "হাদিসটি সহিহ / হাসান।",
+   "grade_note_en": "Graded sahih / hasan."
   },
   {
    "id": "visit-sick-ruqyah",
@@ -208,8 +209,7 @@
    "when_bn": "রোগীর কাছে গিয়ে বা রোগী আনা হলে।",
    "when_en": "When visiting a sick person or when one is brought to you.",
    "ref": "বুখারি ৫৬৭৫",
-   "source_url": "https://sunnah.com/bukhari:5675",
-   "grade_note": "Bukhari."
+   "source_url": "https://sunnah.com/bukhari:5675"
   },
   {
    "id": "journey",
@@ -227,7 +227,8 @@
     "travel"
    ],
    "source_url": "https://sunnah.com/muslim:1342a",
-   "grade_note": "Muslim. This full version could replace or extend the existing 'travel' item (Qur'an 43:13–14 only)."
+   "grade_note": "এটি সফরের পূর্ণ দোয়া; যানবাহনে ওঠার ছোট দোয়াটি আলাদাভাবেও আছে।",
+   "grade_note_en": "This is the full travel dua; the short dua for boarding a vehicle is listed separately."
   },
   {
    "id": "iftar",
@@ -242,7 +243,8 @@
    "when_en": "After breaking the fast (begin with “Bismillāh”).",
    "ref": "আবু দাউদ ২৩৫৭",
    "source_url": "https://sunnah.com/abudawud:2357",
-   "grade_note": "Hasan (Albani, Shuaib al-Arnaut, Muhyi al-Din Abd al-Hamid; Zubair Ali Zai: isnad hasan). The form popular in Bangladesh, 'اللهم لك صمت وعلى رزقك أفطرت', is Abu Dawud 2358. It is mursal and graded da'if (Albani and others); if it is shown at all, label it as weak."
+   "grade_note": "হাদিসটি হাসান। প্রচলিত “আল্লাহুম্মা লাকা সুমতু…” দোয়াটির হাদিস দুর্বল, তাই রাখা হয়নি।",
+   "grade_note_en": "Graded hasan. The popular “Allahumma laka sumtu…” is weak, so it is left out."
   }
  ],
  "morning_evening": [
@@ -258,14 +260,13 @@
    "when_bn": "সকালে ও সন্ধ্যায় একবার। হাদিসে আছে, দৃঢ় বিশ্বাসের সঙ্গে দিনে পড়ে সন্ধ্যার আগে মারা গেলে, বা রাতে পড়ে সকালের আগে মারা গেলে সে জান্নাতি।",
    "when_en": "Once in the morning and once in the evening. The hadith says whoever says it with conviction during the day and dies before evening, or at night and dies before morning, is among the people of Paradise.",
    "ref": "বুখারি ৬৩০৬",
-   "source_url": "https://sunnah.com/bukhari:6306",
-   "grade_note": "Bukhari."
+   "source_url": "https://sunnah.com/bukhari:6306"
   },
   {
    "id": "three-quls",
    "title_bn": "তিন কুল (ইখলাস, ফালাক, নাস)",
    "title_en": "The three Quls",
-   "arabic": "قُلْ هُوَ اللّٰهُ أَحَدٌ … ۝ قُلْ أَعُوْذُ بِرَبِّ الْفَلَقِ … ۝ قُلْ أَعُوْذُ بِرَبِّ النَّاسِ …",
+   "arabic": "قُلْ هُوَ اللّٰهُ أَحَدٌ …  •  قُلْ أَعُوْذُ بِرَبِّ الْفَلَقِ …  •  قُلْ أَعُوْذُ بِرَبِّ النَّاسِ …",
    "pron_bn": "সূরা ইখলাস, সূরা ফালাক ও সূরা নাস — প্রতিটি তিনবার",
    "pron_en": "Sūrat al-Ikhlāṣ, al-Falaq and an-Nās — each three times",
    "meaning_bn": "(সূরাগুলোর অর্থ সূরা অংশে দেখুন।)",
@@ -280,7 +281,8 @@
     "surah-nas"
    ],
    "source_url": "https://sunnah.com/abudawud:5082",
-   "grade_note": "Albani: hasan; Shuaib al-Arnaut: hasan sahih. Tirmidhi 3575 (hasan sahih gharib; Albani: hasan) was also checked. In the app, link to the existing surah items rather than repeating the Arabic."
+   "grade_note": "সূরাগুলোর পুরো আরবি নিচের “আরও দেখুন” থেকে খুলুন।",
+   "grade_note_en": "Open each surah's full text from “See also” below."
   },
   {
    "id": "bismillahilladhi",
@@ -296,7 +298,8 @@
    "ref": "আবু দাউদ ৫০৮৮; তিরমিযি ৩৩৮৮",
    "repeat": 3,
    "source_url": "https://sunnah.com/tirmidhi:3388",
-   "grade_note": "Tirmidhi: hasan sahih gharib. Albani: sahih (Abu Dawud 5088) and hasan sahih (Tirmidhi 3388)."
+   "grade_note": "হাদিসটি সহিহ।",
+   "grade_note_en": "Graded sahih."
   },
   {
    "id": "bika-asbahna",
@@ -311,7 +314,8 @@
    "when_en": "In the morning. In the evening say: Allāhumma bika amsaynā wa bika naḥyā wa bika namūtu wa ilaykan-nushūr (Abu Dawud 5068).",
    "ref": "আবু দাউদ ৫০৬৮; তিরমিযি ৩৩৯১",
    "source_url": "https://sunnah.com/abudawud:5068",
-   "grade_note": "Albani: sahih. The two narrations differ in where 'النشور' and 'المصير' fall: in Tirmidhi 3391 the morning version ends 'وإليك المصير' and the evening version ends 'وإليك النشور'. The text here follows Abu Dawud 5068."
+   "grade_note": "বর্ণনাভেদে সকাল-সন্ধ্যায় শেষ শব্দ “আন-নুশূর” ও “আল-মাসীর” আগে-পরে হয়; এখানে আবু দাউদ ৫০৬৮ অনুযায়ী।",
+   "grade_note_en": "Narrations differ in whether the morning/evening versions end with “an-nushur” or “al-masir”; this follows Abu Dawud 5068."
   },
   {
    "id": "amsayna",
@@ -326,7 +330,8 @@
    "when_en": "In the evening. In the morning say the same, beginning with “Aṣbaḥnā wa aṣbaḥal-mulku lillāh” (Muslim 2723).",
    "ref": "মুসলিম ২৭২৩",
    "source_url": "https://sunnah.com/muslim:2723b",
-   "grade_note": "Muslim 2723 (Jarir's narration, 2723b), wording as in that narration. For the morning, Muslim 2723 and Abu Dawud 5071 (checked) only say 'أصبحنا وأصبح الملك لله'. Many dhikr books (e.g. Hisn al-Muslim) also change 'هذه الليلة… بعدها' to 'هذا اليوم… بعده' in the morning. That is a meaning-based adaptation, not the narrated wording, so the when_bn here only changes the opening."
+   "grade_note": "সকালে “আমসাইনা ওয়া আমসাল মুলকু”-র জায়গায় “আসবাহনা ওয়া আসবাহাল মুলকু” বলুন।",
+   "grade_note_en": "In the morning say “Asbahna wa asbahal-mulku” instead of “Amsayna wa amsal-mulku”."
   },
   {
    "id": "subhanallahi-wabihamdihi-100",
@@ -345,7 +350,8 @@
     "subhanallahi-wabihamdihi"
    ],
    "source_url": "https://sunnah.com/muslim:2692",
-   "grade_note": "Muslim. This can link to the existing dhikr counter."
+   "grade_note": "তাসবিহ কাউন্টার দিয়ে গুনতে পারেন।",
+   "grade_note_en": "You can count it with the tasbih counter."
   }
  ]
 }

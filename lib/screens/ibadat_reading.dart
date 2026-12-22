@@ -7,13 +7,15 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/lang.dart';
 import '../main.dart' show showToast;
 import '../models/ibadat.dart';
-import '../services/app_links.dart' show shareText;
+import '../services/app_links.dart' show openExternal, shareText;
 import '../services/ibadat_store.dart';
 import '../theme.dart';
 import '../utils/dates.dart' show fullDate;
 import '../widgets/common.dart';
 import '../widgets/islamic_icons.dart';
+import 'ibadat_names_screen.dart' show showNameSheet;
 import 'ibadat_rules_screen.dart';
+import 'tasbih_screen.dart' show openTasbih;
 
 /// Waits for ibadat.json once, then builds with it. (No spinner: the file is local and parsed in a moment.)
 class IbadatContentBuilder extends StatefulWidget {
@@ -326,7 +328,7 @@ class IbadatItemCard extends StatelessWidget {
   }
 }
 
-/// Search every kalima, dua and surah by Bangla or English title, pronunciation or meaning.
+/// Search every kalima, dua, surah and the 99 names by Bangla or English title, pronunciation or meaning.
 class IbadatSearchScreen extends StatefulWidget {
   const IbadatSearchScreen({super.key, this.store});
   final IbadatStore? store;
@@ -406,6 +408,8 @@ class _IbadatSearchScreenState extends State<IbadatSearchScreen> {
                         tr('Kursi', 'কুরসি'),
                         tr('travel', 'সফর'),
                         tr('Qunut', 'কুনুত'),
+                        tr('Sayyidul Istighfar', 'সাইয়্যিদুল ইস্তিগফার'),
+                        tr('Rahman', 'রাহমান'),
                       ])
                         ActionChip(
                           label: Text(s),
@@ -418,7 +422,8 @@ class _IbadatSearchScreenState extends State<IbadatSearchScreen> {
             }
             final hits = c.search(q);
             final rules = c.searchRules(q);
-            if (hits.isEmpty && rules.isEmpty) {
+            final names = c.searchNames(q);
+            if (hits.isEmpty && rules.isEmpty && names.isEmpty) {
               return ListView(
                 children: [
                   EmptyState(
@@ -435,10 +440,14 @@ class _IbadatSearchScreenState extends State<IbadatSearchScreen> {
             return ListView.builder(
               key: const ValueKey('ibadat-search-results'),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              itemCount: rules.length + hits.length,
+              itemCount: rules.length + hits.length + names.length,
               itemBuilder: (context, i) {
                 // the rules (অজু, বিতর, সিজদায়ে সাহু…) first: they are what a short word like "oju" means
                 if (i < rules.length) return _RuleHit(rule: rules[i]);
+                // the 99 names last: "rahman" is first of all a word of Bismillah
+                if (i >= rules.length + hits.length) {
+                  return _NameHit(name: names[i - rules.length - hits.length]);
+                }
                 final j = i - rules.length;
                 return IbadatItemCard(
                   item: hits[j],
@@ -812,12 +821,104 @@ class _ItemPage extends StatelessWidget {
         ],
         if (item.ref != null) ...[
           const SizedBox(height: 12),
+          if (item.sourceUrl case final url?)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: InkWell(
+                key: ValueKey('detail-ref-link-${item.id}'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () async {
+                  final ok = await openExternal(Uri.parse(url));
+                  if (!ok) {
+                    showToast(
+                      tr("Couldn't open the link", 'লিংকটি খোলা গেল না'),
+                      error: true,
+                    );
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: tr('Source: ${item.ref}', 'সূত্র: ${item.ref}'),
+                        ),
+                        const WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: EdgeInsetsDirectional.only(start: 4),
+                            child: Icon(Icons.open_in_new_rounded, size: 14),
+                          ),
+                        ),
+                      ],
+                    ),
+                    key: ValueKey('detail-ref-${item.id}'),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.today(b),
+                      decoration: TextDecoration.underline,
+                      decorationColor: AppColors.today(b),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            Text(
+              tr('Source: ${item.ref}', 'সূত্র: ${item.ref}'),
+              key: ValueKey('detail-ref-${item.id}'),
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            ),
+        ],
+        if (item.gradeNoteText case final g?) ...[
+          const SizedBox(height: 4),
           Text(
-            tr('Source: ${item.ref}', 'সূত্র: ${item.ref}'),
-            key: ValueKey('detail-ref-${item.id}'),
-            style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            g,
+            key: ValueKey('detail-grade-${item.id}'),
+            style: TextStyle(
+              fontSize: 11.5,
+              height: 1.4,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.85),
+            ),
           ),
         ],
+        if (item.links.isNotEmpty)
+          IbadatContentBuilder(
+            builder: (context, c) {
+              final chips = <Widget>[
+                for (final id in item.links)
+                  if (c.item(id) case final other?)
+                    ActionChip(
+                      key: ValueKey('detail-link-${item.id}-$id'),
+                      label: Text(other.title),
+                      onPressed: () => openIbadatItemById(context, c, id),
+                    )
+                  else if (c.dhikrById(id) case final d?)
+                    ActionChip(
+                      key: ValueKey('detail-link-${item.id}-$id'),
+                      avatar: const IslamicIcon(IslamicGlyph.tasbih, size: 18),
+                      label: Text(
+                        '${tr('Tasbih', 'তাসবিহ')} · ${d.pron}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onPressed: () => openTasbih(context, mode: 'dhikr:$id'),
+                    ),
+              ];
+              if (chips.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _label(context, tr('See also', 'আরও দেখুন')),
+                    Wrap(spacing: 8, runSpacing: 6, children: chips),
+                  ],
+                ),
+              );
+            },
+          ),
         const SizedBox(height: 18),
         Wrap(
           spacing: 10,
@@ -917,6 +1018,59 @@ Future<void> showReadingSettings(
     ),
   ),
 );
+
+/// A search result that is one of the 99 names; opens it in a sheet.
+class _NameHit extends StatelessWidget {
+  const _NameHit({required this.name});
+  final Name99 name;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final b = Theme.of(context).brightness;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          key: ValueKey('ibadat-name-hit-${name.n}'),
+          leading: CircleAvatar(
+            backgroundColor: AppColors.warn(b).withValues(alpha: 0.14),
+            child: Text(
+              n(name.n),
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+                color: AppColors.warn(b),
+              ),
+            ),
+          ),
+          title: Text(
+            name.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          subtitle: Text(
+            '${tr('99 Names of Allah', 'আল্লাহর ৯৯ নাম')} · ${name.meaning}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 96),
+            child: ArabicText(name.arabic, size: 20, maxLines: 1),
+          ),
+          onTap: () => showNameSheet(context, name),
+        ),
+      ),
+    );
+  }
+}
 
 /// A search result that is a section of "নামাজের নিয়ম"; opens the rules screen at that section.
 class _RuleHit extends StatelessWidget {
