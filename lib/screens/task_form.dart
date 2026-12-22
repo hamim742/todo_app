@@ -11,6 +11,7 @@ import '../utils/prayer_anchor.dart';
 import '../utils/prayer_times.dart';
 import '../utils/repeat.dart';
 import '../utils/smart_fill.dart';
+import '../utils/time_clash.dart';
 import '../utils/voice_parser.dart';
 import '../widgets/draft_guard.dart';
 import '../widgets/easy_time_picker.dart';
@@ -38,10 +39,45 @@ Map<int, String> get remindOptions => <int, String>{
   0: tr('At time of task', 'কাজের সময়েই'),
   5: tr('5 minutes before', '৫ মিনিট আগে'),
   10: tr('10 minutes before', '১০ মিনিট আগে'),
+  15: tr('15 minutes before', '১৫ মিনিট আগে'),
+  20: tr('20 minutes before', '২০ মিনিট আগে'),
   30: tr('30 minutes before', '৩০ মিনিট আগে'),
   60: tr('1 hour before', '১ ঘণ্টা আগে'),
   1440: tr('1 day before', '১ দিন আগে'),
 };
+
+/// "Remind again after" — a follow-up ring after the task's time while it is still pending (0 = off).
+Map<int, String> get remindAfterOptions => <int, String>{
+  0: tr('Off', 'বন্ধ'),
+  5: tr('5 minutes after', '৫ মিনিট পরে'),
+  10: tr('10 minutes after', '১০ মিনিট পরে'),
+  15: tr('15 minutes after', '১৫ মিনিট পরে'),
+  30: tr('30 minutes after', '৩০ মিনিট পরে'),
+  60: tr('1 hour after', '১ ঘণ্টা পরে'),
+};
+
+/// One line under the reminder pickers: what will ring, and when.
+/// "সন্ধ্যা ৬:৫০-এ আগাম নোটিফিকেশন · সন্ধ্যা ৭:০০-এ অ্যালার্ম · সন্ধ্যা ৭:১০-এ আবার মনে করাবে"
+String remindPreview(DateTime due, int before, int after) {
+  final parts = <String>[];
+  if (before > 0) {
+    final at = due.subtract(Duration(minutes: before));
+    final prevDay = dayDiff(due, at) >= 1;
+    final t = timeLabel(at);
+    parts.add(
+      prevDay
+          ? tr('Heads-up the day before at $t', 'আগের দিন $t-এ আগাম নোটিফিকেশন')
+          : tr('Heads-up at $t', '$t-এ আগাম নোটিফিকেশন'),
+    );
+  }
+  parts.add(tr('alarm at ${timeLabel(due)}', '${timeLabel(due)}-এ অ্যালার্ম'));
+  if (after > 0) {
+    final t = timeLabel(due.add(Duration(minutes: after)));
+    parts.add(tr('again at $t if not done', '$t-এ আবার মনে করাবে'));
+  }
+  final s = parts.join(' · ');
+  return s[0].toUpperCase() + s.substring(1);
+}
 
 List<(String, int, int)> get _timePresets => <(String, int, int)>[
   (tr('Morning', 'সকাল'), 9, 0),
@@ -106,6 +142,11 @@ class _TaskFormState extends State<_TaskForm> {
       : (remindOptions.containsKey(_task!.remindBefore)
             ? _task!.remindBefore
             : 0);
+  late int _remindAfter = _task == null
+      ? (remindAfterOptions.containsKey(appState.defaultRemindAfter)
+            ? appState.defaultRemindAfter
+            : 0)
+      : _task!.remindAfter;
   late String _priority = _task?.priority ?? 'medium';
 
   /// Tied to a prayer ("আসরের পরে") instead of a clock time; [_due] is then that prayer's moment.
@@ -172,8 +213,9 @@ class _TaskFormState extends State<_TaskForm> {
     }
   }
 
+  /// The closest offered lead time; a tie goes to the longer one (an earlier reminder beats a late one).
   static int _nearestRemind(int minutes) => remindOptions.keys.reduce(
-    (a, b) => (a - minutes).abs() <= (b - minutes).abs() ? a : b,
+    (a, b) => (a - minutes).abs() < (b - minutes).abs() ? a : b,
   );
 
   /// Fills only the fields the spoken sentence contained; everything else keeps its current value.
@@ -333,6 +375,95 @@ class _TaskFormState extends State<_TaskForm> {
     }
     _setTime(time.hour, time.minute, custom: true);
     if (tonight) setState(() => _nightHint = true);
+  }
+
+  /// "+15 min" on the clash warning: moves the time on, keeping the day's other settings.
+  void _shiftTime(int minutes) {
+    HapticFeedback.selectionClick();
+    final t = _due.add(Duration(minutes: minutes));
+    setState(() {
+      _whenTouched = true;
+      _due = t;
+      _anchor = null;
+      _customTime = true;
+      _customDay = _customDay || dayDiff(t, taskFormNow()) > 1;
+      _timeError = null;
+      _nightHint = false;
+    });
+  }
+
+  /// Amber note under the time when another pending task sits within 15 minutes of it. Saving stays allowed.
+  Widget _clashWarning(List<Task> clashes) {
+    final warn = AppColors.warn(Theme.of(context).brightness);
+    final first = clashes.first;
+    final more = clashes.length - 1;
+    final text =
+        tr(
+          'Another task at this time: «${first.title}» (${timeLabel(first.dueAt)})',
+          'এই সময়ে আরেকটা কাজ আছে: «${first.title}» (${timeLabel(first.dueAt)})',
+        ) +
+        (more > 0 ? tr(' · $more more', ' · আরও ${n(more)}টা') : '');
+    Widget action(String key, String label, VoidCallback onTap) => ActionChip(
+      key: ValueKey(key),
+      label: Text(label),
+      onPressed: onTap,
+      visualDensity: VisualDensity.compact,
+      labelStyle: TextStyle(
+        color: warn,
+        fontWeight: FontWeight.w700,
+        fontSize: 12.5,
+      ),
+      side: BorderSide(color: warn.withValues(alpha: 0.5)),
+      backgroundColor: warn.withValues(alpha: 0.08),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    );
+    return Container(
+      key: const ValueKey('clash-warning'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      decoration: BoxDecoration(
+        color: warn.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: warn.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.event_busy_rounded, size: 18, color: warn),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  text,
+                  key: const ValueKey('clash-text'),
+                  style: TextStyle(
+                    color: warn,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              action('clash-plus-15', tr('+15 min', '+১৫ মিনিট'), () {
+                _shiftTime(15);
+              }),
+              action('clash-plus-30', tr('+30 min', '+৩০ মিনিট'), () {
+                _shiftTime(30);
+              }),
+              action('clash-pick', tr('Pick a time', 'সময় বাছুন'), _pickTime),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   /// One-off task with a past time: same clock time, tomorrow.
@@ -500,6 +631,7 @@ class _TaskFormState extends State<_TaskForm> {
             description: notes,
             dueAt: _due,
             remindBefore: _remind,
+            remindAfter: _remindAfter,
             priority: _priority,
             repeat: _repeat,
             repeatDays: localToUtcDays(_days, _due),
@@ -513,6 +645,7 @@ class _TaskFormState extends State<_TaskForm> {
             description: notes,
             dueAt: _due,
             remindBefore: _remind,
+            remindAfter: _remindAfter,
             priority: _priority,
             repeat: _repeat,
             repeatDays: localToUtcDays(_days, _due),
@@ -631,6 +764,12 @@ class _TaskFormState extends State<_TaskForm> {
     final now = taskFormNow();
     final diff = dayDiff(_due, now);
     final goals = appState.goals;
+    // a new repeating task whose time today passed: check where it will really start
+    final clashes = clashingTasks(
+      appState.tasks,
+      _rolledStart(now) ?? _due,
+      editing: _task,
+    );
 
     return DraftGuard(
       fields: [_title, _notes],
@@ -829,6 +968,13 @@ class _TaskFormState extends State<_TaskForm> {
                         ),
                       ),
               ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                alignment: Alignment.topCenter,
+                child: clashes.isEmpty
+                    ? const SizedBox(width: double.infinity)
+                    : _clashWarning(clashes),
+              ),
               if (_timeNote(now) case final note?)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -892,7 +1038,7 @@ class _TaskFormState extends State<_TaskForm> {
                   initialValue: _remind,
                   decoration: fieldDecoration(
                     context,
-                    tr('Remind me', 'রিমাইন্ডার'),
+                    tr('Remind before', 'আগে মনে করাও'),
                     icon: Icons.notifications_active_outlined,
                   ),
                   items: [
@@ -904,6 +1050,61 @@ class _TaskFormState extends State<_TaskForm> {
                     dropFocus();
                     setState(() => _remind = v ?? 0);
                   },
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                key: ValueKey('remind-after-$_remindAfter'),
+                isExpanded: true,
+                initialValue: _remindAfter,
+                decoration: fieldDecoration(
+                  context,
+                  tr('Remind again after', 'পরে আবার মনে করাও'),
+                  icon: Icons.notifications_paused_outlined,
+                ),
+                items: [
+                  for (final e in remindAfterOptions.entries)
+                    DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  // an unusual value set elsewhere (e.g. 45 min) stays as it is
+                  if (!remindAfterOptions.containsKey(_remindAfter))
+                    DropdownMenuItem(
+                      value: _remindAfter,
+                      child: Text(
+                        tr(
+                          '$_remindAfter minutes after',
+                          '${n(_remindAfter)} মিনিট পরে',
+                        ),
+                      ),
+                    ),
+                ],
+                onTap: dropFocus,
+                onChanged: (v) {
+                  dropFocus();
+                  setState(() => _remindAfter = v ?? 0);
+                },
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 8, left: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.notifications_none_rounded,
+                      size: 16,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        remindPreview(_due, _remind, _remindAfter),
+                        key: const ValueKey('remind-preview'),
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 12),

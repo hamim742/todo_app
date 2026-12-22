@@ -189,6 +189,9 @@ class AppState extends ChangeNotifier {
   final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
   int defaultRemind = 0;
 
+  /// New tasks ring again this many minutes after their time if still pending (0 = off).
+  int defaultRemindAfter = 0;
+
   /// Language the microphone listens for: 'bn' or 'en' (null = follow the phone's language).
   String? _voiceLanguage;
 
@@ -303,6 +306,8 @@ class AppState extends ChangeNotifier {
   Future<void> completeFromAlarm(String taskId) async {
     final p = _p ??= await SharedPreferences.getInstance();
     await addPendingDone(p, taskId);
+    // silence every ring of it (early / at the time / follow-up), not just the one on screen
+    await NotificationService.instance.cancelTaskAlarms(taskId);
     await applyPendingDone();
   }
 
@@ -627,6 +632,7 @@ class AppState extends ChangeNotifier {
       2,
     );
     defaultRemind = _p!.getInt('defaultRemind') ?? 0;
+    defaultRemindAfter = (_p!.getInt('defaultRemindAfter') ?? 0).clamp(0, 1440);
     ramadanEnabled = _p!.getBool(kRamadanOnKey) ?? true;
     ramadanDistrictId = districtById(_p!.getString(kRamadanDistrictKey)).id;
     currentPrayerDistrict = () =>
@@ -886,6 +892,15 @@ class AppState extends ChangeNotifier {
     );
   }
 
+  Future<void> setDefaultRemindAfter(int minutes) async {
+    defaultRemindAfter = minutes;
+    notifyListeners();
+    await (_p ??= await SharedPreferences.getInstance()).setInt(
+      'defaultRemindAfter',
+      minutes,
+    );
+  }
+
   Future<void> setVoiceLanguage(String lang) async {
     if (lang != 'bn' && lang != 'en') return;
     _voiceLanguage = lang;
@@ -1038,6 +1053,7 @@ class AppState extends ChangeNotifier {
     error = null;
     themeMode.value = ThemeMode.system;
     defaultRemind = 0;
+    defaultRemindAfter = 0;
     _voiceLanguage = null;
     appLang.value = defaultAppLang;
     hijriAdjust = defaultHijriAdjust;
@@ -2199,6 +2215,8 @@ class AppState extends ChangeNotifier {
     final original = tasks[i];
 
     busyIds.add(t.id);
+    // done: its early / due / follow-up notifications must not ring (or stay on screen) any more
+    if (done) unawaited(NotificationService.instance.cancelTaskAlarms(t.id));
     unawaited(
       _forgetSnooze(t.id),
     ); // completed/reopened: an old snooze no longer applies
@@ -2348,6 +2366,7 @@ class AppState extends ChangeNotifier {
     String? description,
     required DateTime dueAt,
     int remindBefore = 0,
+    int remindAfter = 0,
     String priority = 'medium',
     String repeat = 'none',
     List<int> repeatDays = const [],
@@ -2365,6 +2384,7 @@ class AppState extends ChangeNotifier {
       description: desc,
       dueAt: dueAt,
       remindBefore: remindBefore,
+      remindAfter: remindAfter,
       priority: priority,
       completed: false,
       repeat: repeat,
@@ -2384,6 +2404,7 @@ class AppState extends ChangeNotifier {
         'description': ?desc,
         'dueAt': dueAt.toUtc().toIso8601String(),
         'remindBefore': remindBefore,
+        if (remindAfter > 0) 'remindAfter': remindAfter,
         'priority': priority,
         'repeat': repeat,
         if (days.isNotEmpty) 'repeatDays': days,
@@ -2411,6 +2432,9 @@ class AppState extends ChangeNotifier {
     String? description,
     required DateTime dueAt,
     required int remindBefore,
+
+    /// Minutes after the time to ring again; null keeps the task's current value.
+    int? remindAfter,
     required String priority,
     required String repeat,
     List<int> repeatDays = const [],
@@ -2423,6 +2447,7 @@ class AppState extends ChangeNotifier {
     final i = tasks.indexWhere((x) => x.id == t.id);
     if (i < 0) return null;
     final original = tasks[i];
+    final after = remindAfter ?? original.remindAfter;
     final timeChanged = dueAt != t.dueAt || remindBefore != t.remindBefore;
     final desc = (description == null || description.isEmpty)
         ? null
@@ -2438,6 +2463,7 @@ class AppState extends ChangeNotifier {
       clearDescription: desc == null,
       dueAt: dueAt,
       remindBefore: remindBefore,
+      remindAfter: after,
       priority: priority,
       repeat: repeat,
       repeatDays: days,
@@ -2453,6 +2479,7 @@ class AppState extends ChangeNotifier {
       'description': desc,
       'dueAt': dueAt.toUtc().toIso8601String(),
       'remindBefore': remindBefore,
+      'remindAfter': after,
       'priority': priority,
       'repeat': repeat,
       'repeatDays': days,

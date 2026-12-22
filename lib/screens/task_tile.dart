@@ -12,6 +12,7 @@ import 'snooze_sheet.dart';
 import 'task_form.dart';
 import '../l10n/lang.dart';
 import '../utils/task_status.dart';
+import '../utils/time_clash.dart';
 
 class TaskCard extends StatelessWidget {
   const TaskCard({
@@ -252,6 +253,30 @@ class TaskCard extends StatelessWidget {
                                             size: 15,
                                             color: scheme.onSurfaceVariant,
                                           ),
+                                        // follow-up ring after the time: "+১০ মি"
+                                        if (!done && task.remindAfter > 0)
+                                          Text(
+                                            remindAfterShort(task.remindAfter),
+                                            key: ValueKey(
+                                              'remind-after-${task.id}',
+                                            ),
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        if (!done &&
+                                            !completedStyle &&
+                                            hasSameMinuteClash(
+                                              task,
+                                              appState.tasks,
+                                            ))
+                                          _SameTimeChip(
+                                            key: ValueKey(
+                                              'same-time-${task.id}',
+                                            ),
+                                          ),
                                         AnimatedSwitcher(
                                           duration: const Duration(
                                             milliseconds: 250,
@@ -395,6 +420,43 @@ class _DoneChip extends StatelessWidget {
 
 /// Amber "Snoozed until 10:42 PM" / "স্নুজ · রাত ১০:৪২ পর্যন্ত" pill, shown while a snooze is pending
 /// (a snoozed task whose time passed shows this instead of red "মিস").
+/// "+10m" / "+১০ মি", "+1h" / "+১ ঘ" — the follow-up reminder on a task card.
+String remindAfterShort(int minutes) => minutes % 60 == 0
+    ? tr('+${minutes ~/ 60}h', '+${n(minutes ~/ 60)} ঘ')
+    : tr('+${minutes}m', '+${n(minutes)} মি');
+
+/// Another pending task is due at exactly the same minute.
+class _SameTimeChip extends StatelessWidget {
+  const _SameTimeChip({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.warn(Theme.of(context).brightness);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.event_busy_rounded, size: 12, color: c),
+          const SizedBox(width: 4),
+          Text(
+            tr('Same time', 'একই সময়ে'),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: c,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SnoozeChip extends StatelessWidget {
   const _SnoozeChip({super.key, required this.until});
   final DateTime until;

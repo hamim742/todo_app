@@ -4,6 +4,7 @@ class Task {
     required this.title,
     required this.dueAt,
     required this.remindBefore,
+    this.remindAfter = 0,
     required this.priority,
     required this.completed,
     this.repeat = 'none',
@@ -21,6 +22,9 @@ class Task {
   final String? description;
   final DateTime dueAt; // local time
   final int remindBefore; // minutes
+
+  /// Rings again this many minutes after [dueAt] if the task is still pending ("have you started?"); 0 = off.
+  final int remindAfter;
   final String priority; // low | medium | high
   final String repeat; // none | daily | weekly | monthly | yearly | weekdays
 
@@ -49,6 +53,7 @@ class Task {
     'description': description,
     'dueAt': dueAt.toUtc().toIso8601String(),
     'remindBefore': remindBefore,
+    'remindAfter': remindAfter,
     'priority': priority,
     'status': completed ? 'completed' : 'pending',
     'repeat': repeat,
@@ -67,6 +72,7 @@ class Task {
     bool clearDescription = false,
     DateTime? dueAt,
     int? remindBefore,
+    int? remindAfter,
     String? priority,
     String? repeat,
     List<int>? repeatDays,
@@ -86,6 +92,7 @@ class Task {
     description: clearDescription ? null : (description ?? this.description),
     dueAt: dueAt ?? this.dueAt,
     remindBefore: remindBefore ?? this.remindBefore,
+    remindAfter: remindAfter ?? this.remindAfter,
     priority: priority ?? this.priority,
     completed: completed ?? this.completed,
     repeat: repeat ?? this.repeat,
@@ -121,6 +128,7 @@ class Task {
     description: j['description'] as String?,
     dueAt: DateTime.parse(j['dueAt'] as String).toLocal(),
     remindBefore: (j['remindBefore'] as num?)?.toInt() ?? 0,
+    remindAfter: ((j['remindAfter'] as num?)?.toInt() ?? 0).clamp(0, 1440),
     priority: j['priority'] as String? ?? 'medium',
     completed: j['status'] == 'completed',
     repeat: j['repeat'] as String? ?? 'none',

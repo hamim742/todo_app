@@ -29,7 +29,7 @@ import 'badges_screen.dart';
 import 'onboarding.dart';
 import 'prayer_times_screen.dart';
 import 'verify_email_dialog.dart';
-import 'task_form.dart' show remindOptions;
+import 'task_form.dart' show remindAfterOptions, remindOptions;
 import '../l10n/lang.dart';
 
 class SettingsView extends StatefulWidget {
@@ -247,6 +247,25 @@ class _SettingsViewState extends State<SettingsView>
     if (v != null) {
       HapticFeedback.selectionClick();
       appState.setDefaultRemind(v);
+    }
+  }
+
+  Future<void> _pickRemindAfter() async {
+    final v = await showOptionSheet<int>(
+      context,
+      title: tr('Remind again after', 'পরে আবার মনে করানো'),
+      options: remindAfterOptions,
+      selected: remindAfterOptions.containsKey(appState.defaultRemindAfter)
+          ? appState.defaultRemindAfter
+          : 0,
+      footer: tr(
+        'New tasks ring once more this long after their time, if not done yet.',
+        'নতুন কাজের সময় পেরিয়ে গেলে, কাজটা বাকি থাকলে এতক্ষণ পরে আরেকবার মনে করাবে।',
+      ),
+    );
+    if (v != null) {
+      HapticFeedback.selectionClick();
+      appState.setDefaultRemindAfter(v);
     }
   }
 
@@ -1067,6 +1086,16 @@ class _SettingsViewState extends State<SettingsView>
               color: AppColors.today(b),
               value: remindOptions[appState.defaultRemind] ?? remindOptions[0],
               onTap: _pickRemind,
+            ),
+            SettingsRow(
+              key: const ValueKey('default-remind-after-row'),
+              icon: Icons.notifications_paused_outlined,
+              title: tr('Remind again after', 'পরে আবার মনে করানো'),
+              color: AppColors.today(b),
+              value:
+                  remindAfterOptions[appState.defaultRemindAfter] ??
+                  remindAfterOptions[0],
+              onTap: _pickRemindAfter,
             ),
             SettingsRow(
               icon: Icons.snooze_rounded,

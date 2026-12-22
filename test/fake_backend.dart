@@ -452,6 +452,7 @@ class FakeServer {
         'priority': body['priority'],
         'dueAt': body['dueAt'],
         'remindBefore': body['remindBefore'],
+        'remindAfter': body['remindAfter'] ?? 0,
         'repeat': body['repeat'] ?? 'none',
         'status': 'pending',
         'goalId': body['goalId'],

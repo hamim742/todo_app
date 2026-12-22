@@ -1,3 +1,4 @@
+import 'package:app/l10n/lang.dart';
 import 'package:app/models/models.dart';
 import 'package:app/services/notification_service.dart';
 import 'package:app/services/snooze.dart';
@@ -9,6 +10,7 @@ Task task(
   String id,
   DateTime due, {
   int remind = 0,
+  int after = 0,
   String repeat = 'none',
   List<int> days = const [],
   bool done = false,
@@ -19,6 +21,7 @@ Task task(
   title: title ?? 'Medicine',
   dueAt: due,
   remindBefore: remind,
+  remindAfter: after,
   priority: 'medium',
   completed: done,
   repeat: repeat,
@@ -107,6 +110,141 @@ void main() {
         DateTime(2026, 12, 12, 22),
         DateTime(2026, 12, 13, 22),
       ]);
+    });
+  });
+
+  group('before / at / after', () {
+    test('all three ring, each with its own id', () {
+      final a = planTaskAlarms([
+        task('a', DateTime(2026, 12, 10, 19), remind: 10, after: 10),
+      ], now);
+      expect(a.map((x) => x.kind), [
+        AlarmKind.early,
+        AlarmKind.due,
+        AlarmKind.followUp,
+      ]);
+      expect(a.map((x) => x.at), [
+        DateTime(2026, 12, 10, 18, 50),
+        DateTime(2026, 12, 10, 19),
+        DateTime(2026, 12, 10, 19, 10),
+      ]);
+      expect(a.map((x) => x.id).toSet(), hasLength(3));
+      expect(a.map((x) => x.id).toSet(), taskNotificationIds('a').toSet());
+    });
+
+    test('no early reminder: at the time + follow-up, ids still unique', () {
+      final a = planTaskAlarms([
+        task('a', DateTime(2026, 12, 10, 19), after: 30),
+      ], now);
+      expect(a.map((x) => x.kind), [AlarmKind.due, AlarmKind.followUp]);
+      expect(a[0].id, isNot(a[1].id));
+      expect(a.map((x) => x.id), everyElement(isIn(taskNotificationIds('a'))));
+    });
+
+    test('follow-up off by default', () {
+      final a = planTaskAlarms([task('a', DateTime(2026, 12, 10, 19))], now);
+      expect(a.map((x) => x.kind), [AlarmKind.due]);
+    });
+
+    test('only while pending: a completed task has no follow-up', () {
+      expect(
+        planTaskAlarms([
+          task('a', DateTime(2026, 12, 10, 19), after: 10, done: true),
+        ], now),
+        isEmpty,
+      );
+    });
+
+    test('time just passed: the follow-up is still on its way', () {
+      final a = planTaskAlarms([
+        task('a', DateTime(2026, 12, 10, 8, 55), after: 10),
+      ], now);
+      expect(a.single.kind, AlarmKind.followUp);
+      expect(a.single.at, DateTime(2026, 12, 10, 9, 5));
+    });
+
+    test('snoozed: no follow-up', () {
+      final a = planTaskAlarms([
+        task(
+          'a',
+          DateTime(2026, 12, 10, 8, 50),
+          after: 30,
+          snoozed: DateTime(2026, 12, 10, 9, 10),
+        ),
+      ], now);
+      expect(a.map((x) => x.kind), [AlarmKind.snoozed]);
+    });
+
+    test('a repeating task gets a follow-up for every projected day', () {
+      final a = planTaskAlarms([
+        task('a', DateTime(2026, 12, 9, 22), repeat: 'daily', after: 15),
+      ], now);
+      expect(a.where((x) => x.kind == AlarmKind.followUp).map((x) => x.at), [
+        DateTime(2026, 12, 10, 22, 15),
+        DateTime(2026, 12, 11, 22, 15),
+        DateTime(2026, 12, 12, 22, 15),
+      ]);
+      expect(a.map((x) => x.id).toSet(), hasLength(a.length));
+    });
+  });
+
+  group('alarm texts', () {
+    tearDown(() => appLang.value = AppLang.en);
+    final due = DateTime(2026, 12, 10, 19);
+    PlannedAlarm ring(AlarmKind k, {int remind = 10, int after = 10}) =>
+        PlannedAlarm(
+          id: 1,
+          task: task('a', due, remind: remind, after: after),
+          at: due,
+          kind: k,
+          occurrence: due,
+        );
+
+    test('English', () {
+      appLang.value = AppLang.en;
+      expect(ring(AlarmKind.early).body(), 'Starts at 7:00 PM — in 10 min');
+      expect(
+        ring(AlarmKind.early, remind: 60).body(),
+        'Starts at 7:00 PM — in 1 hour',
+      );
+      expect(
+        ring(AlarmKind.early, remind: 1440).body(),
+        'Starts tomorrow at 7:00 PM',
+      );
+      expect(ring(AlarmKind.due).body(), "It's time — you can start now");
+      expect(
+        ring(AlarmKind.followUp).body(),
+        '10 min past the start — have you started?',
+      );
+      expect(
+        ring(AlarmKind.followUp, after: 60).body(),
+        '1 hour past the start — have you started?',
+      );
+    });
+
+    test('Bangla', () {
+      appLang.value = AppLang.bn;
+      expect(
+        ring(AlarmKind.early).body(),
+        'সন্ধ্যা ৭:০০-এ শুরু — আর ১০ মিনিট বাকি',
+      );
+      expect(
+        ring(AlarmKind.early, remind: 60).body(),
+        'সন্ধ্যা ৭:০০-এ শুরু — আর ১ ঘণ্টা বাকি',
+      );
+      expect(
+        ring(AlarmKind.early, remind: 1440).body(),
+        'আগামীকাল সন্ধ্যা ৭:০০-এ শুরু',
+      );
+      expect(ring(AlarmKind.due).body(), 'এখন সময় — কাজটা শুরু করতে পারেন');
+      expect(
+        ring(AlarmKind.followUp).body(),
+        '১০ মিনিট পেরিয়ে গেছে — কাজটা শুরু করেছেন?',
+      );
+      expect(
+        ring(AlarmKind.followUp, after: 60).body(),
+        '১ ঘণ্টা পেরিয়ে গেছে — কাজটা শুরু করেছেন?',
+      );
     });
   });
 

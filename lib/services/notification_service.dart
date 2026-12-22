@@ -11,6 +11,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../config.dart';
 import '../models/models.dart';
+import '../utils/dates.dart';
 import '../utils/prayer_alarms.dart';
 import '../utils/prayer_anchor.dart';
 import '../utils/ramadan.dart';
@@ -40,10 +41,61 @@ int notificationIdFor(String taskId) =>
 /// The second ring of a task that has an early reminder: at the due time itself.
 int dueNotificationIdFor(String taskId) => notificationIdFor('$taskId@due');
 
+/// The follow-up ring after the due time ("10 min past the start — have you started?").
+int afterNotificationIdFor(String taskId) => notificationIdFor('$taskId@after');
+
+/// Every notification id one task occurrence can use: early / snoozed, due, follow-up.
+List<int> taskNotificationIds(String taskId) => [
+  notificationIdFor(taskId),
+  dueNotificationIdFor(taskId),
+  afterNotificationIdFor(taskId),
+];
+
+/// "10 min" / "১০ মিনিট", "1 hour" / "১ ঘণ্টা", "1 h 30 min" / "১ ঘণ্টা ৩০ মিনিট".
+String spanLabel(int minutes) {
+  final h = minutes ~/ 60, m = minutes % 60;
+  if (h == 0) return tr('$m min', '${n(m)} মিনিট');
+  if (m == 0) {
+    return tr(h == 1 ? '1 hour' : '$h hours', '${n(h)} ঘণ্টা');
+  }
+  return tr('$h h $m min', '${n(h)} ঘণ্টা ${n(m)} মিনিট');
+}
+
+/// Early ring: "Starts at 7:00 PM — in 10 min" / "সন্ধ্যা ৭:০০-এ শুরু — আর ১০ মিনিট বাকি";
+/// rung the day before: "Starts tomorrow at 7:00 PM" / "আগামীকাল সন্ধ্যা ৭:০০-এ শুরু".
+String earlyAlarmText(DateTime due, int remindBefore) {
+  final at = due.subtract(Duration(minutes: remindBefore));
+  final time = timeLabel(due);
+  final days = DateTime.utc(
+    due.year,
+    due.month,
+    due.day,
+  ).difference(DateTime.utc(at.year, at.month, at.day)).inDays;
+  if (days == 1) {
+    return tr('Starts tomorrow at $time', 'আগামীকাল $time-এ শুরু');
+  }
+  if (days > 1) {
+    final day = shortDate(due);
+    return tr('Starts $day at $time', '$day, $time-এ শুরু');
+  }
+  final left = spanLabel(remindBefore);
+  return tr('Starts at $time — in $left', '$time-এ শুরু — আর $left বাকি');
+}
+
+/// The ring at the time itself.
+String dueAlarmText() =>
+    tr('It\'s time — you can start now', 'এখন সময় — কাজটা শুরু করতে পারেন');
+
+/// Follow-up ring [remindAfter] minutes after the time, while the task is still pending.
+String followUpAlarmText(int remindAfter) => tr(
+  '${spanLabel(remindAfter)} past the start — have you started?',
+  '${spanLabel(remindAfter)} পেরিয়ে গেছে — কাজটা শুরু করেছেন?',
+);
+
 /// Small status-bar icon: a white bell silhouette (Android draws a coloured launcher icon as a white square).
 const kNotificationIcon = '@drawable/ic_stat_notify';
 
-enum AlarmKind { early, due, snoozed }
+enum AlarmKind { early, due, followUp, snoozed }
 
 /// One alarm the phone should ring. [occurrence] is when that task (or that repeat of it) is due.
 class PlannedAlarm {
@@ -62,11 +114,9 @@ class PlannedAlarm {
 
   String body() => switch (kind) {
     AlarmKind.snoozed => tr('Snoozed reminder', 'স্নুজ করা রিমাইন্ডার'),
-    AlarmKind.due => tr('It\'s time!', 'সময় হয়েছে!'),
-    AlarmKind.early => tr(
-      'Starts in ${task.remindBefore} min',
-      '${n(task.remindBefore)} মিনিট পরে শুরু',
-    ),
+    AlarmKind.due => dueAlarmText(),
+    AlarmKind.early => earlyAlarmText(occurrence, task.remindBefore),
+    AlarmKind.followUp => followUpAlarmText(task.remindAfter),
   };
 }
 
@@ -75,7 +125,8 @@ String repeatSeriesKey(Task t) =>
     '${t.title.trim().toLowerCase()}|${t.repeat}|${t.repeatDays.join(',')}|${t.goalId ?? ''}';
 
 /// Every alarm for [tasks], soonest first:
-/// * a task with an early reminder rings twice — "starts in N min" and again at the due time;
+/// * a task with an early reminder rings twice — "starts at 7:00 — in N min" and again at the due time;
+/// * a task with a follow-up ([Task.remindAfter]) rings once more N minutes after its time ("have you started?");
 /// * a snoozed task rings at the snooze time (and still at the due time if that is later);
 /// * a repeating series also rings for its next few occurrences, so a daily medicine reminder keeps ringing even if
 ///   yesterday's was never ticked off and the app was not opened.
@@ -139,6 +190,20 @@ List<PlannedAlarm> planTaskAlarms(Iterable<Task> tasks, DateTime now) {
           occurrence: due,
         ),
       );
+    }
+    if (t.remindAfter > 0) {
+      final after = due.add(Duration(minutes: t.remindAfter));
+      if (after.isAfter(now)) {
+        out.add(
+          PlannedAlarm(
+            id: afterNotificationIdFor(key),
+            task: t,
+            at: after,
+            kind: AlarmKind.followUp,
+            occurrence: due,
+          ),
+        );
+      }
     }
   }
 
@@ -213,12 +278,9 @@ String doneActionLabel() => tr('Done', 'হয়ে গেছে');
 /// The alarm body text for a task (also used for the snooze payload).
 String alarmBody(Task t, DateTime now) => t.isSnoozed(now)
     ? tr('Snoozed reminder', 'স্নুজ করা রিমাইন্ডার')
-    : (t.remindBefore == 0
-          ? tr('It\'s time!', 'সময় হয়েছে!')
-          : tr(
-              'Starts in ${t.remindBefore} min',
-              '${n(t.remindBefore)} মিনিট পরে শুরু',
-            ));
+    : (t.remindBefore == 0 || !t.dueAt.isAfter(now)
+          ? dueAlarmText()
+          : earlyAlarmText(t.dueAt, t.remindBefore));
 
 /// Alarm look & feel. Android gets two snooze actions that work with the app closed.
 /// Which alarms open full screen (clock-style, over the lock screen).
@@ -462,8 +524,10 @@ Future<String?> handleDoneResponse(
   }
   try {
     if (r.id != null) await p.cancel(id: r.id!);
-    await p.cancel(id: notificationIdFor(taskId));
-    await p.cancel(id: dueNotificationIdFor(taskId));
+    // whichever of the three rang, none of them should ring for this occurrence any more
+    for (final id in taskNotificationIds(taskId)) {
+      await p.cancel(id: id);
+    }
   } catch (_) {}
   return taskId;
 }
@@ -821,6 +885,16 @@ class NotificationService {
 
   Future<void> cancelAll() async {
     if (_ready) await _plugin.cancelAll();
+  }
+
+  /// Stops every ring of one task (early, at the time, follow-up) — shown or still scheduled.
+  Future<void> cancelTaskAlarms(String taskId) async {
+    if (!_ready) return;
+    try {
+      for (final id in taskNotificationIds(taskId)) {
+        await _plugin.cancel(id: id);
+      }
+    } catch (_) {}
   }
 
   /// Stops one ringing / scheduled notification.
