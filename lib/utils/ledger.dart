@@ -158,10 +158,13 @@ String balanceSentence(String name, int balance) {
   if (balance < 0) {
     return tr(
       'You owe $name ${_taka(-balance)}',
-      'আপনি $name-কে ${_taka(-balance)} দেবেন',
+      'আপনি ${bnObject(name)} ${_taka(-balance)} দেবেন',
     );
   }
-  return tr('All settled with $name', '$name-এর সাথে হিসাব মিটে গেছে');
+  return tr(
+    'All settled with $name',
+    '${bnPossessive(name)} সাথে হিসাব মিটে গেছে',
+  );
 }
 
 /// A polite message to send to someone who owes me [owed] taka.

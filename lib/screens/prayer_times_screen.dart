@@ -1057,7 +1057,10 @@ class _AdjustSheetState extends State<_AdjustSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              tr('${prayerName(p)} time', '${prayerName(p)}-এর সময়'),
+              tr(
+                '${prayerName(p)} time',
+                '${bnPossessive(prayerName(p))} সময়',
+              ),
               style: Theme.of(context).textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),

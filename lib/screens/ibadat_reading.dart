@@ -11,6 +11,7 @@ import '../services/app_links.dart' show shareText;
 import '../services/ibadat_store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'ibadat_rules_screen.dart';
 
 /// Waits for ibadat.json once, then builds with it. (No spinner: the file is local and parsed in a moment.)
 class IbadatContentBuilder extends StatefulWidget {
@@ -410,7 +411,8 @@ class _IbadatSearchScreenState extends State<IbadatSearchScreen> {
               );
             }
             final hits = c.search(q);
-            if (hits.isEmpty) {
+            final rules = c.searchRules(q);
+            if (hits.isEmpty && rules.isEmpty) {
               return ListView(
                 children: [
                   EmptyState(
@@ -427,18 +429,23 @@ class _IbadatSearchScreenState extends State<IbadatSearchScreen> {
             return ListView.builder(
               key: const ValueKey('ibadat-search-results'),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              itemCount: hits.length,
-              itemBuilder: (context, i) => IbadatItemCard(
-                item: hits[i],
-                store: _store,
-                showCategory: true,
-                onTap: () => openIbadatDetail(
-                  context,
-                  hits,
-                  i,
-                  title: tr('Search', 'খোঁজ'),
-                ),
-              ),
+              itemCount: rules.length + hits.length,
+              itemBuilder: (context, i) {
+                // the rules (অজু, বিতর, সিজদায়ে সাহু…) first: they are what a short word like "oju" means
+                if (i < rules.length) return _RuleHit(rule: rules[i]);
+                final j = i - rules.length;
+                return IbadatItemCard(
+                  item: hits[j],
+                  store: _store,
+                  showCategory: true,
+                  onTap: () => openIbadatDetail(
+                    context,
+                    hits,
+                    j,
+                    title: tr('Search', 'খোঁজ'),
+                  ),
+                );
+              },
             );
           },
         ),
@@ -847,3 +854,37 @@ Future<void> showReadingSettings(
     ),
   ),
 );
+
+/// A search result that is a section of "নামাজের নিয়ম"; opens the rules screen at that section.
+class _RuleHit extends StatelessWidget {
+  const _RuleHit({required this.rule});
+  final RuleSection rule;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final b = Theme.of(context).brightness;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          key: ValueKey('ibadat-rule-hit-${rule.id}'),
+          leading: Icon(Icons.mosque_rounded, color: AppColors.today(b)),
+          title: Text(
+            rule.title,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          subtitle: Text(tr('How to pray', 'নামাজের নিয়ম')),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => openIbadatRules(context, section: rule.id),
+        ),
+      ),
+    );
+  }
+}

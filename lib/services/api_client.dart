@@ -14,6 +14,27 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// The phone has no network at all ("Failed host lookup", "Network is unreachable"), as opposed to the server
+/// not answering. Read from the error text so it works without dart:io (web).
+bool looksOffline(Object error) {
+  final t = '$error'.toLowerCase();
+  return t.contains('failed host lookup') ||
+      t.contains('network is unreachable') ||
+      t.contains('no address associated') ||
+      t.contains('nodename nor servname') ||
+      t.contains('internet connection appears to be offline') ||
+      t.contains('errno = 101') ||
+      t.contains('errno = 7,');
+}
+
+/// The message for a request that never got an answer.
+String networkErrorMessage(Object error) => looksOffline(error)
+    ? tr('No internet connection', 'ইন্টারনেট সংযোগ নেই')
+    : tr(
+        "Can't connect to the internet or the server",
+        'ইন্টারনেট বা সার্ভারে সংযোগ হচ্ছে না',
+      );
+
 class ApiClient {
   String? token;
 
@@ -42,10 +63,8 @@ class ApiClient {
       res = await http.Response.fromStream(
         await req.send().timeout(const Duration(seconds: 15)),
       );
-    } catch (_) {
-      throw ApiException(
-        tr('Cannot reach the server', 'সার্ভারে কানেক্ট হচ্ছে না'),
-      );
+    } catch (e) {
+      throw ApiException(networkErrorMessage(e));
     }
     dynamic decoded;
     try {
@@ -161,8 +180,34 @@ const _serverMessagesBn = <String, String>{
   'If an account exists for this email, a reset link has been sent.':
       'এই ইমেইলে অ্যাকাউন্ট থাকলে রিসেট লিংক পাঠানো হয়েছে।',
   'Verification email sent': 'ভেরিফিকেশন ইমেইল পাঠানো হয়েছে',
+  'Too many codes today. Please try again tomorrow.':
+      'আজ অনেকবার কোড চাওয়া হয়েছে। আগামীকাল আবার চেষ্টা করুন।',
+  'Create an account first to set a password.':
+      'পাসওয়ার্ড দিতে আগে অ্যাকাউন্ট খুলুন।',
+  'This sign-up has expired. Please start again.':
+      'সাইন-আপের মেয়াদ শেষ হয়ে গেছে। আবার শুরু করুন।',
+  'Name is too long': 'নাম অনেক বড় হয়ে গেছে',
+  'Password is too long': 'পাসওয়ার্ড অনেক বড় হয়ে গেছে',
+  'Amount must be a number': 'পরিমাণ সংখ্যায় লিখুন',
+  'Invalid date': 'তারিখ সঠিক নয়',
 };
 
+/// Whether [message] is one of the server messages that has a Bangla translation.
+bool isKnownServerMessage(String message) =>
+    _serverMessagesBn.containsKey(message.trim());
+
 /// [message] in the current UI language when it is a known server message, otherwise unchanged.
-String localizeServerMessage(String message) =>
-    isBn ? (_serverMessagesBn[message] ?? message) : message;
+String localizeServerMessage(String message) {
+  if (!isBn) return message;
+  final known = _serverMessagesBn[message.trim()];
+  if (known != null) return known;
+  // "Please wait 42 seconds before asking for another code."
+  final wait = RegExp(
+    r'wait\s*(\d+)\s*sec',
+    caseSensitive: false,
+  ).firstMatch(message);
+  if (wait != null) {
+    return 'নতুন কোড চাইতে ${n(int.parse(wait.group(1)!))} সেকেন্ড অপেক্ষা করুন।';
+  }
+  return message;
+}

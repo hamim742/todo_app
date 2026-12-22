@@ -13,6 +13,7 @@ import '../utils/expenses.dart';
 import '../utils/ledger.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/common.dart';
+import '../widgets/draft_guard.dart';
 
 void openLedger(BuildContext context) =>
     Navigator.of(context)
@@ -124,7 +125,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     final saved = await showModalBottomSheet<bool>(
       context: ctx,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false, // drawn by DraftGuard
       useSafeArea: true,
       builder: (_) => _EntryForm(
         api: _api,
@@ -191,7 +192,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
     if (res != null && mounted) {
       showToast(
         res.merged
-            ? tr('Merged into ${res.to}', '${res.to}-এর সাথে এক করা হয়েছে')
+            ? tr(
+                'Merged into ${res.to}',
+                '${bnPossessive(res.to)} সাথে এক করা হয়েছে',
+              )
             : tr('Name changed', 'নাম বদলানো হয়েছে'),
       );
       await _load();
@@ -205,10 +209,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
   Future<bool> _deletePerson(BuildContext ctx, LedgerPerson p) async {
     final ok = await showConfirmDialog(
       ctx,
-      title: tr('Delete ${p.name}?', '${p.name}-কে মুছবেন?'),
+      title: tr('Delete ${p.name}?', '${bnObject(p.name)} মুছবেন?'),
       message: tr(
         'All ${p.entries.length} entries with ${p.name} will be deleted.',
-        '${p.name}-এর সব ${n(p.entries.length)}টি লেনদেন মুছে যাবে।',
+        '${bnPossessive(p.name)} সব ${n(p.entries.length)}টি লেনদেন মুছে যাবে।',
       ),
       confirmLabel: tr('Delete', 'মুছুন'),
       cancelLabel: tr('Cancel', 'বাতিল'),
@@ -226,7 +230,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     );
     _setItems(_withoutPendingDeletes(before));
     showUndo(
-      tr('${p.name} deleted', '${p.name}-কে মুছে ফেলা হয়েছে'),
+      tr('${p.name} deleted', '${bnObject(p.name)} মুছে ফেলা হয়েছে'),
       () => _undoPersonDelete(key),
       duration: personUndoWindow,
     );
@@ -258,7 +262,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
         showToast(
           tr(
             'Could not delete ${pending.name}. Try again.',
-            '${pending.name}-কে মোছা যায়নি। আবার চেষ্টা করুন।',
+            '${bnObject(pending.name)} মোছা যায়নি। আবার চেষ্টা করুন।',
           ),
           error: true,
         );
@@ -913,7 +917,10 @@ class _RenameSheetState extends State<_RenameSheet> {
       20,
       0,
       20,
-      MediaQuery.of(context).viewInsets.bottom + 20,
+      // keyboard, or the system navigation bar under the sheet
+      MediaQuery.viewInsetsOf(context).bottom +
+          MediaQuery.paddingOf(context).bottom +
+          20,
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -982,9 +989,9 @@ class _EntryFormState extends State<_EntryForm> {
   );
   late final _amount = TextEditingController(
     text: widget.editing != null
-        ? '${widget.editing!.amount}'
+        ? n(widget.editing!.amount)
         : widget.amount != null
-        ? '${widget.amount}'
+        ? n(widget.amount!)
         : '',
   );
   late final _note = TextEditingController(text: widget.editing?.note ?? '');
@@ -1030,6 +1037,7 @@ class _EntryFormState extends State<_EntryForm> {
   }
 
   Future<void> _pickDay() async {
+    dropFocus();
     final now = DateTime.now();
     final d = await showDatePicker(
       context: context,
@@ -1059,6 +1067,7 @@ class _EntryFormState extends State<_EntryForm> {
           )
         : null;
     if (nameErr != null || amountErr != null) {
+      dropFocus();
       setState(() {
         _personErr = nameErr;
         _amountErr = amountErr;
@@ -1119,140 +1128,147 @@ class _EntryFormState extends State<_EntryForm> {
     final editing = widget.editing != null;
     final sugg = _suggestions;
     final over = _overBy;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        0,
-        20,
-        MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              editing
-                  ? tr('Edit entry', 'লেনদেন বদলান')
-                  : tr('New entry', 'নতুন লেনদেন'),
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final k in LedgerKind.values)
-                  ChoiceChip(
-                    key: ValueKey('kind-${k.name}'),
-                    avatar: Icon(k.icon, size: 16, color: k.color),
-                    label: Text(k.label),
-                    selected: _kind == k,
-                    onSelected: (_) => setState(() {
-                      _kind = k;
-                      _overAck = false;
-                    }),
+    return DraftGuard(
+      fields: [_person, _amount, _note],
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          // keyboard, or the system navigation bar under the sheet
+          MediaQuery.viewInsetsOf(context).bottom +
+              MediaQuery.paddingOf(context).bottom +
+              20,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                editing
+                    ? tr('Edit entry', 'লেনদেন বদলান')
+                    : tr('New entry', 'নতুন লেনদেন'),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final k in LedgerKind.values)
+                    ChoiceChip(
+                      key: ValueKey('kind-${k.name}'),
+                      avatar: Icon(k.icon, size: 16, color: k.color),
+                      label: Text(k.label),
+                      selected: _kind == k,
+                      onSelected: (_) => setState(() {
+                        _kind = k;
+                        _overAck = false;
+                      }),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                key: const ValueKey('ledger-person'),
+                controller: _person,
+                maxLength: 60,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: tr('Person', 'কার সাথে'),
+                  errorText: _personErr,
+                ),
+                onChanged: (_) => setState(() {
+                  _personErr = null;
+                  _overAck = false;
+                }),
+              ),
+              if (sugg.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final s in sugg)
+                        ActionChip(
+                          key: ValueKey('suggest-${personKey(s)}'),
+                          label: Text(s, overflow: TextOverflow.ellipsis),
+                          onPressed: () => setState(() {
+                            _person.text = s;
+                            _personErr = null;
+                            _overAck = false;
+                          }),
+                        ),
+                    ],
                   ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              key: const ValueKey('ledger-person'),
-              controller: _person,
-              maxLength: 60,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: tr('Person', 'কার সাথে'),
-                errorText: _personErr,
+                ),
+              TextField(
+                key: const ValueKey('ledger-amount'),
+                controller: _amount,
+                keyboardType: TextInputType.number,
+                inputFormatters: [amountDigitsOnly],
+                decoration: InputDecoration(
+                  labelText: tr('Amount (৳)', 'পরিমাণ (৳)'),
+                  errorText: _amountErr,
+                ),
+                onChanged: (_) => setState(() {
+                  _amountErr = null;
+                  _overAck = false;
+                }),
               ),
-              onChanged: (_) => setState(() {
-                _personErr = null;
-                _overAck = false;
-              }),
-            ),
-            if (sugg.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final s in sugg)
-                      ActionChip(
-                        key: ValueKey('suggest-${personKey(s)}'),
-                        label: Text(s, overflow: TextOverflow.ellipsis),
-                        onPressed: () => setState(() {
-                          _person.text = s;
-                          _personErr = null;
-                          _overAck = false;
-                        }),
-                      ),
-                  ],
+              if (over != null) _overWarning(context, over),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                key: const ValueKey('ledger-date'),
+                onPressed: _pickDay,
+                icon: const Icon(Icons.event_rounded, size: 18),
+                label: Text(
+                  _date(DateTime(_day.year, _day.month, _day.day)),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-            TextField(
-              key: const ValueKey('ledger-amount'),
-              controller: _amount,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: tr('Amount (৳)', 'পরিমাণ (৳)'),
-                errorText: _amountErr,
-              ),
-              onChanged: (_) => setState(() {
-                _amountErr = null;
-                _overAck = false;
-              }),
-            ),
-            if (over != null) _overWarning(context, over),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              key: const ValueKey('ledger-date'),
-              onPressed: _pickDay,
-              icon: const Icon(Icons.event_rounded, size: 18),
-              label: Text(
-                _date(DateTime(_day.year, _day.month, _day.day)),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              key: const ValueKey('ledger-note'),
-              controller: _note,
-              maxLength: 200,
-              decoration: InputDecoration(
-                labelText: tr('Note (optional)', 'নোট (ঐচ্ছিক)'),
-                hintText: tr(
-                  'e.g. for the shop rent',
-                  'যেমন: দোকান ভাড়ার জন্য',
-                ),
-              ),
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  _error!,
-                  style: TextStyle(
-                    color: AppColors.danger(Theme.of(context).brightness),
+              const SizedBox(height: 14),
+              TextField(
+                key: const ValueKey('ledger-note'),
+                controller: _note,
+                maxLength: 200,
+                decoration: InputDecoration(
+                  labelText: tr('Note (optional)', 'নোট (ঐচ্ছিক)'),
+                  hintText: tr(
+                    'e.g. for the shop rent',
+                    'যেমন: দোকান ভাড়ার জন্য',
                   ),
                 ),
               ),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                key: const ValueKey('ledger-save'),
-                onPressed: _busy ? null : _save,
-                child: Text(
-                  _busy
-                      ? tr('Saving…', 'সেভ হচ্ছে…')
-                      : over != null && _overAck
-                      ? tr('Save anyway', 'তবুও সেভ করুন')
-                      : tr('Save', 'সেভ করুন'),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(
+                      color: AppColors.danger(Theme.of(context).brightness),
+                    ),
+                  ),
+                ),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const ValueKey('ledger-save'),
+                  onPressed: _busy ? null : _save,
+                  child: Text(
+                    _busy
+                        ? tr('Saving…', 'সেভ হচ্ছে…')
+                        : over != null && _overAck
+                        ? tr('Save anyway', 'তবুও সেভ করুন')
+                        : tr('Save', 'সেভ করুন'),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1316,7 +1332,7 @@ class _EntryFormState extends State<_EntryForm> {
                 onPressed: () {
                   HapticFeedback.selectionClick();
                   setState(() {
-                    _amount.text = '$left';
+                    _amount.text = n(left);
                     _amountErr = null;
                     _overAck = false;
                   });

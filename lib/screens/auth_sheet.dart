@@ -268,7 +268,10 @@ class _AuthSheetState extends State<AuthSheet> {
           20,
           0,
           20,
-          MediaQuery.of(context).viewInsets.bottom + 20,
+          // keyboard, or the system navigation bar under the sheet
+          MediaQuery.viewInsetsOf(context).bottom +
+              MediaQuery.paddingOf(context).bottom +
+              20,
         ),
         child: SingleChildScrollView(child: _codeStep(context)),
       );
@@ -278,7 +281,10 @@ class _AuthSheetState extends State<AuthSheet> {
         20,
         0,
         20,
-        MediaQuery.of(context).viewInsets.bottom + 20,
+        // keyboard, or the system navigation bar under the sheet
+        MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            20,
       ),
       child: SingleChildScrollView(
         child: Column(

@@ -8,6 +8,7 @@ import '../utils/bangla_format.dart';
 import '../utils/expenses.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/common.dart';
+import '../widgets/draft_guard.dart';
 
 void openExpenses(BuildContext context) =>
     Navigator.of(context)
@@ -110,7 +111,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false, // drawn by DraftGuard
       useSafeArea: true,
       builder: (_) => _ExpenseForm(api: _api, editing: e),
     );
@@ -656,7 +657,7 @@ class _CategoryPage extends StatelessWidget {
                   title: tr('Nothing here', 'কিছু নেই'),
                   message: tr(
                     'No ${category.label} entries this month.',
-                    'এই মাসে ${category.label}-এর কোনো এন্ট্রি নেই।',
+                    'এই মাসে ${bnPossessive(category.label)} কোনো এন্ট্রি নেই।',
                   ),
                 )
               else
@@ -703,7 +704,7 @@ class _ExpenseForm extends StatefulWidget {
 
 class _ExpenseFormState extends State<_ExpenseForm> {
   late final _amount = TextEditingController(
-    text: widget.editing == null ? '' : '${widget.editing!.amount}',
+    text: widget.editing == null ? '' : n(widget.editing!.amount),
   );
   late final _note = TextEditingController(text: widget.editing?.note ?? '');
   late ExpenseCategory _cat = widget.editing?.category ?? ExpenseCategory.bazar;
@@ -721,6 +722,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
   }
 
   Future<void> _pickDay() async {
+    dropFocus();
     final now = DateTime.now();
     final d = await showDatePicker(
       context: context,
@@ -734,6 +736,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
   Future<void> _save() async {
     final amount = parseAmount(_amount.text);
     if (amount == null) {
+      dropFocus();
       setState(
         () => _amountErr = tr(
           'Enter an amount in whole taka (1 – 1,00,00,000)',
@@ -785,101 +788,110 @@ class _ExpenseFormState extends State<_ExpenseForm> {
   @override
   Widget build(BuildContext context) {
     final editing = widget.editing != null;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        0,
-        20,
-        MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              editing
-                  ? tr('Edit expense', 'খরচ বদলান')
-                  : tr('Add expense', 'খরচ যোগ করুন'),
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              key: const ValueKey('expense-amount'),
-              controller: _amount,
-              autofocus: !editing,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: tr('Amount (৳)', 'পরিমাণ (৳)'),
-                errorText: _amountErr,
+    return DraftGuard(
+      fields: [_amount, _note],
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          // keyboard, or the system navigation bar under the sheet
+          MediaQuery.viewInsetsOf(context).bottom +
+              MediaQuery.paddingOf(context).bottom +
+              20,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                editing
+                    ? tr('Edit expense', 'খরচ বদলান')
+                    : tr('Add expense', 'খরচ যোগ করুন'),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
-              onChanged: (_) {
-                if (_amountErr != null) setState(() => _amountErr = null);
-              },
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final c in ExpenseCategory.values)
-                  ChoiceChip(
-                    key: ValueKey('cat-${c.name}'),
-                    avatar: Icon(c.icon, size: 16, color: c.color),
-                    label: Text(c.label),
-                    selected: _cat == c,
-                    onSelected: (_) => setState(() => _cat = c),
+              const SizedBox(height: 16),
+              TextField(
+                key: const ValueKey('expense-amount'),
+                controller: _amount,
+                autofocus: !editing,
+                keyboardType: TextInputType.number,
+                inputFormatters: [amountDigitsOnly],
+                decoration: InputDecoration(
+                  labelText: tr('Amount (৳)', 'পরিমাণ (৳)'),
+                  errorText: _amountErr,
+                ),
+                onChanged: (_) {
+                  if (_amountErr != null) setState(() => _amountErr = null);
+                },
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final c in ExpenseCategory.values)
+                    ChoiceChip(
+                      key: ValueKey('cat-${c.name}'),
+                      avatar: Icon(c.icon, size: 16, color: c.color),
+                      label: Text(c.label),
+                      selected: _cat == c,
+                      onSelected: (_) => setState(() => _cat = c),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                key: const ValueKey('expense-date'),
+                onPressed: _pickDay,
+                icon: const Icon(Icons.event_rounded, size: 18),
+                label: Text(
+                  _dayLabel(
+                    DateTime(_day.year, _day.month, _day.day),
+                    DateTime.now(),
                   ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              key: const ValueKey('expense-date'),
-              onPressed: _pickDay,
-              icon: const Icon(Icons.event_rounded, size: 18),
-              label: Text(
-                _dayLabel(
-                  DateTime(_day.year, _day.month, _day.day),
-                  DateTime.now(),
-                ),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              key: const ValueKey('expense-note'),
-              controller: _note,
-              maxLength: 200,
-              decoration: InputDecoration(
-                labelText: tr('Note (optional)', 'নোট (ঐচ্ছিক)'),
-                hintText: tr(
-                  'e.g. rice, fish, vegetables',
-                  'যেমন: চাল, মাছ, সবজি',
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  _error!,
-                  style: TextStyle(
-                    color: AppColors.danger(Theme.of(context).brightness),
+              const SizedBox(height: 14),
+              TextField(
+                key: const ValueKey('expense-note'),
+                controller: _note,
+                maxLength: 200,
+                decoration: InputDecoration(
+                  labelText: tr('Note (optional)', 'নোট (ঐচ্ছিক)'),
+                  hintText: tr(
+                    'e.g. rice, fish, vegetables',
+                    'যেমন: চাল, মাছ, সবজি',
                   ),
                 ),
               ),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                key: const ValueKey('expense-save'),
-                onPressed: _busy ? null : _save,
-                child: Text(
-                  _busy ? tr('Saving…', 'সেভ হচ্ছে…') : tr('Save', 'সেভ করুন'),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(
+                      color: AppColors.danger(Theme.of(context).brightness),
+                    ),
+                  ),
+                ),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const ValueKey('expense-save'),
+                  onPressed: _busy ? null : _save,
+                  child: Text(
+                    _busy
+                        ? tr('Saving…', 'সেভ হচ্ছে…')
+                        : tr('Save', 'সেভ করুন'),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

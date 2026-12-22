@@ -22,7 +22,15 @@ const double kLeaveDeg = 5;
 /// Low-pass weight for each new compass sample (smaller = smoother, slower).
 const double kHeadingSmoothing = 0.3;
 
-String _deg(double v) => n('${v.toStringAsFixed(1)}°');
+/// "১২৩.৪°"; 359.96° rounds to "০°", not "৩৬০.০°".
+String qiblaDegLabel(double v) {
+  var r = (v * 10).round() / 10;
+  r %= 360;
+  if (r < 0) r += 360;
+  return n(r == 0 ? '0°' : '${r.toStringAsFixed(1)}°');
+}
+
+String _deg(double v) => qiblaDegLabel(v);
 
 String _km(double v) {
   final s = v.round().toString();

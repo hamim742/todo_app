@@ -57,6 +57,9 @@ class ParsedVoice {
 const _bn = r'ঀ-৿';
 const _bnDigits = '০১২৩৪৫৬৭৮৯';
 
+/// "tomorrow" and the ways it gets typed in a hurry ("tom" alone is a name: "Call Tom").
+const _tomorrowSrc = r'(?:tomm?or+ow|tmrw|tmrow|tmr|2morr?ow|2moro|2mrw)';
+
 /// A phrase that is not glued to other letters/digits (Bangla has no \b).
 String _wordSrc(String src) =>
     '(?<![$_bn'
@@ -356,19 +359,32 @@ ParsedVoice parseVoiceTask(String raw, {DateTime? now, District? district}) {
 
   // ---- date words
   int? dayOffset;
-  t = _take(s, _word(r'day\s+after\s+tomorrow|পরশু(?:দিন)?'));
+  // common typos and Banglish spellings too: tomorow, tmrw, 2morrow, kal / kalke, porshu, ajke / aaj (same list as
+  // the website's voiceParser.ts)
+  t = _take(
+    s,
+    _word(
+      'day\\s+after\\s+(?:$_tomorrowSrc)|পরশু(?:দিন)?|porshu(?:din)?|porsu(?:din)?|porshoo',
+    ),
+  );
   if (t.m != null) {
     dayOffset = 2;
   } else if ((t = _take(
         s,
-        _word(r'tomorrow|আগামীকাল(?:কে)?|আগামী\s*কাল|কাল(?:কে)?'),
+        _word(
+          '$_tomorrowSrc|আগামীকাল(?:কে)?|আগামী\\s*কাল|কাল(?:কে)?|agami\\s*kal(?:ke)?|kal(?:ke|k)?',
+        ),
       )).m !=
       null) {
     dayOffset = 1;
-  } else if ((t = _take(s, _word(r'today|tonight|আজ(?:কে)?'))).m != null) {
+  } else if ((t = _take(
+        s,
+        _word(r'today|tonight|tonite|আজ(?:কে)?|aaj(?:ke)?|ajke|ajk'),
+      )).m !=
+      null) {
     dayOffset = 0;
     // "tonight" also says WHEN; keep it for the period pass below
-    if (RegExp('tonight', caseSensitive: false).hasMatch(t.m![0]!)) {
+    if (RegExp('toni(?:ght|te)', caseSensitive: false).hasMatch(t.m![0]!)) {
       t = (m: t.m, rest: ' tonight ${t.rest}');
     }
   } else if ((t = _take(

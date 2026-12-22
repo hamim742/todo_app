@@ -127,17 +127,36 @@ class IbadatItem {
   );
 
   bool matches(String foldedQuery) => _haystack.contains(foldedQuery);
+
+  bool matchesAny(Iterable<String> foldedQueries) =>
+      foldedQueries.any(_haystack.contains);
 }
 
 /// Lower-case, Latin diacritics dropped (ā → a, ḥ → h), Arabic vowel marks dropped, apostrophes and ʿ removed, so
-/// "subhanallah" finds "Subḥānallāh".
+/// "subhanallah" finds "Subḥānallāh". Bangla long and short vowels count as the same (ী = ি, ূ = ু, ঈ = ই,
+/// ঊ = উ) and the chandrabindu is dropped, so "কুরসী" finds "কুরসি".
 String foldForSearch(String s) {
-  const from = 'āáàâäīíìîïūúùûüēéèêëōóòôöḥḍṣṭẓḍġñçʾʿ’\'`';
-  const to = 'aaaaaiiiiiuuuuueeeeeooooohdstzdgnc      ';
+  const from = 'āáàâäīíìîïūúùûüēéèêëōóòôöḥḍṣṭẓḍġñçʾʿ’\'`ীূঈঊ';
+  const to = 'aaaaaiiiiiuuuuueeeeeooooohdstzdgnc     িুইউ';
   final out = StringBuffer();
   for (final r in s.toLowerCase().runes) {
-    // Arabic harakat, superscript alif, tatweel
-    if ((r >= 0x064B && r <= 0x065F) || r == 0x0670 || r == 0x0640) continue;
+    // Arabic harakat, superscript alif, tatweel; Bangla chandrabindu and nukta
+    if ((r >= 0x064B && r <= 0x065F) ||
+        r == 0x0670 ||
+        r == 0x0640 ||
+        r == 0x0981 ||
+        r == 0x09BC) {
+      continue;
+    }
+    // য় ড় ঢ় typed as one letter or as letter + nukta: the same
+    if (r == 0x09DF || r == 0x09DC || r == 0x09DD) {
+      out.writeCharCode(switch (r) {
+        0x09DF => 0x09AF,
+        0x09DC => 0x09A1,
+        _ => 0x09A2,
+      });
+      continue;
+    }
     final ch = String.fromCharCode(r);
     final i = from.indexOf(ch);
     if (i < 0) {
@@ -147,6 +166,83 @@ String foldForSearch(String s) {
     }
   }
   return out.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+/// Words people type for the same thing — Banglish spellings, Bangla spellings and English. A query containing
+/// one of them also looks for the others (compared after [foldForSearch]).
+const ibadatAliases = <List<String>>[
+  [
+    'kalima',
+    'kalema',
+    'kalimah',
+    'kalma',
+    'কালিমা',
+    'কালেমা',
+    'কলেমা',
+    'কলিমা',
+  ],
+  [
+    'durood',
+    'durud',
+    'darood',
+    'darud',
+    'durod',
+    'salawat',
+    'দরুদ',
+    'দুরুদ',
+    'দরুদে',
+  ],
+  ['kursi', 'kursee', 'kursy', 'কুরসি'],
+  [
+    'wudu',
+    'wuzu',
+    'wudhu',
+    'wuzoo',
+    'oju',
+    'ozu',
+    'ojhu',
+    'অজু',
+    'অযু',
+    'ওজু',
+    'ওযু',
+  ],
+  ['sleep', 'ghum', 'ঘুম'],
+  ['eating', 'eat', 'khawa', 'khaoa', 'khabar', 'খাওয়া', 'খাবার'],
+  ['namaz', 'namaj', 'salah', 'salat', 'prayer', 'নামাজ', 'নামায', 'সালাত'],
+  ['fatiha', 'fateha', 'fatihah', 'ফাতিহা', 'ফাতেহা'],
+  ['dua', 'doa', 'doya', 'দোয়া', 'দোআ', 'দুআ'],
+  ['witr', 'vitr', 'bitr', 'বিতর', 'বেতের'],
+  ['sahu', 'sahw', 'sahoo', 'সাহু'],
+  ['forbidden', 'makruh', 'nishiddho', 'নিষিদ্ধ', 'নিষেধ', 'মাকরুহ'],
+  ['sana', 'thana', 'সানা'],
+  [
+    'নামাজের নিয়ম',
+    'নামাজ পড়ার নিয়ম',
+    'how to pray',
+    'namaz er niyom',
+    'namazer niyom',
+    'namaz porar niyom',
+  ],
+  ['qunut', 'qunoot', 'kunut', 'কুনুত'],
+  ['tashahhud', 'tashahud', 'attahiyatu', 'তাশাহহুদ', 'আত্তাহিয়্যাতু'],
+];
+
+final _foldedAliases = [
+  for (final g in ibadatAliases) [for (final t in g) foldForSearch(t)],
+];
+
+/// [query] (folded) and the same query with each alias swapped in.
+Set<String> expandSearchQuery(String folded) {
+  final out = {folded};
+  for (final group in _foldedAliases) {
+    for (final t in group) {
+      if (!folded.contains(t)) continue;
+      for (final u in group) {
+        if (u != t) out.add(folded.replaceAll(t, u));
+      }
+    }
+  }
+  return out;
 }
 
 /// A phrase for the tasbih counter, with the usual count.
@@ -291,6 +387,21 @@ class RuleSection {
   final String id, titleBn, titleEn;
   final List<RuleLine> steps, notes;
   String get title => tr(titleEn, titleBn);
+
+  /// What the search looks through for a rule: its titles and id (not every step, which would match too much).
+  String get _haystack =>
+      foldForSearch('$titleBn\n$titleEn\n${id.replaceAll('-', ' ')}');
+
+  bool matchesAny(Iterable<String> foldedQueries) =>
+      foldedQueries.any(_haystack.contains);
+
+  /// Every word of [folded] (or an alias of it) is in the title: "নিষিদ্ধ সময়" finds "যে সময় নামাজ পড়া নিষেধ".
+  bool matchesWords(String folded) {
+    final h = _haystack;
+    final words = folded.split(' ').where((w) => w.length >= 2).toList();
+    return words.isNotEmpty &&
+        words.every((w) => expandSearchQuery(w).any(h.contains));
+  }
 }
 
 /// Everything in ibadat.json.
@@ -374,14 +485,27 @@ class IbadatContent {
   }
 
   /// Items whose titles, pronunciations, meanings (or Arabic) contain [query]. Title matches come first.
+  /// Aliases count too ("kalema" → কালেমা, "oju" → অজু, "কুরসী" → কুরসি).
   List<IbadatItem> search(String query) {
     final q = foldForSearch(query);
     if (q.isEmpty) return const [];
-    final hits = allItems.where((i) => i.matches(q)).toList();
-    int rank(IbadatItem i) =>
-        foldForSearch('${i.titleBn}\n${i.titleEn}').contains(q) ? 0 : 1;
+    final qs = expandSearchQuery(q);
+    final hits = allItems.where((i) => i.matchesAny(qs)).toList();
+    int rank(IbadatItem i) {
+      final t = foldForSearch('${i.titleBn}\n${i.titleEn}');
+      return qs.any(t.contains) ? 0 : 1;
+    }
+
     hits.sort((a, b) => rank(a).compareTo(rank(b)));
     return hits;
+  }
+
+  /// Rule sections (wudu, how to pray, witr, sahw, forbidden times…) whose title matches [query].
+  List<RuleSection> searchRules(String query) {
+    final q = foldForSearch(query);
+    if (q.isEmpty) return const [];
+    final qs = expandSearchQuery(q);
+    return rules.where((r) => r.matchesAny(qs) || r.matchesWords(q)).toList();
   }
 
   /// The pool "Dua of the day" picks from: the daily duas, then the duas of salah.

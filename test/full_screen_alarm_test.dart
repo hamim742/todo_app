@@ -5,6 +5,7 @@ import 'package:app/screens/alarm_screen.dart';
 import 'package:app/services/device_platform.dart';
 import 'package:app/services/notification_service.dart';
 import 'package:app/services/snooze.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -157,6 +158,18 @@ void main() {
           expect(find.byKey(const ValueKey('alarm-screen')), findsOneWidget);
           expect(find.text('Take medicine'), findsWidgets);
           expect(find.byKey(const ValueKey('alarm-clock')), findsOneWidget);
+          // light status-bar icons on the dark background
+          expect(
+            find.ancestor(
+              of: find.byKey(const ValueKey('alarm-screen')),
+              matching: find.byWidgetPredicate(
+                (w) =>
+                    w is AnnotatedRegion<SystemUiOverlayStyle> &&
+                    w.value == SystemUiOverlayStyle.light,
+              ),
+            ),
+            findsOneWidget,
+          );
           expect(device.lockScreenCalls, [true]);
 
           await tester.tap(find.byKey(const ValueKey('alarm-done')));

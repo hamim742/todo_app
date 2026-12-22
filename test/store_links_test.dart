@@ -83,11 +83,11 @@ void main() {
   test('exportFileName pads month and day', () {
     expect(
       exportFileName(DateTime(2026, 3, 5)),
-      'shomoymoto-export-2026-03-05.json',
+      'gochano-life-export-2026-03-05.json',
     );
     expect(
       exportFileName(DateTime(2026, 12, 31)),
-      'shomoymoto-export-2026-12-31.json',
+      'gochano-life-export-2026-12-31.json',
     );
   });
 
@@ -114,11 +114,14 @@ void main() {
   });
 
   group('deleteConfirmed', () {
-    test('only the exact word DELETE counts', () {
+    test('DELETE in any letter case, or মুছুন', () {
       expect(deleteConfirmed('DELETE'), isTrue);
       expect(deleteConfirmed('  DELETE  '), isTrue);
-      expect(deleteConfirmed('delete'), isFalse);
+      expect(deleteConfirmed('delete'), isTrue);
+      expect(deleteConfirmed('Delete'), isTrue);
+      expect(deleteConfirmed(' মুছুন '), isTrue);
       expect(deleteConfirmed('DELET'), isFalse);
+      expect(deleteConfirmed('মুছ'), isFalse);
       expect(deleteConfirmed(''), isFalse);
     });
   });

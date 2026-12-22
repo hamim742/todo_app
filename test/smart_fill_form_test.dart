@@ -24,7 +24,13 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({'notifAsked': true});
     appState.resetForTest();
+    // the form's default time is "now + 1 hour": pin it to 10 AM so a late-night run doesn't land on tomorrow
+    taskFormNow = () {
+      final n = DateTime.now();
+      return DateTime(n.year, n.month, n.day, 10);
+    };
   });
+  tearDown(() => taskFormNow = DateTime.now);
 
   Future<void> openForm(WidgetTester tester, {Task? task}) async {
     tester.view.physicalSize = const Size(412, 1400);

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:material_ui/material_ui.dart' show Color, IconData, Icons;
 
 import '../l10n/lang.dart';
@@ -110,6 +111,9 @@ const _bnToLatin = {
   '৮': '8',
   '৯': '9',
 };
+
+/// Amount fields: digits only (English or Bangla) — no ".", "-" or spaces.
+final amountDigitsOnly = FilteringTextInputFormatter.allow(RegExp('[0-9০-৯]'));
 
 /// "১,২৫০" / "1250" / " 1 250 " → 1250. Whole taka only; null when it isn't a positive amount in range.
 int? parseAmount(String raw) {

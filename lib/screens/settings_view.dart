@@ -50,6 +50,7 @@ class _SettingsViewState extends State<SettingsView>
       _exportBusy = false,
       _refreshBusy = false,
       _verifyBusy = false;
+  final _scroll = ScrollController();
 
   @override
   void initState() {
@@ -64,6 +65,7 @@ class _SettingsViewState extends State<SettingsView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -474,13 +476,29 @@ class _SettingsViewState extends State<SettingsView>
   }
 
   Future<void> _delete() async {
+    final guest = appState.isGuest;
     final done = await showAppDialog<bool>(
       context,
       barrierDismissible: false,
       builder: (_) => DeleteAccountDialog(isGuest: appState.isGuest),
     );
     if (done == true) {
-      showToast(tr('Account deleted', 'অ্যাকাউন্ট মুছে ফেলা হয়েছে'));
+      HapticFeedback.mediumImpact();
+      showToast(
+        guest
+            ? tr('All your data was deleted', 'সব মুছে ফেলা হয়েছে')
+            : tr('Account deleted', 'সব মুছে ফেলা হয়েছে'),
+      );
+      // the screen starts fresh: back to the top instead of resting at the bottom
+      if (_scroll.hasClients) {
+        unawaited(
+          _scroll.animateTo(
+            0,
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeOutCubic,
+          ),
+        );
+      }
     }
   }
 
@@ -1175,8 +1193,8 @@ class _SettingsViewState extends State<SettingsView>
         icon: Icons.ios_share_rounded,
         title: tr('Export my data', 'আমার ডাটা ডাউনলোড'),
         subtitle: tr(
-          'A JSON copy of your tasks and goals',
-          'আপনার কাজ ও লক্ষ্যের একটি JSON কপি',
+          'A JSON copy of your tasks, goals, expenses and ledger',
+          'আপনার কাজ, লক্ষ্য, হিসাব ও ধার-দেনার একটি JSON কপি',
         ),
         busy: _exportBusy,
         onTap: _export,
@@ -1317,6 +1335,8 @@ class _SettingsViewState extends State<SettingsView>
         final guest = appState.isGuest;
         var i = 1;
         return ListView(
+          key: const ValueKey('settings-list'),
+          controller: _scroll,
           primary: false,
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
           children: [
@@ -1490,7 +1510,7 @@ class _NotificationsSheetState extends State<NotificationsSheet>
   }
 }
 
-/// Permanent deletion. The red button stays disabled until the user types DELETE.
+/// Permanent deletion. The red button stays disabled until the user types DELETE (or মুছুন in Bangla).
 class DeleteAccountDialog extends StatelessWidget {
   const DeleteAccountDialog({super.key, required this.isGuest});
   final bool isGuest;
@@ -1506,12 +1526,12 @@ class DeleteAccountDialog extends StatelessWidget {
           : tr('Delete your account?', 'অ্যাকাউন্ট মুছবেন?'),
       message: isGuest
           ? tr(
-              'This permanently deletes all your tasks and goals stored on our server for this phone. It cannot be undone.',
-              'এই ফোনের জন্য আমাদের সার্ভারে রাখা আপনার সব কাজ ও লক্ষ্য স্থায়ীভাবে মুছে যাবে। পরে আর ফেরত আনা যাবে না।',
+              'This permanently deletes all your tasks, goals, expenses and ledger entries stored on our server for this phone. It cannot be undone.',
+              'এই ফোনের জন্য আমাদের সার্ভারে রাখা আপনার সব কাজ, লক্ষ্য, হিসাব ও ধার-দেনা স্থায়ীভাবে মুছে যাবে। পরে আর ফেরত আনা যাবে না।',
             )
           : tr(
-              'This permanently deletes your account, all your tasks and goals. Because your account is synced, they will be removed from all your devices too. It cannot be undone.',
-              'আপনার অ্যাকাউন্ট, সব কাজ ও লক্ষ্য স্থায়ীভাবে মুছে যাবে। অ্যাকাউন্ট সিঙ্ক করা থাকায় সব ডিভাইস থেকেও মুছে যাবে। পরে আর ফেরত আনা যাবে না।',
+              'This permanently deletes your account, all your tasks, goals, expenses and ledger entries. Because your account is synced, they will be removed from all your devices too. It cannot be undone.',
+              'আপনার অ্যাকাউন্ট, সব কাজ, লক্ষ্য, হিসাব ও ধার-দেনা স্থায়ীভাবে মুছে যাবে। অ্যাকাউন্ট সিঙ্ক করা থাকায় সব ডিভাইস থেকেও মুছে যাবে। পরে আর ফেরত আনা যাবে না।',
             ),
       confirmLabel: isGuest
           ? tr('Delete everything', 'সব মুছে ফেলুন')
@@ -1524,7 +1544,7 @@ class DeleteAccountDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            tr('Type DELETE to confirm', 'নিশ্চিত করতে DELETE লিখুন'),
+            tr('Type DELETE to confirm', 'নিশ্চিত করতে “মুছুন” লিখুন'),
             style: TextStyle(
               fontWeight: FontWeight.w700,
               color: scheme.onSurfaceVariant,
@@ -1535,10 +1555,12 @@ class DeleteAccountDialog extends StatelessWidget {
             controller: c,
             enabled: !scope.busy,
             autocorrect: false,
-            textCapitalization: TextCapitalization.characters,
+            textCapitalization: isBn
+                ? TextCapitalization.none
+                : TextCapitalization.characters,
             onChanged: (_) => scope.rebuild(),
             onSubmitted: (_) => scope.submit(),
-            decoration: fieldDecoration(context, 'DELETE'),
+            decoration: fieldDecoration(context, tr('DELETE', 'মুছুন')),
           ),
         ],
       ),

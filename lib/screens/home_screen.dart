@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/lang.dart';
@@ -713,177 +714,271 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       listenable: appState,
       builder: (context, _) {
         final missedCount = appState.missed.length;
-        return Scaffold(
-          appBar: AppBar(
-            title: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              child: Text(_title(_tab), key: ValueKey(_tab)),
-            ),
-            actions: [
-              if (_tab == tabToday)
-                IconButton(
-                  key: const ValueKey('open-expenses'),
-                  tooltip: tr('Expenses', 'হিসাব'),
-                  icon: const Icon(Icons.account_balance_wallet_rounded),
-                  onPressed: () => openExpenses(context),
-                ),
-              if (_tab == tabToday)
-                IconButton(
-                  key: const ValueKey('open-ledger'),
-                  tooltip: tr('Lending / Loans', 'ধার-দেনা'),
-                  icon: const Icon(Icons.handshake_rounded),
-                  onPressed: () => openLedger(context),
-                ),
-              if (_tab == tabToday)
-                IconButton(
-                  key: const ValueKey('open-completed'),
-                  tooltip: tr('Completed tasks', 'শেষ করা কাজ'),
-                  icon: const Icon(Icons.task_alt_rounded),
-                  onPressed: _openCompleted,
-                ),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: appState.loading
-                    ? const Padding(
-                        key: ValueKey('spin'),
-                        padding: EdgeInsets.all(16),
-                        child: SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2.2),
-                        ),
-                      )
-                    : const SizedBox(key: ValueKey('idle'), width: 16),
-              ),
-            ],
-          ),
-          body: Column(
-            children: [
-              AnimatedSize(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOutCubic,
-                child: const SyncStatusBar(),
-              ),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOutCubic,
-                child: (appState.error != null && appState.firstLoadDone)
-                    ? MaterialBanner(
-                        content: Text(appState.error!),
-                        leading: const Icon(Icons.wifi_off_rounded),
-                        actions: [
-                          TextButton(
-                            onPressed: _refresh,
-                            child: Text(tr('Retry', 'আবার চেষ্টা')),
-                          ),
-                        ],
-                      )
-                    : const SizedBox(width: double.infinity),
-              ),
-              Expanded(
-                child: NotificationListener<UserScrollNotification>(
-                  onNotification: (n) {
-                    if (n.depth != 0) return false;
-                    final extend = n.direction != ScrollDirection.reverse;
-                    if (extend != _fabExtended) {
-                      setState(() => _fabExtended = extend);
-                    }
-                    return false;
-                  },
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    switchInCurve: Curves.easeOutCubic,
-                    transitionBuilder: (child, anim) => FadeTransition(
-                      opacity: anim,
-                      child: SlideTransition(
-                        position: Tween(
-                          begin: const Offset(0, 0.02),
-                          end: Offset.zero,
-                        ).animate(anim),
-                        child: child,
-                      ),
-                    ),
-                    child: KeyedSubtree(key: ValueKey(_tab), child: _body()),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          floatingActionButton: _tab != tabToday && _tab != tabUpcoming
-              ? null
-              : TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 500),
-                  curve: Curves.easeOutBack,
-                  builder: (context, t, child) =>
-                      Transform.scale(scale: t, child: child),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      FloatingActionButton.small(
-                        key: const ValueKey('voice-fab'),
-                        heroTag: 'voice',
-                        tooltip: tr('Add a task by voice', 'বলে কাজ যোগ করুন'),
-                        onPressed: _voiceAdd,
-                        child: const Icon(Icons.mic_rounded),
-                      ),
-                      const SizedBox(height: 12),
-                      FloatingActionButton.extended(
-                        heroTag: 'task',
-                        isExtended: _fabExtended,
-                        onPressed: () => showTaskForm(context),
-                        icon: const Icon(Icons.add_rounded),
-                        label: Text(tr('New task', 'নতুন কাজ')),
-                      ),
-                    ],
-                  ),
-                ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _visibleTabs.indexOf(_tab),
-            onDestinationSelected: (i) => setState(() {
-              _index = _visibleTabs[i];
+        // Back on another tab goes to Today first; Back on Today leaves the app as before.
+        return PopScope(
+          canPop: _tab == tabToday,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop || !mounted) return;
+            HapticFeedback.selectionClick();
+            setState(() {
+              _index = tabToday;
               _fabExtended = true;
-            }),
-            destinations: [
-              NavigationDestination(
-                icon: Badge(
-                  isLabelVisible: missedCount > 0,
-                  label: Text(n(missedCount)),
-                  child: const Icon(Icons.today_outlined),
+            });
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              title: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: Text(_title(_tab), key: ValueKey(_tab)),
+              ),
+              actions: [
+                if (_tab == tabToday)
+                  IconButton(
+                    key: const ValueKey('open-expenses'),
+                    tooltip: tr('Expenses', 'হিসাব'),
+                    icon: const Icon(Icons.account_balance_wallet_rounded),
+                    onPressed: () => openExpenses(context),
+                  ),
+                if (_tab == tabToday)
+                  IconButton(
+                    key: const ValueKey('open-ledger'),
+                    tooltip: tr('Lending / Loans', 'ধার-দেনা'),
+                    icon: const Icon(Icons.handshake_rounded),
+                    onPressed: () => openLedger(context),
+                  ),
+                if (_tab == tabToday)
+                  IconButton(
+                    key: const ValueKey('open-completed'),
+                    tooltip: tr('Completed tasks', 'শেষ করা কাজ'),
+                    icon: const Icon(Icons.task_alt_rounded),
+                    onPressed: _openCompleted,
+                  ),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: appState.loading
+                      ? const Padding(
+                          key: ValueKey('spin'),
+                          padding: EdgeInsets.all(16),
+                          child: SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2.2),
+                          ),
+                        )
+                      : const SizedBox(key: ValueKey('idle'), width: 16),
                 ),
-                selectedIcon: Badge(
-                  isLabelVisible: missedCount > 0,
-                  label: Text(n(missedCount)),
-                  child: const Icon(Icons.today_rounded),
+              ],
+            ),
+            body: Column(
+              children: [
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutCubic,
+                  child: const SyncStatusBar(),
                 ),
-                label: tr('Today', 'আজ'),
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.event_outlined),
-                selectedIcon: Icon(Icons.event_rounded),
-                label: tr('Next', 'সামনে'),
-              ),
-              NavigationDestination(
-                key: const ValueKey('tab-ibadat'),
-                icon: const Icon(Icons.mosque_outlined),
-                selectedIcon: const Icon(Icons.mosque_rounded),
-                label: tr('Ibadat', 'ইবাদত'),
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.flag_outlined),
-                selectedIcon: Icon(Icons.flag_rounded),
-                label: tr('Goals', 'লক্ষ্য'),
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.settings_outlined),
-                selectedIcon: Icon(Icons.settings_rounded),
-                label: tr('Settings', 'সেটিংস'),
-              ),
-            ],
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutCubic,
+                  child: (appState.error != null && appState.firstLoadDone)
+                      ? MaterialBanner(
+                          content: Text(appState.error!),
+                          leading: const Icon(Icons.wifi_off_rounded),
+                          actions: [
+                            TextButton(
+                              onPressed: _refresh,
+                              child: Text(tr('Retry', 'আবার চেষ্টা')),
+                            ),
+                          ],
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
+                Expanded(
+                  child: NotificationListener<UserScrollNotification>(
+                    onNotification: (n) {
+                      if (n.depth != 0) return false;
+                      final extend = n.direction != ScrollDirection.reverse;
+                      if (extend != _fabExtended) {
+                        setState(() => _fabExtended = extend);
+                      }
+                      return false;
+                    },
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      switchInCurve: Curves.easeOutCubic,
+                      transitionBuilder: (child, anim) => FadeTransition(
+                        opacity: anim,
+                        child: SlideTransition(
+                          position: Tween(
+                            begin: const Offset(0, 0.02),
+                            end: Offset.zero,
+                          ).animate(anim),
+                          child: child,
+                        ),
+                      ),
+                      child: KeyedSubtree(key: ValueKey(_tab), child: _body()),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            floatingActionButton: _tab != tabToday && _tab != tabUpcoming
+                ? null
+                : TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 500),
+                    curve: Curves.easeOutBack,
+                    builder: (context, t, child) =>
+                        Transform.scale(scale: t, child: child),
+                    child: MediaQuery.sizeOf(context).width < 400
+                        ? _NarrowFab(
+                            extended: _fabExtended,
+                            onNew: () => showTaskForm(context),
+                            onVoice: _voiceAdd,
+                          )
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              FloatingActionButton.small(
+                                key: const ValueKey('voice-fab'),
+                                heroTag: 'voice',
+                                tooltip: tr(
+                                  'Add a task by voice',
+                                  'বলে কাজ যোগ করুন',
+                                ),
+                                onPressed: _voiceAdd,
+                                child: const Icon(Icons.mic_rounded),
+                              ),
+                              const SizedBox(height: 12),
+                              FloatingActionButton.extended(
+                                heroTag: 'task',
+                                isExtended: _fabExtended,
+                                onPressed: () => showTaskForm(context),
+                                icon: const Icon(Icons.add_rounded),
+                                label: Text(tr('New task', 'নতুন কাজ')),
+                              ),
+                            ],
+                          ),
+                  ),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: _visibleTabs.indexOf(_tab),
+              onDestinationSelected: (i) => setState(() {
+                _index = _visibleTabs[i];
+                _fabExtended = true;
+              }),
+              destinations: [
+                NavigationDestination(
+                  icon: Badge(
+                    isLabelVisible: missedCount > 0,
+                    label: Text(n(missedCount)),
+                    child: const Icon(Icons.today_outlined),
+                  ),
+                  selectedIcon: Badge(
+                    isLabelVisible: missedCount > 0,
+                    label: Text(n(missedCount)),
+                    child: const Icon(Icons.today_rounded),
+                  ),
+                  label: tr('Today', 'আজ'),
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.event_outlined),
+                  selectedIcon: Icon(Icons.event_rounded),
+                  label: tr('Next', 'সামনে'),
+                ),
+                NavigationDestination(
+                  key: const ValueKey('tab-ibadat'),
+                  icon: const Icon(Icons.mosque_outlined),
+                  selectedIcon: const Icon(Icons.mosque_rounded),
+                  label: tr('Ibadat', 'ইবাদত'),
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.flag_outlined),
+                  selectedIcon: Icon(Icons.flag_rounded),
+                  label: tr('Goals', 'লক্ষ্য'),
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.settings_outlined),
+                  selectedIcon: Icon(Icons.settings_rounded),
+                  label: tr('Settings', 'সেটিংস'),
+                ),
+              ],
+            ),
           ),
         );
       },
+    );
+  }
+}
+
+/// Phones narrower than 400dp: one button instead of two stacked ones — "+ নতুন কাজ" with the microphone
+/// inside it, so the pair doesn't cover the last task on the list.
+class _NarrowFab extends StatelessWidget {
+  const _NarrowFab({
+    required this.extended,
+    required this.onNew,
+    required this.onVoice,
+  });
+  final bool extended;
+  final VoidCallback onNew, onVoice;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fg = scheme.onPrimaryContainer;
+    return Material(
+      key: const ValueKey('narrow-fab'),
+      color: scheme.primaryContainer,
+      elevation: 3,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        height: 56,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              key: const ValueKey('new-task-fab'),
+              onTap: onNew,
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: 16,
+                  end: extended ? 14 : 10,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.add_rounded,
+                      color: fg,
+                      // shrunk to "+" while scrolling: screen readers still hear what it does
+                      semanticLabel: extended
+                          ? null
+                          : tr('New task', 'নতুন কাজ'),
+                    ),
+                    if (extended) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        tr('New task', 'নতুন কাজ'),
+                        style: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(color: fg, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            Container(width: 1, height: 28, color: fg.withValues(alpha: 0.25)),
+            IconButton(
+              key: const ValueKey('voice-fab'),
+              tooltip: tr('Add a task by voice', 'বলে কাজ যোগ করুন'),
+              onPressed: onVoice,
+              color: fg,
+              icon: const Icon(Icons.mic_rounded),
+            ),
+            const SizedBox(width: 4),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -1,5 +1,6 @@
 // What the Ibadat section remembers on this phone: favourites, reading settings (Arabic size, pronunciation /
-// meaning on or off) and the tasbih counter (count per dhikr, today's total, lifetime total, the last 30 days).
+// meaning on or off) and the tasbih counter (count per dhikr, today's total, lifetime total, the last 30 days,
+// each dhikr's own daily counts and the user's own target per dhikr).
 // Stored as small JSON strings in SharedPreferences; never synced.
 
 import 'dart:async';
@@ -129,12 +130,17 @@ class TasbihPlan {
     return TasbihEvent.counted;
   }
 
-  /// The plan for [mode] from the content (a free count when the mode is unknown).
-  static TasbihPlan of(String mode, IbadatContent c) {
+  /// The plan for [mode] from the content (a free count when the mode is unknown). [targets] are the user's own
+  /// targets per dhikr id (one dhikr only — a sequence keeps its fixed 33 · 33 · 34).
+  static TasbihPlan of(
+    String mode,
+    IbadatContent c, {
+    Map<String, int> targets = const {},
+  }) {
     final d = TasbihModes.dhikrId(mode);
     if (d != null) {
       final x = c.dhikrById(d);
-      return x == null ? freeCount : TasbihPlan([x.target]);
+      return x == null ? freeCount : TasbihPlan([targets[d] ?? x.target]);
     }
     final s = TasbihModes.sequenceId(mode);
     if (s != null) {
@@ -213,6 +219,22 @@ class IbadatStore extends ChangeNotifier {
           ..addAll({
             for (final e in ((j['history'] as Map?) ?? const {}).entries)
               '${e.key}': (e.value as num).toInt(),
+          });
+        _dhikrDays
+          ..clear()
+          ..addAll({
+            for (final e in ((j['dhikrDays'] as Map?) ?? const {}).entries)
+              '${e.key}': {
+                for (final d in (e.value as Map).entries)
+                  '${d.key}': (d.value as num).toInt(),
+              },
+          });
+        _targets
+          ..clear()
+          ..addAll({
+            for (final e in ((j['targets'] as Map?) ?? const {}).entries)
+              if ((e.value as num).toInt() > 0)
+                '${e.key}': (e.value as num).toInt(),
           });
         lifetime = (j['lifetime'] as num?)?.toInt() ?? 0;
         mode = j['mode'] as String? ?? mode;
@@ -311,26 +333,75 @@ class IbadatStore extends ChangeNotifier {
     return _saveTasbih();
   }
 
-  /// One tap on the counter in [mode] (planned by [plan]).
-  TasbihEvent tap(String mode, TasbihPlan plan) {
+  // ------------------------------------------------------------------ per dhikr
+  /// Dhikr id → day key → count (the same 30 days as [history]).
+  final Map<String, Map<String, int>> _dhikrDays = {};
+
+  /// The user's own target per dhikr id (33 / 70 / 100 / 1000 / any number).
+  final Map<String, int> _targets = {};
+
+  /// Largest target that can be set.
+  static const kMaxTarget = 100000;
+
+  Map<String, int> get targets => Map.unmodifiable(_targets);
+
+  /// The target for [d]: the user's own, else the usual one from the content.
+  int targetFor(Dhikr d) => _targets[d.id] ?? d.target;
+
+  /// Sets (or with null / the usual count, clears) the user's target for [dhikrId].
+  Future<void> setTarget(String dhikrId, int? target, {int? usual}) {
+    if (target == null || target <= 0 || target == usual) {
+      _targets.remove(dhikrId);
+    } else {
+      _targets[dhikrId] = target.clamp(1, kMaxTarget);
+    }
+    return _saveTasbih();
+  }
+
+  /// How many times [dhikrId] was said today ("আজ আস্তাগফিরুল্লাহ: ৩৪০").
+  int dhikrToday(String dhikrId) =>
+      _dhikrDays[dhikrId]?[tasbihDayKey(clock())] ?? 0;
+
+  /// How many times [dhikrId] was said in the last [days] days, today included.
+  int dhikrLastDays(String dhikrId, [int days = 7]) {
+    final m = _dhikrDays[dhikrId];
+    if (m == null) return 0;
+    final now = clock();
+    var sum = 0;
+    for (var i = 0; i < days; i++) {
+      sum += m[tasbihDayKey(DateTime(now.year, now.month, now.day - i))] ?? 0;
+    }
+    return sum;
+  }
+
+  /// One tap on the counter in [mode] (planned by [plan]). [dhikrId] is the phrase that was said (null for a free
+  /// count), counted on its own for "today" and "last 7 days".
+  TasbihEvent tap(String mode, TasbihPlan plan, {String? dhikrId}) {
     final c = count(mode) + 1;
     _counts[mode] = c;
     final key = tasbihDayKey(clock());
     _history[key] = (_history[key] ?? 0) + 1;
+    if (dhikrId != null) {
+      final m = _dhikrDays.putIfAbsent(dhikrId, () => {});
+      m[key] = (m[key] ?? 0) + 1;
+    }
     lifetime++;
     _prune();
     unawaited(_saveTasbih());
     return plan.eventAt(c);
   }
 
-  /// Takes the last tap back (also off today's and the lifetime total). False when there was nothing to undo.
-  bool undo(String mode) {
+  /// Takes the last tap back (also off today's and the lifetime total, and off [dhikrId]'s count of today).
+  /// False when there was nothing to undo.
+  bool undo(String mode, {String? dhikrId}) {
     final c = count(mode);
     if (c <= 0) return false;
     _counts[mode] = c - 1;
     final key = tasbihDayKey(clock());
     final t = _history[key] ?? 0;
     if (t > 0) _history[key] = t - 1;
+    final m = dhikrId == null ? null : _dhikrDays[dhikrId];
+    if (m != null && (m[key] ?? 0) > 0) m[key] = m[key]! - 1;
     if (lifetime > 0) lifetime--;
     unawaited(_saveTasbih());
     return true;
@@ -350,6 +421,10 @@ class IbadatStore extends ChangeNotifier {
     _history.removeWhere(
       (k, v) => k.compareTo(oldest) < 0 || (v <= 0 && k != tasbihDayKey(now)),
     );
+    for (final m in _dhikrDays.values) {
+      m.removeWhere((k, v) => k.compareTo(oldest) < 0 || v <= 0);
+    }
+    _dhikrDays.removeWhere((_, m) => m.isEmpty);
   }
 
   Future<void> _saveTasbih() async {
@@ -359,6 +434,8 @@ class IbadatStore extends ChangeNotifier {
       jsonEncode({
         'counts': _counts,
         'history': _history,
+        'dhikrDays': _dhikrDays,
+        'targets': _targets,
         'lifetime': lifetime,
         'mode': mode,
         'haptics': haptics,

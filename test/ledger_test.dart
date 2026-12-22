@@ -82,7 +82,9 @@ void main() {
       expect(balanceSentence('Rahim', 3000), 'Rahim will pay you 3,000 taka');
       appLang.value = AppLang.bn;
       expect(balanceSentence('রহিম', 3000), 'রহিম আপনাকে ৩,০০০ টাকা দেবে');
-      expect(balanceSentence('করিম', -300), 'আপনি করিম-কে ৩০০ টাকা দেবেন');
+      expect(balanceSentence('করিম', -300), 'আপনি করিমকে ৩০০ টাকা দেবেন');
+      expect(balanceSentence('এশা', 0), 'এশার সাথে হিসাব মিটে গেছে');
+      expect(balanceSentence('Kasem', 0), 'Kasem-এর সাথে হিসাব মিটে গেছে');
       expect(
         reminderMessage('রহিম', 3000),
         startsWith('আসসালামু আলাইকুম, আপনার কাছে আমার ৩,০০০ টাকা পাওনা আছে'),
@@ -390,7 +392,7 @@ void main() {
                 .widget<TextField>(find.byKey(const ValueKey('ledger-amount')))
                 .controller!
                 .text,
-            '800',
+            '৮০০', // Bangla UI: Bangla digits in the field too
           );
           expect(
             find.byKey(const ValueKey('ledger-over-warning')),

@@ -49,7 +49,7 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
           final d = r.to;
           ok = await shareReportImage(
             data.buffer.asUint8List(),
-            'shomoymoto-week-${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}.png',
+            'gochano-life-week-${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}.png',
             reportShareText(r, currentStoreUrl()),
           );
         }
@@ -329,11 +329,16 @@ class WeeklyReportCard extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
-                                  r.perDay[i].label,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: _dim,
+                                // one line, shrunk to the column: a long Bangla day name must not wrap and overflow
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    r.perDay[i].label,
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: _dim,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -343,22 +348,50 @@ class WeeklyReportCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Spacer(),
-                Text(
-                  reportHeadline(r),
-                  key: const ValueKey('report-headline'),
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                // the card has a fixed size (it is shared as a picture): the closing lines take whatever room is
+                // left at the bottom and shrink to fit it, so a long Bangla headline can never spill over the edge
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, box) => Align(
+                      alignment: Alignment.bottomLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.bottomLeft,
+                        child: SizedBox(
+                          width: box.maxWidth,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                reportHeadline(r),
+                                key: const ValueKey('report-headline'),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                tr(
+                                  'Gochano Life — Organised life, every day',
+                                  'গোছানো লাইফ — গোছানো জীবন প্রতিদিন',
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: _dim,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  tr(
-                    'Gochano Life — Organised life, every day',
-                    'গোছানো লাইফ — গোছানো জীবন প্রতিদিন',
-                  ),
-                  style: const TextStyle(color: _dim, fontSize: 11.5),
                 ),
               ],
             ),

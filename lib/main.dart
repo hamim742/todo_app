@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show DeviceOrientation, SystemChrome;
 import 'package:material_ui/material_ui.dart';
 
 import 'config.dart';
@@ -58,8 +59,13 @@ void showUndo(String message, VoidCallback onUndo, {Duration? duration}) {
     );
 }
 
+/// The orientations the app allows (also android:screenOrientation="portrait" in AndroidManifest.xml).
+const portraitOnly = [DeviceOrientation.portraitUp];
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // phone layouts only: turning the phone sideways squeezed the forms and the alarm screen
+  await SystemChrome.setPreferredOrientations(portraitOnly);
   if (!kIsWeb) await NotificationService.instance.init();
   await appState.loadSettings();
   NotificationService.instance.onSnoozed = (id) =>
@@ -283,24 +289,32 @@ class _RetryScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               Text(
-                tr("Can't reach the server", 'সার্ভারে কানেক্ট হচ্ছে না'),
+                appState.startError ??
+                    tr(
+                      "Can't connect to the internet or the server",
+                      'ইন্টারনেট বা সার্ভারে সংযোগ হচ্ছে না',
+                    ),
+                key: const ValueKey('retry-title'),
+                textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleLarge
                     ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
               Text(
                 tr(
-                  '${appState.startError ?? 'Something went wrong'}.\nCheck your connection and that the backend is running.',
-                  '${appState.startError ?? 'কিছু একটা সমস্যা হয়েছে'}।\nনেট কানেকশন আর সার্ভার চালু আছে কি না দেখুন।',
+                  'Check that mobile data or Wi-Fi is on, then try again.',
+                  'মোবাইল ডাটা বা ওয়াই-ফাই চালু আছে কি না দেখে আবার চেষ্টা করুন।',
                 ),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
-              const SizedBox(height: 6),
-              Text(
-                apiUrl,
-                style: TextStyle(fontSize: 11, color: scheme.outline),
-              ),
+              if (kDebugMode) ...[
+                const SizedBox(height: 6),
+                Text(
+                  apiUrl,
+                  style: TextStyle(fontSize: 11, color: scheme.outline),
+                ),
+              ],
               const SizedBox(height: 22),
               FilledButton.icon(
                 onPressed: appState.start,

@@ -63,6 +63,8 @@ CodeRequest _codeRequest(dynamic data, String fallbackEmail) {
 
 /// Shows a server message for a code step in the UI language when it is one of the known ones.
 String localizeAuthError(String msg) {
+  // exact server sentences first ("Too many codes today…" must not read as "code expired")
+  if (isKnownServerMessage(msg)) return localizeServerMessage(msg);
   final tries = RegExp(r'Incorrect code\.\s*(\d+)\s*tr').firstMatch(msg);
   if (tries != null) {
     final k = int.parse(tries.group(1)!);

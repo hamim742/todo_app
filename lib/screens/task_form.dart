@@ -12,6 +12,7 @@ import '../utils/prayer_times.dart';
 import '../utils/repeat.dart';
 import '../utils/smart_fill.dart';
 import '../utils/voice_parser.dart';
+import '../widgets/draft_guard.dart';
 import '../widgets/easy_time_picker.dart';
 import 'voice_sheet.dart';
 import '../l10n/lang.dart';
@@ -70,7 +71,8 @@ Future<void> showTaskForm(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
+    // the form draws its own handle (DraftGuard) so a swipe down can ask before dropping typed text
+    showDragHandle: false,
     useSafeArea: true,
     sheetAnimationStyle: const AnimationStyle(
       duration: Duration(milliseconds: 380),
@@ -295,6 +297,7 @@ class _TaskFormState extends State<_TaskForm> {
   });
 
   Future<void> _pickDate() async {
+    dropFocus();
     final date = await showDatePicker(
       context: context,
       initialDate: _due,
@@ -305,6 +308,7 @@ class _TaskFormState extends State<_TaskForm> {
   }
 
   Future<void> _pickTime() async {
+    dropFocus();
     final time = await showEasyTimePicker(
       context,
       initial: TimeOfDay.fromDateTime(_due),
@@ -342,6 +346,7 @@ class _TaskFormState extends State<_TaskForm> {
 
   /// "আসরের পরে" etc.: the five prayers for the chosen day, each with before / at / after.
   Future<void> _pickPrayer() async {
+    dropFocus();
     final day = DateTime(_due.year, _due.month, _due.day);
     final district = appState.ramadanDistrict;
 
@@ -478,7 +483,10 @@ class _TaskFormState extends State<_TaskForm> {
           : null;
       _error = null;
     });
-    if (_titleError != null || _timeError != null) return;
+    if (_titleError != null || _timeError != null) {
+      dropFocus(); // let the error be seen instead of the keyboard
+      return;
+    }
 
     // a repeating task whose time today already passed starts at its next occurrence
     final rolled = _rolledStart(taskFormNow());
@@ -515,6 +523,7 @@ class _TaskFormState extends State<_TaskForm> {
     if (err == null) {
       Navigator.pop(context);
     } else {
+      dropFocus();
       setState(() {
         _busy = false;
         _error = err;
@@ -623,376 +632,399 @@ class _TaskFormState extends State<_TaskForm> {
     final diff = dayDiff(_due, now);
     final goals = appState.goals;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        0,
-        20,
-        MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _task == null
-                  ? tr('New task', 'নতুন কাজ')
-                  : tr('Edit task', 'কাজ এডিট করুন'),
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 16),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              child: _error == null
-                  ? const SizedBox(width: double.infinity)
-                  : Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: scheme.errorContainer,
-                        borderRadius: BorderRadius.circular(14),
+    return DraftGuard(
+      fields: [_title, _notes],
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          // keyboard, or the system navigation bar under the sheet
+          MediaQuery.viewInsetsOf(context).bottom +
+              MediaQuery.paddingOf(context).bottom +
+              20,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                _task == null
+                    ? tr('New task', 'নতুন কাজ')
+                    : tr('Edit task', 'কাজ এডিট করুন'),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 16),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                child: _error == null
+                    ? const SizedBox(width: double.infinity)
+                    : Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: scheme.errorContainer,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          _error!,
+                          style: TextStyle(color: scheme.onErrorContainer),
+                        ),
                       ),
-                      child: Text(
-                        _error!,
-                        style: TextStyle(color: scheme.onErrorContainer),
+              ),
+              _Flash(
+                active: _flash.contains('title'),
+                child: TextField(
+                  controller: _title,
+                  focusNode: _titleFocus,
+                  autofocus:
+                      _task == null &&
+                      (widget.prefill == null || widget.prefill!.title.isEmpty),
+                  textCapitalization: TextCapitalization.sentences,
+                  onChanged: _onTitleChanged,
+                  decoration:
+                      fieldDecoration(
+                        context,
+                        tr('What do you need to do?', 'কী করতে হবে?'),
+                        error: _titleError,
+                        icon: Icons.edit_outlined,
+                      ).copyWith(
+                        suffixIcon: IconButton(
+                          key: const ValueKey('voice-mic'),
+                          tooltip: tr('Speak your task', 'বলে কাজ যোগ করুন'),
+                          icon: Icon(Icons.mic_rounded, color: scheme.primary),
+                          onPressed: _speak,
+                        ),
                       ),
-                    ),
-            ),
-            _Flash(
-              active: _flash.contains('title'),
-              child: TextField(
-                controller: _title,
-                focusNode: _titleFocus,
-                autofocus:
-                    _task == null &&
-                    (widget.prefill == null || widget.prefill!.title.isEmpty),
+                ),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: _suggest == null
+                    ? const SizedBox(width: double.infinity)
+                    : _SmartFillChip(
+                        suggestion: _suggest!,
+                        onApply: _applySuggestion,
+                        onDismiss: _dismissSuggestion,
+                      ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _notes,
                 textCapitalization: TextCapitalization.sentences,
-                onChanged: _onTitleChanged,
-                decoration:
-                    fieldDecoration(
-                      context,
-                      tr('What do you need to do?', 'কী করতে হবে?'),
-                      error: _titleError,
-                      icon: Icons.edit_outlined,
-                    ).copyWith(
-                      suffixIcon: IconButton(
-                        key: const ValueKey('voice-mic'),
-                        tooltip: tr('Speak your task', 'বলে কাজ যোগ করুন'),
-                        icon: Icon(Icons.mic_rounded, color: scheme.primary),
-                        onPressed: _speak,
+                decoration: fieldDecoration(
+                  context,
+                  tr('Notes (optional)', 'নোট (চাইলে লিখুন)'),
+                  icon: Icons.notes_rounded,
+                ),
+              ),
+              _label(tr('Day', 'দিন')),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _chip(
+                    tr('Today', 'আজ'),
+                    diff == 0 && !_customDay,
+                    () => _setDay(now),
+                  ),
+                  _chip(
+                    tr('Tomorrow', 'আগামীকাল'),
+                    diff == 1 && !_customDay,
+                    () => _setDay(now.add(const Duration(days: 1))),
+                  ),
+                  _chip(
+                    tr('Next week', 'আগামী সপ্তাহ'),
+                    diff == 7 && !_customDay,
+                    () => _setDay(now.add(const Duration(days: 7))),
+                  ),
+                  _chip(
+                    _customDay || (diff != 0 && diff != 1 && diff != 7)
+                        ? shortDate(_due)
+                        : tr('Pick…', 'তারিখ বাছুন…'),
+                    _customDay || (diff != 0 && diff != 1 && diff != 7),
+                    _pickDate,
+                    icon: Icons.event_rounded,
+                  ),
+                ],
+              ),
+              _label(tr('Time', 'সময়')),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final p in _timePresets)
+                    _chip(
+                      isBn
+                          ? timeLabel(DateTime(2000, 1, 1, p.$2, p.$3))
+                          : '${p.$1} ${timeLabel(DateTime(2000, 1, 1, p.$2, p.$3))}',
+                      _anchor == null &&
+                          !_customTime &&
+                          _due.hour == p.$2 &&
+                          _due.minute == p.$3,
+                      () => _setTime(p.$2, p.$3),
+                    ),
+                  _chip(
+                    _anchor == null &&
+                            (_customTime ||
+                                !_timePresets.any(
+                                  (p) =>
+                                      p.$2 == _due.hour && p.$3 == _due.minute,
+                                ))
+                        ? timeLabel(_due)
+                        : tr('Custom…', 'অন্য সময়…'),
+                    _anchor == null &&
+                        (_customTime ||
+                            !_timePresets.any(
+                              (p) => p.$2 == _due.hour && p.$3 == _due.minute,
+                            )),
+                    _pickTime,
+                    icon: Icons.schedule_rounded,
+                  ),
+                  if (appState.prayerTimesEnabled || _anchor != null)
+                    KeyedSubtree(
+                      key: const ValueKey('prayer-chip'),
+                      child: _chip(
+                        _anchor?.label ?? tr('By prayer time…', 'নামাজ ধরে…'),
+                        _anchor != null,
+                        _pickPrayer,
+                        icon: Icons.mosque_rounded,
                       ),
                     ),
+                ],
               ),
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: _suggest == null
-                  ? const SizedBox(width: double.infinity)
-                  : _SmartFillChip(
-                      suggestion: _suggest!,
-                      onApply: _applySuggestion,
-                      onDismiss: _dismissSuggestion,
-                    ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _notes,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: fieldDecoration(
-                context,
-                tr('Notes (optional)', 'নোট (চাইলে লিখুন)'),
-                icon: Icons.notes_rounded,
-              ),
-            ),
-            _label(tr('Day', 'দিন')),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _chip(
-                  tr('Today', 'আজ'),
-                  diff == 0 && !_customDay,
-                  () => _setDay(now),
-                ),
-                _chip(
-                  tr('Tomorrow', 'আগামীকাল'),
-                  diff == 1 && !_customDay,
-                  () => _setDay(now.add(const Duration(days: 1))),
-                ),
-                _chip(
-                  tr('Next week', 'আগামী সপ্তাহ'),
-                  diff == 7 && !_customDay,
-                  () => _setDay(now.add(const Duration(days: 7))),
-                ),
-                _chip(
-                  _customDay || (diff != 0 && diff != 1 && diff != 7)
-                      ? shortDate(_due)
-                      : tr('Pick…', 'তারিখ বাছুন…'),
-                  _customDay || (diff != 0 && diff != 1 && diff != 7),
-                  _pickDate,
-                  icon: Icons.event_rounded,
-                ),
-              ],
-            ),
-            _label(tr('Time', 'সময়')),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final p in _timePresets)
-                  _chip(
-                    isBn
-                        ? timeLabel(DateTime(2000, 1, 1, p.$2, p.$3))
-                        : '${p.$1} ${timeLabel(DateTime(2000, 1, 1, p.$2, p.$3))}',
-                    _anchor == null &&
-                        !_customTime &&
-                        _due.hour == p.$2 &&
-                        _due.minute == p.$3,
-                    () => _setTime(p.$2, p.$3),
-                  ),
-                _chip(
-                  _anchor == null &&
-                          (_customTime ||
-                              !_timePresets.any(
-                                (p) => p.$2 == _due.hour && p.$3 == _due.minute,
-                              ))
-                      ? timeLabel(_due)
-                      : tr('Custom…', 'অন্য সময়…'),
-                  _anchor == null &&
-                      (_customTime ||
-                          !_timePresets.any(
-                            (p) => p.$2 == _due.hour && p.$3 == _due.minute,
-                          )),
-                  _pickTime,
-                  icon: Icons.schedule_rounded,
-                ),
-                if (appState.prayerTimesEnabled || _anchor != null)
-                  KeyedSubtree(
-                    key: const ValueKey('prayer-chip'),
-                    child: _chip(
-                      _anchor?.label ?? tr('By prayer time…', 'নামাজ ধরে…'),
-                      _anchor != null,
-                      _pickPrayer,
-                      icon: Icons.mosque_rounded,
-                    ),
-                  ),
-              ],
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              child: _timeError == null
-                  ? const SizedBox(width: double.infinity)
-                  : Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _timeError!,
-                            style: TextStyle(
-                              color: scheme.error,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                          if (_repeat == 'none')
-                            TextButton.icon(
-                              key: const ValueKey('same-time-tomorrow'),
-                              onPressed: _sameTimeTomorrow,
-                              icon: const Icon(Icons.redo_rounded, size: 18),
-                              label: Text(
-                                tr('Same time tomorrow', 'আগামীকাল একই সময়ে'),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                child: _timeError == null
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _timeError!,
+                              style: TextStyle(
+                                color: scheme.error,
+                                fontSize: 12.5,
                               ),
                             ),
-                        ],
-                      ),
-                    ),
-            ),
-            if (_timeNote(now) case final note?)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.info_outline_rounded,
-                      size: 16,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        note,
-                        key: const ValueKey('time-note'),
-                        style: TextStyle(
-                          color: scheme.onSurfaceVariant,
-                          fontSize: 12.5,
+                            if (_repeat == 'none')
+                              TextButton.icon(
+                                key: const ValueKey('same-time-tomorrow'),
+                                onPressed: _sameTimeTomorrow,
+                                icon: const Icon(Icons.redo_rounded, size: 18),
+                                label: Text(
+                                  tr(
+                                    'Same time tomorrow',
+                                    'আগামীকাল একই সময়ে',
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
               ),
-            const SizedBox(height: 10),
-            _Flash(
-              active: _flash.contains('when'),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.alarm_rounded, color: scheme.primary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        _anchor == null
-                            ? dateTimeLabel(_due)
-                            : '${dateTimeLabel(_due)} · ${_anchor!.label}',
-                        key: const ValueKey('when-summary'),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+              if (_timeNote(now) case final note?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 16,
+                        color: scheme.onSurfaceVariant,
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            _Flash(
-              active: _flash.contains('remind'),
-              child: DropdownButtonFormField<int>(
-                key: ValueKey('remind-$_remind'),
-                isExpanded: true,
-                initialValue: _remind,
-                decoration: fieldDecoration(
-                  context,
-                  tr('Remind me', 'রিমাইন্ডার'),
-                  icon: Icons.notifications_active_outlined,
-                ),
-                items: [
-                  for (final e in remindOptions.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
-                ],
-                onChanged: (v) => setState(() => _remind = v ?? 0),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _Flash(
-              active: _flash.contains('repeat'),
-              child: DropdownButtonFormField<String>(
-                key: ValueKey('repeat-$_repeat'),
-                isExpanded: true,
-                initialValue: _repeat,
-                decoration: fieldDecoration(
-                  context,
-                  tr('Repeat', 'রিপিট'),
-                  icon: Icons.repeat_rounded,
-                ),
-                items: [
-                  for (final e in _repeatOptions.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
-                ],
-                onChanged: (v) => setState(() => _repeat = v ?? 'none'),
-              ),
-            ),
-            if (_repeat == 'weekdays') _dayPicker(context),
-            _label(tr('Priority', 'গুরুত্ব')),
-            _Flash(
-              active: _flash.contains('priority'),
-              child: SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final p in const ['low', 'medium', 'high'])
-                    ButtonSegment(
-                      value: p,
-                      label: Text(priorityLabel(p)),
-                      icon: Icon(
-                        Icons.circle,
-                        size: 11,
-                        color: priorityColor(p, Theme.of(context).brightness),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          note,
+                          key: const ValueKey('time-note'),
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 12.5,
+                          ),
+                        ),
                       ),
-                    ),
-                ],
-                selected: {_priority},
-                onSelectionChanged: (s) => setState(() => _priority = s.first),
-              ),
-            ),
-            if (goals.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String?>(
-                initialValue: _goalId,
-                decoration: fieldDecoration(
-                  context,
-                  tr('Goal (optional)', 'লক্ষ্য (চাইলে বেছে নিন)'),
-                  icon: Icons.flag_outlined,
-                ),
-                items: [
-                  DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text(tr('No goal', 'কোনো লক্ষ্য নেই')),
+                    ],
                   ),
-                  for (final g in goals)
-                    DropdownMenuItem<String?>(
-                      value: g.id,
-                      child: Text(g.title),
-                    ),
-                ],
-                onChanged: (v) => setState(() => _goalId = v),
-              ),
-            ],
-            const SizedBox(height: 22),
-            FilledButton(
-              onPressed: _busy ? null : _save,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
                 ),
-              ),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: _busy
-                    ? const SizedBox(
-                        key: ValueKey('b'),
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2.4),
-                      )
-                    : Text(
-                        _task == null
-                            ? tr('Save task', 'কাজ সেভ করুন')
-                            : tr('Save changes', 'সেভ করুন'),
-                        key: const ValueKey('t'),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+              const SizedBox(height: 10),
+              _Flash(
+                active: _flash.contains('when'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.alarm_rounded, color: scheme.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _anchor == null
+                              ? dateTimeLabel(_due)
+                              : '${dateTimeLabel(_due)} · ${_anchor!.label}',
+                          key: const ValueKey('when-summary'),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
-              ),
-            ),
-            // editing: delete is right here too (swiping a card left is easy to miss)
-            if (_task != null) ...[
-              const SizedBox(height: 8),
-              TextButton.icon(
-                key: const ValueKey('task-delete'),
-                style: TextButton.styleFrom(
-                  foregroundColor: scheme.error,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                    ],
+                  ),
                 ),
-                onPressed: _busy ? null : _delete,
-                icon: const Icon(Icons.delete_outline_rounded),
-                label: Text(tr('Delete task', 'কাজটা মুছুন')),
               ),
+              const SizedBox(height: 14),
+              _Flash(
+                active: _flash.contains('remind'),
+                child: DropdownButtonFormField<int>(
+                  key: ValueKey('remind-$_remind'),
+                  isExpanded: true,
+                  initialValue: _remind,
+                  decoration: fieldDecoration(
+                    context,
+                    tr('Remind me', 'রিমাইন্ডার'),
+                    icon: Icons.notifications_active_outlined,
+                  ),
+                  items: [
+                    for (final e in remindOptions.entries)
+                      DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  ],
+                  onTap: dropFocus,
+                  onChanged: (v) {
+                    dropFocus();
+                    setState(() => _remind = v ?? 0);
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+              _Flash(
+                active: _flash.contains('repeat'),
+                child: DropdownButtonFormField<String>(
+                  key: ValueKey('repeat-$_repeat'),
+                  isExpanded: true,
+                  initialValue: _repeat,
+                  decoration: fieldDecoration(
+                    context,
+                    tr('Repeat', 'রিপিট'),
+                    icon: Icons.repeat_rounded,
+                  ),
+                  items: [
+                    for (final e in _repeatOptions.entries)
+                      DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  ],
+                  onTap: dropFocus,
+                  onChanged: (v) {
+                    dropFocus();
+                    setState(() => _repeat = v ?? 'none');
+                  },
+                ),
+              ),
+              if (_repeat == 'weekdays') _dayPicker(context),
+              _label(tr('Priority', 'গুরুত্ব')),
+              _Flash(
+                active: _flash.contains('priority'),
+                child: SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final p in const ['low', 'medium', 'high'])
+                      ButtonSegment(
+                        value: p,
+                        label: Text(priorityLabel(p)),
+                        icon: Icon(
+                          Icons.circle,
+                          size: 11,
+                          color: priorityColor(p, Theme.of(context).brightness),
+                        ),
+                      ),
+                  ],
+                  selected: {_priority},
+                  onSelectionChanged: (s) =>
+                      setState(() => _priority = s.first),
+                ),
+              ),
+              if (goals.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String?>(
+                  initialValue: _goalId,
+                  decoration: fieldDecoration(
+                    context,
+                    tr('Goal (optional)', 'লক্ষ্য (চাইলে বেছে নিন)'),
+                    icon: Icons.flag_outlined,
+                  ),
+                  items: [
+                    DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text(tr('No goal', 'কোনো লক্ষ্য নেই')),
+                    ),
+                    for (final g in goals)
+                      DropdownMenuItem<String?>(
+                        value: g.id,
+                        child: Text(g.title),
+                      ),
+                  ],
+                  onTap: dropFocus,
+                  onChanged: (v) {
+                    dropFocus();
+                    setState(() => _goalId = v);
+                  },
+                ),
+              ],
+              const SizedBox(height: 22),
+              FilledButton(
+                onPressed: _busy ? null : _save,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: _busy
+                      ? const SizedBox(
+                          key: ValueKey('b'),
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2.4),
+                        )
+                      : Text(
+                          _task == null
+                              ? tr('Save task', 'কাজ সেভ করুন')
+                              : tr('Save changes', 'সেভ করুন'),
+                          key: const ValueKey('t'),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                ),
+              ),
+              // editing: delete is right here too (swiping a card left is easy to miss)
+              if (_task != null) ...[
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  key: const ValueKey('task-delete'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: scheme.error,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  onPressed: _busy ? null : _delete,
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: Text(tr('Delete task', 'কাজটা মুছুন')),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

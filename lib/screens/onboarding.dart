@@ -474,6 +474,34 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             'এগুলো চালু করুন, যাতে অ্যাপ বন্ধ থাকলেও গোছানো লাইফ ঠিক সময়ে অ্যালার্ম বাজাতে পারে।',
           ),
         ),
+        // small phones: the battery card is below the fold
+        if (MediaQuery.sizeOf(context).height < 760)
+          Padding(
+            key: const ValueKey('ob-scroll-hint'),
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.swipe_up_rounded,
+                  size: 16,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    tr(
+                      'Scroll down — there are more cards below.',
+                      'নিচে আরও কার্ড আছে — স্ক্রল করে দেখুন।',
+                    ),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: 14),
         _permCard(
           scheme,
@@ -517,14 +545,14 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             done: _batteryOk == true,
             doneText: tr(
               'Gochano Life is not limited',
-              'ব্যাটারি সেভার গোছানো লাইফ-কে আটকাবে না',
+              'ব্যাটারি সেভার গোছানো লাইফকে আটকাবে না',
             ),
             action: tr('Open battery settings', 'ব্যাটারি সেটিংস খুলুন'),
             onAction: () => DevicePlatform.instance.openBatterySettings(),
             note: _batteryOk == false
                 ? tr(
-                    'Some phones stop apps to save battery. Choose “Not optimised” for Gochano Life.',
-                    'কিছু ফোন ব্যাটারি বাঁচাতে অ্যাপ বন্ধ করে দেয়। গোছানো লাইফ-এর জন্য “Not optimised” বেছে নিন।',
+                    'Some phones stop apps to save battery. In battery settings choose “Unrestricted” for Gochano Life (Android 14 and newer), or “Don’t optimise” on older phones.',
+                    'কিছু ফোন ব্যাটারি বাঁচাতে অ্যাপ বন্ধ করে দেয়। ব্যাটারি সেটিংসে গোছানো লাইফের জন্য “Unrestricted / সীমাহীন” বেছে নিন (Android ১৪ ও নতুন ফোনে)। পুরোনো ফোনে লেখা থাকে “Don’t optimise / অপটিমাইজ করবেন না”।',
                   )
                 : null,
           ),

@@ -521,7 +521,17 @@ class _DuaOfTheDay extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              ArabicText(item.arabic, size: 22, maxLines: 2),
+              // full width + right-aligned, so a one-line dua sits on the right like a longer one
+              SizedBox(
+                width: double.infinity,
+                child: ArabicText(
+                  item.arabic,
+                  key: const ValueKey('ibadat-dua-of-day-arabic'),
+                  size: 22,
+                  maxLines: 2,
+                  align: TextAlign.right,
+                ),
+              ),
               Text(
                 item.pronPreview,
                 maxLines: 2,

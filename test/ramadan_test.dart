@@ -484,7 +484,7 @@ void main() {
         });
         expect(png, isNotNull);
         expect(png!.sublist(1, 4), [0x50, 0x4E, 0x47]); // "PNG"
-        expect(name, 'shomoymoto-ramadan-2026-dhaka.png');
+        expect(name, 'gochano-life-ramadan-2026-dhaka.png');
         expect(tester.takeException(), isNull);
       }, () => server.client());
     });

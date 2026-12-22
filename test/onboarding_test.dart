@@ -138,6 +138,7 @@ void main() {
       expect(key('ob-notifications'), findsOneWidget);
       expect(key('ob-exact'), findsOneWidget);
       expect(key('ob-battery'), findsOneWidget);
+      expect(key('ob-scroll-hint'), findsNothing, reason: 'a tall phone');
       await tapKey(tester, 'ob-notifications-action');
       expect(asked, 1);
       expect(find.text('Notifications are on'), findsOneWidget);
@@ -378,6 +379,17 @@ void main() {
             );
             for (var i = 0; i < 3; i++) {
               expect(tester.takeException(), isNull, reason: 'step ${i + 1}');
+              if (i == 2) {
+                // permissions on a small phone: the hint that more cards are below, and the battery
+                // instruction with both names of the setting
+                expect(key('ob-scroll-hint'), findsOneWidget);
+                final battery = bn
+                    ? ['Unrestricted / সীমাহীন', 'অপটিমাইজ করবেন না']
+                    : ['“Unrestricted”', '“Don’t optimise”'];
+                for (final t in battery) {
+                  expect(find.textContaining(t), findsOneWidget, reason: t);
+                }
+              }
               await tapKey(tester, 'ob-next', 900);
             }
             expect(tester.takeException(), isNull, reason: 'step 4');

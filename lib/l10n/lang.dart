@@ -35,6 +35,42 @@ String n(Object value) => isBn ? bnDigits('$value') : '$value';
 /// Converts the digits inside an already-built string for the current language.
 String nums(String s) => isBn ? bnDigits(s) : s;
 
+/// "মিজান" → "মিজানের", "এশা" → "এশার", "Kasem" → "Kasem-এর": the Bangla possessive of a name, joined to it
+/// the way Bangla writes it. A name ending in a non-Bangla letter, a digit or a sign the ending can't follow
+/// keeps the hyphen.
+String bnPossessive(String name) {
+  final s = name.trim();
+  if (s.isEmpty) return s;
+  return switch (_bnEnding(s)) {
+    _BnEnd.vowel => '$sর',
+    _BnEnd.consonant => '$sের',
+    _BnEnd.other => '$s-এর',
+  };
+}
+
+/// "মিজান" → "মিজানকে", "Kasem" → "Kasem-কে": a name as the object of a Bangla sentence.
+String bnObject(String name) {
+  final s = name.trim();
+  if (s.isEmpty) return s;
+  return _bnEnding(s) == _BnEnd.other ? '$s-কে' : '$sকে';
+}
+
+enum _BnEnd { vowel, consonant, other }
+
+_BnEnd _bnEnding(String s) {
+  final runes = s.runes.toList();
+  var r = runes.last;
+  // য় / ড় typed as letter + nukta
+  if (r == 0x09BC && runes.length > 1) r = runes[runes.length - 2];
+  const vowels = 'ািীুূৃেৈোৌঅআইঈউঊঋএঐওঔ';
+  if (vowels.runes.contains(r)) return _BnEnd.vowel;
+  // Bangla consonants ক–হ and ড় ঢ় য়
+  if ((r >= 0x0995 && r <= 0x09B9) || (r >= 0x09DC && r <= 0x09DF)) {
+    return _BnEnd.consonant;
+  }
+  return _BnEnd.other;
+}
+
 /// Simple plural helper for English; Bangla has no plural forms ("৩টি কাজ").
 String plural(int count, String one, String many) => count == 1 ? one : many;
 

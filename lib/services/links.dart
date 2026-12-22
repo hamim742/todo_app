@@ -45,7 +45,7 @@ String supportMailBody({
 
 String exportFileName(DateTime d) {
   String two(int n) => n.toString().padLeft(2, '0');
-  return 'shomoymoto-export-${d.year}-${two(d.month)}-${two(d.day)}.json';
+  return 'gochano-life-export-${d.year}-${two(d.month)}-${two(d.day)}.json';
 }
 
 String prettyJson(Object? data) =>
@@ -62,8 +62,11 @@ String storeUrlFor(
   _ => '',
 };
 
-/// The destructive confirmation: the user has to type DELETE.
-bool deleteConfirmed(String typed) => typed.trim() == 'DELETE';
+/// The destructive confirmation: the user has to type DELETE (any letter case) or, in Bangla, মুছুন.
+bool deleteConfirmed(String typed) {
+  final t = typed.trim();
+  return t.toLowerCase() == 'delete' || t == 'মুছুন';
+}
 
 String platformLabel(TargetPlatform p) => switch (p) {
   TargetPlatform.android => 'Android',

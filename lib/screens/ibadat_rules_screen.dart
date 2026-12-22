@@ -8,11 +8,42 @@ import '../models/ibadat.dart';
 import '../theme.dart';
 import 'ibadat_reading.dart';
 
-void openIbadatRules(BuildContext context) => Navigator.of(context)
-    .push(MaterialPageRoute<void>(builder: (_) => const IbadatRulesScreen()));
+/// [section]: a rule id ("wudu", "witr", …) to open and scroll to (from the Ibadat search).
+void openIbadatRules(BuildContext context, {String? section}) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => IbadatRulesScreen(section: section),
+      ),
+    );
 
-class IbadatRulesScreen extends StatelessWidget {
-  const IbadatRulesScreen({super.key});
+class IbadatRulesScreen extends StatefulWidget {
+  const IbadatRulesScreen({super.key, this.section});
+
+  /// The rule to show open and scrolled into view.
+  final String? section;
+
+  @override
+  State<IbadatRulesScreen> createState() => _IbadatRulesScreenState();
+}
+
+class _IbadatRulesScreenState extends State<IbadatRulesScreen> {
+  final _sectionKey = GlobalKey();
+  bool _scrolled = false;
+
+  void _scrollToSection() {
+    if (_scrolled || widget.section == null) return;
+    _scrolled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _sectionKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,30 +63,43 @@ class IbadatRulesScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(tr('How to pray', 'নামাজের নিয়ম'))),
       body: IbadatContentBuilder(
-        builder: (context, c) => ListView(
-          key: const ValueKey('rules-list'),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-          children: [
-            caption(tr('Rak’ahs of each prayer', 'ওয়াক্ত অনুযায়ী রাকাত')),
-            for (final w in c.rakats) _RakatCard(waqt: w, content: c),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 0, 6, 18),
-              child: Text(
-                tr(
-                  'According to the Hanafi madhab. Farḍ is highlighted.',
-                  'হানাফি মাজহাব অনুযায়ী। ফরজ রাকাত আলাদা রঙে দেখানো।',
+        builder: (context, c) {
+          _scrollToSection();
+          // a plain column (all of it is short) so a section further down can be scrolled to at once
+          return SingleChildScrollView(
+            key: const ValueKey('rules-list'),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                caption(tr('Rak’ahs of each prayer', 'ওয়াক্ত অনুযায়ী রাকাত')),
+                for (final w in c.rakats) _RakatCard(waqt: w, content: c),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 0, 6, 18),
+                  child: Text(
+                    tr(
+                      'According to the Hanafi madhab. Farḍ is highlighted.',
+                      'হানাফি মাজহাব অনুযায়ী। ফরজ রাকাত আলাদা রঙে দেখানো।',
+                    ),
+                    key: const ValueKey('rakat-footnote'),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
-                key: const ValueKey('rakat-footnote'),
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
+                caption(tr('Step by step', 'ধাপে ধাপে')),
+                for (final r in c.rules)
+                  _RuleCard(
+                    key: r.id == widget.section ? _sectionKey : null,
+                    rule: r,
+                    content: c,
+                    initiallyOpen: r.id == widget.section,
+                  ),
+              ],
             ),
-            caption(tr('Step by step', 'ধাপে ধাপে')),
-            for (final r in c.rules) _RuleCard(rule: r, content: c),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -151,16 +195,22 @@ class _RakatCard extends StatelessWidget {
 }
 
 class _RuleCard extends StatefulWidget {
-  const _RuleCard({required this.rule, required this.content});
+  const _RuleCard({
+    super.key,
+    required this.rule,
+    required this.content,
+    this.initiallyOpen = false,
+  });
   final RuleSection rule;
   final IbadatContent content;
+  final bool initiallyOpen;
 
   @override
   State<_RuleCard> createState() => _RuleCardState();
 }
 
 class _RuleCardState extends State<_RuleCard> {
-  bool _open = false;
+  late bool _open = widget.initiallyOpen;
 
   Widget _links(RuleLine l, String keyBase) {
     if (l.links.isEmpty) return const SizedBox.shrink();

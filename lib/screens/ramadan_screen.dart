@@ -1071,7 +1071,7 @@ class _RamadanPosterScreenState extends State<RamadanPosterScreen> {
           final d = appState.ramadanDistrict;
           ok = await shareRamadanImage(
             data.buffer.asUint8List(),
-            'shomoymoto-ramadan-${r.start.year}-${d.id}.png',
+            'gochano-life-ramadan-${r.start.year}-${d.id}.png',
             tr(
               'Ramadan timetable · ${d.en} · Gochano Life',
               'রমজানের সময়সূচি · ${d.bn} · গোছানো লাইফ',

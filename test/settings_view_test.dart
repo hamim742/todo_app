@@ -155,15 +155,16 @@ void main() {
           reason: 'disabled before typing',
         );
 
-        await tester.enterText(find.byType(TextField), 'delete');
+        await tester.enterText(find.byType(TextField), 'delet');
         await settle(tester, 200);
         expect(
           tester.widget<FilledButton>(btn).onPressed,
           isNull,
-          reason: 'case must match',
+          reason: 'the whole word is needed',
         );
 
-        await tester.enterText(find.byType(TextField), 'DELETE');
+        // any letter case works now (people type "delete" on a phone keyboard)
+        await tester.enterText(find.byType(TextField), 'delete');
         await settle(tester, 200);
         expect(tester.widget<FilledButton>(btn).onPressed, isNotNull);
 
@@ -171,7 +172,7 @@ void main() {
         await settle(tester, 2500);
         expect(server.requests, contains('DELETE /user/me'));
         expect(find.text('Delete all my data?'), findsNothing);
-        expect(find.text('Account deleted'), findsOneWidget);
+        expect(find.text('All your data was deleted'), findsOneWidget);
         expect(appState.tasks, isEmpty);
         expect(appState.isGuest, isTrue);
         expect(tester.takeException(), isNull);
