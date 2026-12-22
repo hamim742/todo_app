@@ -15,6 +15,7 @@ import '../models/ibadat.dart';
 import '../services/ibadat_store.dart';
 import '../theme.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/islamic_icons.dart';
 import 'ibadat_reading.dart';
 
 void openTasbih(BuildContext context, {String? mode}) => Navigator.of(context)
@@ -178,7 +179,11 @@ class _TasbihScreenState extends State<TasbihScreen> {
     final b = Theme.of(context).brightness;
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('Tasbih', 'তাসবিহ')),
+        title: IslamicTitle(
+          IslamicGlyph.tasbih,
+          tr('Tasbih', 'তাসবিহ'),
+          color: AppColors.today(b),
+        ),
         actions: [
           ListenableBuilder(
             listenable: _store,

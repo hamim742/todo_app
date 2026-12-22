@@ -8,6 +8,7 @@ import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/lang.dart';
+import '../widgets/islamic_icons.dart';
 
 const kIbadatAsset = 'assets/ibadat/ibadat.json';
 
@@ -28,11 +29,12 @@ enum IbadatCategory {
     daily => tr('Daily duas', 'দৈনন্দিন দোয়া'),
   };
 
-  IconData get icon => switch (this) {
-    kalima => Icons.auto_awesome_rounded,
-    salahDua => Icons.front_hand_rounded,
-    surah => Icons.menu_book_rounded,
-    daily => Icons.wb_sunny_rounded,
+  /// The list's glyph — draw it with `IslamicIcon(category.icon)`.
+  IslamicGlyph get icon => switch (this) {
+    kalima => IslamicGlyph.kalima,
+    salahDua => IslamicGlyph.salahDua,
+    surah => IslamicGlyph.surah,
+    daily => IslamicGlyph.daily,
   };
 }
 

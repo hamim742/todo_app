@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/lang.dart';
 import '../models/ibadat.dart';
 import '../theme.dart';
+import '../widgets/islamic_icons.dart';
 import 'ibadat_reading.dart';
 
 /// [section]: a rule id ("wudu", "witr", …) to open and scroll to (from the Ibadat search).
@@ -61,7 +62,13 @@ class _IbadatRulesScreenState extends State<IbadatRulesScreen> {
       ),
     );
     return Scaffold(
-      appBar: AppBar(title: Text(tr('How to pray', 'নামাজের নিয়ম'))),
+      appBar: AppBar(
+        title: IslamicTitle(
+          IslamicGlyph.rules,
+          tr('How to pray', 'নামাজের নিয়ম'),
+          color: AppColors.today(Theme.of(context).brightness),
+        ),
+      ),
       body: IbadatContentBuilder(
         builder: (context, c) {
           _scrollToSection();
@@ -224,7 +231,10 @@ class _RuleCardState extends State<_RuleCard> {
             if (widget.content.item(id) != null)
               ActionChip(
                 key: ValueKey('$keyBase-$id'),
-                avatar: const Icon(Icons.menu_book_rounded, size: 16),
+                avatar: IslamicIcon(
+                  widget.content.item(id)!.category.icon,
+                  size: 16,
+                ),
                 label: Text(widget.content.item(id)!.title),
                 visualDensity: VisualDensity.compact,
                 onPressed: () =>

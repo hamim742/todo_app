@@ -12,6 +12,7 @@ import '../services/ibadat_store.dart';
 import '../theme.dart';
 import '../utils/dates.dart' show fullDate;
 import '../widgets/common.dart';
+import '../widgets/islamic_icons.dart';
 import 'ibadat_rules_screen.dart';
 
 /// Waits for ibadat.json once, then builds with it. (No spinner: the file is local and parsed in a moment.)
@@ -148,7 +149,11 @@ class IbadatListScreen extends StatelessWidget {
     final title = category?.title ?? tr('Favourites', 'প্রিয়');
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: IslamicTitle(
+          category?.icon ?? IslamicGlyph.favourites,
+          title,
+          color: AppColors.today(Theme.of(context).brightness),
+        ),
         actions: [
           IconButton(
             key: const ValueKey('ibadat-open-search'),
@@ -250,9 +255,9 @@ class IbadatItemCard extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: number == null
-                      ? Icon(
+                      ? IslamicIcon(
                           item.category.icon,
-                          size: 18,
+                          size: 20,
                           color: AppColors.today(b),
                         )
                       : Text(
@@ -568,10 +573,10 @@ class _IbadatDetailScreenState extends State<IbadatDetailScreen> {
         final fav = _store.isFavourite(_item.id);
         return Scaffold(
           appBar: AppBar(
-            title: Text(
+            title: IslamicTitle(
+              _item.category.icon,
               widget.title ?? _item.category.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              color: AppColors.today(b),
             ),
             actions: [
               IconButton(
@@ -933,7 +938,7 @@ class _RuleHit extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           key: ValueKey('ibadat-rule-hit-${rule.id}'),
-          leading: Icon(Icons.mosque_rounded, color: AppColors.today(b)),
+          leading: IslamicIcon(IslamicGlyph.rules, color: AppColors.today(b)),
           title: Text(
             rule.title,
             style: const TextStyle(fontWeight: FontWeight.w800),

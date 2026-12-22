@@ -14,6 +14,7 @@ import '../theme.dart';
 import '../utils/prayer_alarms.dart' show waqtName;
 import '../utils/prayer_anchor.dart' show prayerTimeLabel;
 import '../utils/ramadan.dart' show countdownLabel;
+import '../widgets/islamic_icons.dart';
 import 'ibadat_reading.dart';
 import 'ibadat_rules_screen.dart';
 import 'prayer_times_screen.dart';
@@ -173,7 +174,7 @@ class _IbadatScreenState extends State<IbadatScreen> {
       ),
       _Tile(
         id: 'rules',
-        icon: Icons.format_list_numbered_rounded,
+        icon: IslamicGlyph.rules,
         title: tr('How to pray', 'নামাজের নিয়ম'),
         subtitle: tr('Rak’ahs, wudu, steps', 'রাকাত, অজু, ধাপে ধাপে'),
         color: AppColors.tomorrow(b),
@@ -181,7 +182,7 @@ class _IbadatScreenState extends State<IbadatScreen> {
       ),
       _Tile(
         id: 'tasbih',
-        icon: Icons.touch_app_rounded,
+        icon: IslamicGlyph.tasbih,
         title: tr('Tasbih counter', 'তাসবিহ কাউন্টার'),
         subtitle: _store.todayTotal > 0
             ? tr('Today ${_store.todayTotal}', 'আজ ${n(_store.todayTotal)} বার')
@@ -191,7 +192,7 @@ class _IbadatScreenState extends State<IbadatScreen> {
       ),
       _Tile(
         id: 'qibla',
-        icon: Icons.explore_rounded,
+        icon: IslamicGlyph.qibla,
         title: tr('Qibla', 'কিবলা'),
         subtitle: tr('Compass', 'কম্পাস'),
         color: AppColors.today(b),
@@ -199,7 +200,7 @@ class _IbadatScreenState extends State<IbadatScreen> {
       ),
       _Tile(
         id: 'favourites',
-        icon: Icons.star_rounded,
+        icon: IslamicGlyph.favourites,
         title: tr('Favourites', 'প্রিয়'),
         subtitle: favs == 0
             ? tr('None yet', 'এখনও নেই')
@@ -494,7 +495,7 @@ class _DuaOfTheDay extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.auto_awesome_rounded, size: 16, color: accent),
+                  IslamicIcon(IslamicGlyph.daily, size: 18, color: accent),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -559,7 +560,7 @@ class _Tile extends StatelessWidget {
     required this.onTap,
   });
   final String id, title, subtitle;
-  final IconData icon;
+  final IslamicGlyph icon;
   final Color color;
   final VoidCallback onTap;
 
@@ -592,7 +593,12 @@ class _Tile extends StatelessWidget {
                   color: color.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(icon, color: color),
+                alignment: Alignment.center,
+                child: IslamicIcon(
+                  icon,
+                  key: ValueKey('ibadat-glyph-${icon.name}'),
+                  color: color,
+                ),
               ),
               const SizedBox(height: 10),
               Text(

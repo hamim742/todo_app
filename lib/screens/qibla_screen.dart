@@ -10,6 +10,7 @@ import '../services/heading_source.dart';
 import '../theme.dart';
 import '../utils/prayer_times.dart';
 import '../utils/qibla.dart';
+import '../widgets/islamic_icons.dart';
 
 void openQibla(BuildContext context) =>
     Navigator.of(context)
@@ -131,7 +132,13 @@ class _QiblaScreenState extends State<QiblaScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Qibla', 'কিবলা'))),
+      appBar: AppBar(
+        title: IslamicTitle(
+          IslamicGlyph.qibla,
+          tr('Qibla', 'কিবলা'),
+          color: AppColors.today(Theme.of(context).brightness),
+        ),
+      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, c) {

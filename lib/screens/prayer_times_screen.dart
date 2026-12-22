@@ -14,6 +14,7 @@ import '../utils/prayer_anchor.dart';
 import '../utils/prayer_times.dart';
 import '../utils/ramadan.dart' show countdownLabel;
 import '../widgets/easy_time_picker.dart';
+import '../widgets/islamic_icons.dart';
 import '../widgets/settings_widgets.dart';
 import 'alarm_reliability_screen.dart';
 import 'qibla_screen.dart' show openQibla;
@@ -341,7 +342,10 @@ class _PrayerTimesViewState extends State<PrayerTimesView> {
               IconButton(
                 key: const ValueKey('open-qibla'),
                 tooltip: tr('Qibla compass', 'কিবলা কম্পাস'),
-                icon: Icon(Icons.explore_rounded, color: AppColors.today(b)),
+                icon: IslamicIcon(
+                  IslamicGlyph.qibla,
+                  color: AppColors.today(b),
+                ),
                 onPressed: () => openQibla(context),
               ),
               IconButton(
