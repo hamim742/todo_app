@@ -106,6 +106,75 @@ void main() {
     }, server.client);
   });
 
+  /// Types like a keyboard does: each key sends the whole new value (old text + the digit).
+  Future<void> typeDigits(WidgetTester tester, String digits) async {
+    final field = find.byKey(const ValueKey('code-field'));
+    for (final d in digits.split('')) {
+      final now = tester.widget<TextField>(field).controller!.text + d;
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: now,
+          selection: TextSelection.collapsed(offset: now.length),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  testWidgets(
+    'a wrong code clears the boxes: typing again sends the new code',
+    (tester) async {
+      setup(tester);
+      final server = FakeServer();
+      await http.runWithClient(() async {
+        await _toCodeStep(tester);
+        await fillAndSubmit(tester);
+        final field = find.byKey(const ValueKey('code-field'));
+        await tester.showKeyboard(field);
+        await typeDigits(tester, '111111');
+        await tester.tap(find.byKey(const ValueKey('verify-code')));
+        await settle(tester, 600);
+        expect(find.text('Incorrect code. 4 tries left.'), findsOneWidget);
+        expect(server.bodies['POST /auth/verify-signup']!['otp'], '111111');
+        // boxes are empty and the cursor is back in the first one
+        expect(tester.widget<TextField>(field).controller!.text, '');
+        expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+        await typeDigits(tester, FakeServer.otp);
+        expect(tester.widget<TextField>(field).controller!.text, '123456');
+        await tester.tap(find.byKey(const ValueKey('verify-code')));
+        await settle(tester, 2500);
+        expect(server.bodies['POST /auth/verify-signup']!['otp'], '123456');
+        expect(appState.isGuest, isFalse);
+        expect(tester.takeException(), isNull);
+        appState.stopTicker();
+      }, server.client);
+    },
+  );
+
+  testWidgets('resend clears the boxes and says a new code was sent', (
+    tester,
+  ) async {
+    setup(tester);
+    final server = FakeServer();
+    await http.runWithClient(() async {
+      await _toCodeStep(tester);
+      await fillAndSubmit(tester);
+      final field = find.byKey(const ValueKey('code-field'));
+      await tester.showKeyboard(field);
+      await typeDigits(tester, '4444');
+      await tester.pump(const Duration(seconds: 61));
+      await tester.tap(find.byKey(const ValueKey('resend-code')));
+      await settle(tester, 400);
+      expect(find.text('A new code was sent'), findsOneWidget);
+      expect(tester.widget<TextField>(field).controller!.text, '');
+      expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+      await typeDigits(tester, '123456');
+      expect(tester.widget<TextField>(field).controller!.text, '123456');
+      await tester.pump(const Duration(seconds: 61));
+      appState.stopTicker();
+    }, server.client);
+  });
+
   testWidgets('Change email goes back to the form', (tester) async {
     setup(tester);
     final server = FakeServer();

@@ -43,6 +43,9 @@ class _AuthSheetState extends State<AuthSheet> {
   bool _resending = false;
   String? _codeError;
 
+  /// Bumped after a wrong code or a resend: empties the code boxes.
+  int _codeReset = 0;
+
   @override
   void dispose() {
     _name.dispose();
@@ -156,6 +159,7 @@ class _AuthSheetState extends State<AuthSheet> {
       setState(() {
         _busy = false;
         _codeError = o.error;
+        _codeReset++;
       });
     }
   }
@@ -172,6 +176,7 @@ class _AuthSheetState extends State<AuthSheet> {
       if (r.ok) {
         _resendSeconds = r.resendAfter;
         _resendEpoch++;
+        _codeReset++;
         showToast(tr('A new code was sent', 'নতুন কোড পাঠানো হয়েছে'));
       } else {
         _codeError = r.error;
@@ -204,6 +209,7 @@ class _AuthSheetState extends State<AuthSheet> {
           controller: _code,
           enabled: !_busy,
           error: _codeError,
+          resetSignal: _codeReset,
           onChanged: (_) {
             if (_codeError != null) setState(() => _codeError = null);
           },

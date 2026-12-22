@@ -35,6 +35,9 @@ class _VerifyEmailDialogState extends State<VerifyEmailDialog> {
   late int _resendSeconds = widget.resendSeconds;
   int _epoch = 0;
 
+  /// Bumped after a wrong code or a resend: empties the code boxes.
+  int _codeReset = 0;
+
   @override
   void dispose() {
     _code.dispose();
@@ -62,6 +65,7 @@ class _VerifyEmailDialogState extends State<VerifyEmailDialog> {
       setState(() {
         _busy = false;
         _error = err;
+        _codeReset++;
       });
     }
   }
@@ -82,6 +86,7 @@ class _VerifyEmailDialogState extends State<VerifyEmailDialog> {
       if (r.ok) {
         _resendSeconds = r.resendAfter;
         _epoch++;
+        _codeReset++;
         showToast(tr('A new code was sent', 'নতুন কোড পাঠানো হয়েছে'));
       } else {
         _error = r.error;
@@ -106,6 +111,7 @@ class _VerifyEmailDialogState extends State<VerifyEmailDialog> {
         CodeField(
           controller: _code,
           enabled: !_busy,
+          resetSignal: _codeReset,
           onChanged: (_) {
             if (_error != null) setState(() => _error = null);
           },

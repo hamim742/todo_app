@@ -43,7 +43,16 @@ class _CodeFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final t = extractCode(newValue.text);
+    final old = oldValue.text;
+    // a key pressed on a full code starts a new one instead of being dropped
+    final typedOnFull =
+        old.length == _codeLength &&
+        newValue.text.length > old.length &&
+        newValue.text.startsWith(old) &&
+        newValue.text.length - old.length < _codeLength;
+    final t = extractCode(
+      typedOnFull ? newValue.text.substring(old.length) : newValue.text,
+    );
     return TextEditingValue(
       text: t,
       selection: TextSelection.collapsed(offset: t.length),
@@ -64,10 +73,15 @@ class CodeField extends StatefulWidget {
     this.autofocus = true,
     this.onChanged,
     this.onSubmitted,
+    this.resetSignal = 0,
   });
   final TextEditingController controller;
   final bool enabled, autofocus;
   final String? error;
+
+  /// Change it (e.g. after a wrong code or a resend) to empty all six boxes and put the
+  /// cursor back in the first one, so new typing replaces the old digits.
+  final int resetSignal;
   final ValueChanged<String>? onChanged;
   final VoidCallback? onSubmitted;
 
@@ -112,6 +126,15 @@ class _CodeFieldState extends State<CodeField> with TickerProviderStateMixin {
     }
     if (widget.error != null && widget.error != old.error) {
       _shake.forward(from: 0);
+    }
+    if (widget.resetSignal != old.resetSignal) {
+      // after this frame: the field may only now be enabled again
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.controller.clear();
+        _full = false;
+        if (widget.enabled) _focus.requestFocus();
+      });
     }
   }
 

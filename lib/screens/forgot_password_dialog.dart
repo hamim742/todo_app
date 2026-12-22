@@ -43,6 +43,9 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
   bool _busy = false, _resending = false, _show = false;
   String? _fieldError, _error, _sentTo, _passError, _confirmError, _ticket;
   int _resendSeconds = 60, _resendEpoch = 0;
+
+  /// Bumped after a wrong code or a resend: empties the code boxes.
+  int _codeReset = 0;
   Timer? _advance;
 
   @override
@@ -110,6 +113,7 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
       if (r.ok) {
         _resendSeconds = r.resendAfter;
         _resendEpoch++;
+        _codeReset++;
         showToast(tr('A new code was sent', 'নতুন কোড পাঠানো হয়েছে'));
       } else {
         _error = r.error;
@@ -142,6 +146,7 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
       setState(() {
         _busy = false;
         _error = r.error ?? _generic;
+        _codeReset++;
       });
       return;
     }
