@@ -132,6 +132,8 @@ void main() {
       'salah-duas': IslamicGlyph.salahDua,
       'surahs': IslamicGlyph.surah,
       'daily-duas': IslamicGlyph.daily,
+      'morning-evening': IslamicGlyph.morningEvening,
+      'names99': IslamicGlyph.names99,
       'rules': IslamicGlyph.rules,
       'tasbih': IslamicGlyph.tasbih,
       'qibla': IslamicGlyph.qibla,

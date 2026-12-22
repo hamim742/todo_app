@@ -23,11 +23,17 @@ enum IslamicGlyph {
   /// Ring of prayer beads with a tassel.
   tasbih,
 
-  /// Compass with the Kaaba at the needle's tip.
+  /// Compass whose needle points up-right at a small Kaaba (solid cube with its band) outside the ring.
   qibla,
 
   /// Outline star.
   favourites,
+
+  /// Half sun on the horizon with a small crescent (morning & evening adhkar).
+  morningEvening,
+
+  /// Eight-point star (rub el hizb) outline with a dot in the middle (the 99 names of Allah).
+  names99,
 }
 
 /// One stroke or fill. [stroke] is the line width in the 24-unit box (0 = no outline).
@@ -128,16 +134,37 @@ const Map<IslamicGlyph, List<_El>> _glyphs = {
     _El.path('M12 18.3L9.8 22H14.2Z', fill: true, stroke: 1.2),
   ],
   IslamicGlyph.qibla: [
-    _El.circle(12, 12, 9.6),
-    _El.path('M9.4 5.2H14.6V6.4H9.4Z', fill: true, stroke: 0.6),
-    _El.path('M9.4 7.5H14.6V10H9.4Z', fill: true, stroke: 0.6),
-    _El.path('M12 11.6L14.2 15.3H9.8Z', fill: true, stroke: 1),
-    _El.path('M9.8 15.3L12 19L14.2 15.3', stroke: 1.4),
+    _El.circle(9.6, 14.4, 7.8),
+    _El.path('M13.84 10.16L10.94 15.74L8.26 13.06Z', fill: true, stroke: 1.2),
+    _El.path('M10.94 15.74L6.49 17.51L8.26 13.06', stroke: 1.2),
+    _El.path('M16.8 1.4H22.6V2.8H16.8Z', fill: true, stroke: 0.6),
+    _El.path('M16.8 3.9H22.6V7.2H16.8Z', fill: true, stroke: 0.6),
   ],
   IslamicGlyph.favourites: [
     _El.path(
       'M12 2.6L14.47 9.2L21.51 9.51L15.99 13.9L17.88 20.69L12 16.8L6.12 20.69L8.01 13.9L2.49 9.51L9.53 9.2Z',
     ),
+  ],
+  IslamicGlyph.morningEvening: [
+    _El.path('M4.2 17A4.8 4.8 0 0 1 13.8 17'),
+    _El.path(
+      'M2.8 14.74L1.11 14.13M5.21 11.59L4.18 10.12M9 10.4L9 8.6M12.79 11.59L13.82 10.12M15.2 14.74L16.89 14.13',
+      stroke: 1.6,
+    ),
+    _El.path('M1.5 17H22.5'),
+    _El.path('M6 20.6H18', stroke: 1.6),
+    _El.path(
+      'M18.31 3.01A3.2 3.2 0 1 0 21.71 6.94A2.6 2.6 0 0 1 18.31 3.01Z',
+      fill: true,
+      stroke: 0.8,
+    ),
+  ],
+  IslamicGlyph.names99: [
+    _El.path(
+      'M12 1.39L15.11 4.5L19.5 4.5L19.5 8.89L22.61 12L19.5 15.11L19.5 19.5L15.11 19.5L12 22.61L8.89 19.5L4.5 19.5L4.5 15.11L1.39 12L4.5 8.89L4.5 4.5L8.89 4.5Z',
+      stroke: 1.8,
+    ),
+    _El.circle(12, 12, 1.9, fill: true, stroke: 0),
   ],
 };
 

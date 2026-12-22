@@ -7,6 +7,7 @@ import 'package:app/l10n/lang.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:app/main.dart';
 import 'package:app/models/ibadat.dart';
+import 'package:app/screens/ibadat_names_screen.dart';
 import 'package:app/screens/ibadat_reading.dart';
 import 'package:app/screens/ibadat_rules_screen.dart';
 import 'package:app/screens/ibadat_screen.dart';
@@ -131,6 +132,10 @@ void main() {
         'salah-duas': find.byKey(const ValueKey('ibadat-item-sana')),
         'surahs': find.byKey(const ValueKey('ibadat-item-surah-fatiha')),
         'daily-duas': find.byKey(const ValueKey('ibadat-item-sleep')),
+        'morning-evening': find.byKey(
+          const ValueKey('ibadat-item-sayyidul-istighfar'),
+        ),
+        'names99': find.byKey(const ValueKey('names99-list')),
         'rules': find.byType(IbadatRulesScreen),
         'tasbih': find.byType(TasbihScreen),
         'qibla': find.byType(QiblaScreen),
@@ -640,6 +645,14 @@ void main() {
           }
           await tapKey(t, 'reading-settings');
           expect(t.takeException(), isNull, reason: 'reading settings');
+
+          await pumpScreen(t, const IbadatNamesScreen(), size: size);
+          await t.dragUntilVisible(
+            find.byKey(const ValueKey('name99-12')),
+            find.byKey(const ValueKey('names99-list')),
+            const Offset(0, -300),
+          );
+          expect(t.takeException(), isNull, reason: '99 names');
 
           await pumpScreen(t, const IbadatSearchScreen(), size: size);
           await t.enterText(

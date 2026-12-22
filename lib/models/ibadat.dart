@@ -1,5 +1,5 @@
-// The Ibadat section's content: kalimas, the duas of salah, short surahs, daily duas, dhikr for the tasbih counter,
-// the rak'ah table and step-by-step rules. All of it lives in assets/ibadat/ibadat.json (generated, reviewed
+// The Ibadat section's content: kalimas, the duas of salah, short surahs, daily duas, morning & evening adhkar,
+// the 99 names of Allah, dhikr for the tasbih counter, the rak'ah table and step-by-step rules. All of it lives in assets/ibadat/ibadat.json (generated, reviewed
 // separately — never edited by hand here); this file only parses it.
 
 import 'dart:convert';
@@ -12,12 +12,13 @@ import '../widgets/islamic_icons.dart';
 
 const kIbadatAsset = 'assets/ibadat/ibadat.json';
 
-/// The four reading lists. [jsonKey] is the list's key in the JSON.
+/// The reading lists. [jsonKey] is the list's key in the JSON.
 enum IbadatCategory {
   kalima('kalimas'),
   salahDua('salah_duas'),
   surah('surahs'),
-  daily('daily_duas');
+  daily('daily_duas'),
+  morning('morning_evening');
 
   const IbadatCategory(this.jsonKey);
   final String jsonKey;
@@ -27,6 +28,7 @@ enum IbadatCategory {
     salahDua => tr('Duas of salah', 'নামাজের দোয়া'),
     surah => tr('Surahs for salah', 'নামাজের সূরা'),
     daily => tr('Daily duas', 'দৈনন্দিন দোয়া'),
+    morning => tr('Morning & evening', 'সকাল-সন্ধ্যার আমল'),
   };
 
   /// The list's glyph — draw it with `IslamicIcon(category.icon)`.
@@ -35,6 +37,7 @@ enum IbadatCategory {
     salahDua => IslamicGlyph.salahDua,
     surah => IslamicGlyph.surah,
     daily => IslamicGlyph.daily,
+    morning => IslamicGlyph.morningEvening,
   };
 }
 
@@ -67,6 +70,10 @@ class IbadatItem {
     this.whenEn,
     this.ref,
     this.repeat,
+    this.sourceUrl,
+    this.gradeNote,
+    this.gradeNoteEn,
+    this.links = const [],
   });
 
   factory IbadatItem.fromJson(Map<String, dynamic> j, IbadatCategory c) =>
@@ -84,6 +91,10 @@ class IbadatItem {
         whenEn: _opt(j, 'when_en'),
         ref: _opt(j, 'ref'),
         repeat: (j['repeat'] as num?)?.toInt(),
+        sourceUrl: _opt(j, 'source_url'),
+        gradeNote: _opt(j, 'grade_note'),
+        gradeNoteEn: _opt(j, 'grade_note_en'),
+        links: [for (final l in (j['links'] as List? ?? const [])) '$l'],
       );
 
   final String id;
@@ -93,6 +104,21 @@ class IbadatItem {
 
   /// How many times it is said (e.g. 3 in rukūʿ), when the content says so.
   final int? repeat;
+
+  /// Where the source can be read online (sunnah.com, quran.com…): the ref becomes a link.
+  final String? sourceUrl;
+
+  /// A short note on the hadith's grade / wording, shown small under the source.
+  final String? gradeNote;
+
+  /// English version of [gradeNote] (shown in the English UI when present).
+  final String? gradeNoteEn;
+
+  /// The note in the current UI language.
+  String? get gradeNoteText => isBn ? gradeNote : (gradeNoteEn ?? gradeNote);
+
+  /// Ids of related items or dhikr (the three Quls → their surahs, a dhikr → the tasbih counter).
+  final List<String> links;
 
   String get title => tr(titleEn, titleBn);
   String get pron => tr(pronEn, pronBn);
@@ -233,6 +259,18 @@ const ibadatAliases = <List<String>>[
   ],
   ['qunut', 'qunoot', 'kunut', 'কুনুত'],
   ['tashahhud', 'tashahud', 'attahiyatu', 'তাশাহহুদ', 'আত্তাহিয়্যাতু'],
+  [
+    'sayyidul',
+    'sayyid',
+    'saiyidul',
+    'sayedul',
+    'সাইয়্যিদুল',
+    'সাইয়েদুল',
+    'সায়্যিদুল',
+  ],
+  ['istighfar', 'istigfar', 'estegfar', 'istegfar', 'ইস্তিগফার', 'ইস্তেগফার'],
+  ['morning', 'sokal', 'shokal', 'সকাল', 'সকালে'],
+  ['evening', 'sondha', 'shondha', 'সন্ধ্যা', 'সন্ধ্যায়'],
 ];
 
 final _foldedAliases = [
@@ -412,6 +450,114 @@ class RuleSection {
   }
 }
 
+/// One of the 99 names of Allah.
+class Name99 {
+  Name99({
+    required this.n,
+    required this.arabic,
+    required this.bn,
+    required this.en,
+    required this.meaningBn,
+    required this.meaningEn,
+  });
+
+  factory Name99.fromJson(Map<String, dynamic> j) => Name99(
+    n: (j['n'] as num?)?.toInt() ?? 0,
+    arabic: _s(j, 'arabic'),
+    bn: _s(j, 'bn'),
+    en: _s(j, 'en'),
+    meaningBn: _s(j, 'meaning_bn'),
+    meaningEn: _s(j, 'meaning_en'),
+  );
+
+  /// Its number in the list, 1…99.
+  final int n;
+  final String arabic, bn, en, meaningBn, meaningEn;
+
+  /// The transliteration in the app's language.
+  String get name => tr(en, bn);
+  String get meaning => tr(meaningEn, meaningBn);
+
+  late final String _haystack = foldForSearch(
+    [bn, en, meaningBn, meaningEn, arabic].join('\n'),
+  );
+
+  /// Every word of [folded] (or an alias of it) is in the name, its meaning or its Arabic.
+  bool matchesWords(String folded) {
+    final words = folded.split(' ').where((w) => w.isNotEmpty).toList();
+    return words.isNotEmpty &&
+        words.every((w) => expandSearchQuery(w).any(_haystack.contains));
+  }
+}
+
+/// The 99 names with where they come from and the notes on the list's grading and numbering.
+@immutable
+class Names99 {
+  const Names99({
+    required this.source,
+    required this.sourceUrl,
+    required this.gradingNoteBn,
+    required this.gradingNoteEn,
+    required this.editionNote,
+    this.editionNoteBn = '',
+    required this.names,
+  });
+
+  factory Names99.fromJson(Map<String, dynamic> j) => Names99(
+    source: _s(j, 'source'),
+    sourceUrl: _opt(j, 'source_url'),
+    gradingNoteBn: _s(j, 'grading_note_bn'),
+    gradingNoteEn: _s(j, 'grading_note_en'),
+    editionNote: _s(j, 'edition_note'),
+    editionNoteBn: _s(j, 'edition_note_bn'),
+    names: [
+      for (final e in (j['names'] as List? ?? const []))
+        Name99.fromJson((e as Map).cast<String, dynamic>()),
+    ],
+  );
+
+  static const empty = Names99(
+    source: '',
+    sourceUrl: null,
+    gradingNoteBn: '',
+    gradingNoteEn: '',
+    editionNote: '',
+    names: [],
+  );
+
+  final String source, gradingNoteBn, gradingNoteEn, editionNote, editionNoteBn;
+
+  /// The edition note in the current UI language.
+  String get editionNoteText =>
+      isBn && editionNoteBn.isNotEmpty ? editionNoteBn : editionNote;
+  final String? sourceUrl;
+  final List<Name99> names;
+
+  String get gradingNote => tr(gradingNoteEn, gradingNoteBn);
+
+  /// Names matching [query]: a number ("৯৯" or "99") finds that name; otherwise every word must be in the
+  /// transliteration (either language), the meaning or the Arabic.
+  List<Name99> search(String query) {
+    final digits = query.trim().replaceAllMapped(
+      RegExp('[০-৯]'),
+      (m) => '${m[0]!.codeUnitAt(0) - 0x09E6}',
+    );
+    if (RegExp(r'^\d+$').hasMatch(digits)) {
+      final k = int.parse(digits);
+      return [
+        for (final x in names)
+          if (x.n == k) x,
+      ];
+    }
+    final q = foldForSearch(digits);
+    if (q.isEmpty) return const [];
+    return [
+      for (final x in names)
+        if (x.matchesWords(q)) x,
+    ];
+  }
+}
+
 /// Everything in ibadat.json.
 class IbadatContent {
   IbadatContent._({
@@ -425,6 +571,7 @@ class IbadatContent {
     required this.rakats,
     required this.rakatKinds,
     required this.rules,
+    this.names99 = Names99.empty,
   }) : _lists = lists {
     for (final l in lists.values) {
       for (final it in l) {
@@ -462,6 +609,9 @@ class IbadatContent {
           ),
       },
       rules: [for (final e in list('rules')) RuleSection.fromJson(e)],
+      names99: j['names99'] is Map
+          ? Names99.fromJson((j['names99'] as Map).cast<String, dynamic>())
+          : Names99.empty,
     );
   }
 
@@ -480,6 +630,9 @@ class IbadatContent {
   final List<RakatWaqt> rakats;
   final Map<String, ({String bn, String en})> rakatKinds;
   final List<RuleSection> rules;
+
+  /// The 99 names of Allah (empty if the JSON has none).
+  final Names99 names99;
 
   String get note => tr(noteEn, noteBn);
 
@@ -546,13 +699,20 @@ class IbadatContent {
     return pool[(day + now.year) % pool.length];
   }
 
-  /// Rule links that point to no item (should be empty; checked by a test).
+  /// Rule links that point to no item, and item links that point to neither an item nor a dhikr (should be
+  /// empty; checked by a test).
   List<String> brokenLinks() => [
     for (final r in rules)
       for (final l in [...r.steps, ...r.notes])
         for (final id in l.links)
           if (item(id) == null) '${r.id}→$id',
+    for (final i in allItems)
+      for (final id in i.links)
+        if (item(id) == null && dhikrById(id) == null) '${i.id}→$id',
   ];
+
+  /// The 99 names matching [query] (see [Names99.search]).
+  List<Name99> searchNames(String query) => names99.search(query);
 
   // ------------------------------------------------------------------ loading
   static Future<IbadatContent>? _cache;

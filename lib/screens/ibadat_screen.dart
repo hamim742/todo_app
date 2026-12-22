@@ -1,5 +1,6 @@
 // The "ইবাদত" tab: the next prayer (→ prayer times), the dua of the day, and tiles for kalimas, the duas and
-// surahs of salah, daily duas, how to pray, the tasbih counter, the Qibla and favourites.
+// surahs of salah, daily duas, morning & evening adhkar, the 99 names, how to pray, the tasbih counter, the Qibla
+// and favourites.
 
 import 'dart:async';
 
@@ -15,6 +16,7 @@ import '../utils/prayer_alarms.dart' show waqtName;
 import '../utils/prayer_anchor.dart' show prayerTimeLabel;
 import '../utils/ramadan.dart' show countdownLabel;
 import '../widgets/islamic_icons.dart';
+import 'ibadat_names_screen.dart';
 import 'ibadat_reading.dart';
 import 'ibadat_rules_screen.dart';
 import 'prayer_times_screen.dart';
@@ -171,6 +173,26 @@ class _IbadatScreenState extends State<IbadatScreen> {
         ),
         color: AppColors.today(b),
         onTap: () => openIbadatList(context, IbadatCategory.daily),
+      ),
+      _Tile(
+        id: 'morning-evening',
+        icon: IbadatCategory.morning.icon,
+        title: IbadatCategory.morning.title,
+        subtitle: count(
+          c.itemsOf(IbadatCategory.morning).length,
+          'adhkar',
+          'আমল',
+        ),
+        color: AppColors.tomorrow(b),
+        onTap: () => openIbadatList(context, IbadatCategory.morning),
+      ),
+      _Tile(
+        id: 'names99',
+        icon: IslamicGlyph.names99,
+        title: tr('99 Names of Allah', 'আল্লাহর ৯৯ নাম'),
+        subtitle: tr('Asmā’ul Ḥusnā', 'আসমাউল হুসনা'),
+        color: AppColors.warn(b),
+        onTap: () => openIbadatNames(context),
       ),
       _Tile(
         id: 'rules',
@@ -451,8 +473,8 @@ class _SearchBox extends StatelessWidget {
               Expanded(
                 child: Text(
                   tr(
-                    'Search duas, surahs, kalimas…',
-                    'দোয়া, সূরা, কালেমা খুঁজুন…',
+                    'Search duas, surahs, kalimas, names…',
+                    'দোয়া, সূরা, কালেমা, নাম খুঁজুন…',
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
