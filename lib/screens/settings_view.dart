@@ -1102,6 +1102,33 @@ class _SettingsViewState extends State<SettingsView>
                   : appState.ramadanDistrict.en,
               onTap: () => openPrayerTimes(context),
             ),
+            // the same switch as on the Prayer times page (both read appState, so they stay in sync)
+            SettingsRow(
+              key: const ValueKey('settings-prayer-toggle'),
+              icon: Icons.alarm_on_rounded,
+              title: tr(
+                'Reminders by prayer time',
+                'নামাজের সময় ধরে রিমাইন্ডার',
+              ),
+              subtitle: tr(
+                '“By prayer time” in the task form and on task cards',
+                'কাজের ফর্মে “নামাজ ধরে” আর কাজের কার্ডে নামাজের সময়',
+              ),
+              color: AppColors.today(b),
+              showChevron: false,
+              trailing: Switch(
+                key: const ValueKey('settings-prayer-switch'),
+                value: appState.prayerTimesEnabled,
+                onChanged: (v) {
+                  HapticFeedback.selectionClick();
+                  appState.setPrayerTimesEnabled(v);
+                },
+              ),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                appState.setPrayerTimesEnabled(!appState.prayerTimesEnabled);
+              },
+            ),
             SettingsRow(
               key: const ValueKey('calendar-row'),
               icon: Icons.calendar_month_rounded,

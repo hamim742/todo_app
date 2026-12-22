@@ -28,6 +28,7 @@ import '../utils/prayer_times.dart';
 import '../utils/ramadan.dart';
 import '../utils/repeat.dart';
 import '../utils/sign_in_method.dart';
+import '../utils/task_status.dart';
 
 enum StartStatus { starting, ready, failed }
 
@@ -557,10 +558,10 @@ class AppState extends ChangeNotifier {
   List<Task> get today => _on(0);
   List<Task> get tomorrow => _on(1);
   List<Task> get upcoming =>
-      tasks.where((t) => !t.completed && !t.isMissed).toList()
+      tasks.where((t) => !t.completed && !t.isMissedNow).toList()
         ..sort((a, b) => a.dueAt.compareTo(b.dueAt));
   List<Task> get missed =>
-      tasks.where((t) => t.isMissed).toList()
+      tasks.where((t) => t.isMissedNow).toList()
         ..sort((a, b) => b.dueAt.compareTo(a.dueAt));
   List<Task> get completed => tasks.where((t) => t.completed).toList()
     ..sort(

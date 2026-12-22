@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:app/l10n/lang.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:app/main.dart';
 import 'package:app/models/ibadat.dart';
 import 'package:app/screens/ibadat_reading.dart';
@@ -166,6 +167,44 @@ void main() {
           const Offset(0, -300),
         );
         expect(find.byKey(const ValueKey('prayer-toggle')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'the prayer card wraps instead of cutting the time (320dp, font 1.3)',
+      (t) async {
+        appLang.value = AppLang.bn;
+        t.view.physicalSize = const Size(320, 900);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        await t.pumpWidget(
+          MaterialApp(
+            key: UniqueKey(),
+            theme: buildTheme(Brightness.light),
+            builder: (c, child) => MediaQuery(
+              data: MediaQuery.of(c)
+                  .copyWith(textScaler: const TextScaler.linear(1.3)),
+              child: child!,
+            ),
+            home: const IbadatScreen(),
+          ),
+        );
+        await settle(t, 500);
+        expect(t.takeException(), isNull);
+        for (final key in ['ibadat-next-prayer', 'ibadat-next-countdown']) {
+          final p = t.renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(RichText),
+            ),
+          );
+          expect(
+            p.didExceedMaxLines,
+            isFalse,
+            reason: '$key ${textOf(t, key)} ${p.size}',
+          );
+          expect(textOf(t, key), isNot(contains('…')), reason: key);
+        }
       },
     );
 

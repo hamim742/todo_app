@@ -347,7 +347,8 @@ void main() {
           expect(await f, isNull);
           expect(s.busyIds, isEmpty);
           expect(s.tasks.single.snoozedUntil, isNotNull);
-          expect(s.tasks.single.isMissed, isTrue, reason: 'deadline unchanged');
+          // the deadline itself is unchanged, but while the snooze runs the task is not shown as missed
+          expect(s.tasks.single.isMissed, isFalse, reason: 'snoozed, not missed');
           expect(server.requests, contains('POST /tasks/${t.id}/snooze'));
           expect(server.bodies['POST /tasks/${t.id}/snooze']!['minutes'], 10);
         }, () => server.client());

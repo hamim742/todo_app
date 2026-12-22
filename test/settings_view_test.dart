@@ -292,6 +292,45 @@ void main() {
     },
   );
 
+  testWidgets(
+    'prayer-time reminders switch is right in Settings and syncs with Prayer times',
+    (tester) async {
+      setup(tester);
+      final server = FakeServer();
+      await http.runWithClient(() async {
+        await openSettings(tester);
+        final sw = find.byKey(const ValueKey('settings-prayer-switch'));
+        await scrollTo(tester, sw);
+        expect(appState.prayerTimesEnabled, isTrue);
+        expect(tester.widget<Switch>(sw).value, isTrue);
+        await tester.tap(sw);
+        await settle(tester, 400);
+        expect(appState.prayerTimesEnabled, isFalse);
+        expect(tester.widget<Switch>(sw).value, isFalse);
+        // the Prayer times page shows the same state
+        await tester.tap(find.byKey(const ValueKey('prayer-row')));
+        await settle(tester, 1200);
+        final page = find.descendant(
+          of: find.byKey(const ValueKey('prayer-toggle')),
+          matching: find.byType(Switch),
+        );
+        await tester.dragUntilVisible(
+          find.byKey(const ValueKey('prayer-toggle')),
+          find.byType(Scrollable).last,
+          const Offset(0, -300),
+        );
+        expect(tester.widget<Switch>(page).value, isFalse);
+        await tester.tap(page);
+        await settle(tester, 400);
+        expect(appState.prayerTimesEnabled, isTrue);
+        await tester.pageBack();
+        await settle(tester, 1000);
+        expect(tester.widget<Switch>(sw).value, isTrue);
+        expect(tester.takeException(), isNull);
+      }, server.client);
+    },
+  );
+
   testWidgets('default reminder row opens a picker and saves the choice', (
     tester,
   ) async {

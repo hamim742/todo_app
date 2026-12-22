@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
@@ -54,6 +55,10 @@ String priorityLabel(String p) => switch (p) {
   'high' => tr('High', 'বেশি'),
   _ => tr('Medium', 'মাঝারি'),
 };
+
+/// The form's clock; tests replace it to pin "now".
+@visibleForTesting
+DateTime Function() taskFormNow = DateTime.now;
 
 /// [prefill] (from a spoken sentence) fills the new-task form so the user can review and save it.
 Future<void> showTaskForm(
@@ -121,6 +126,22 @@ class _TaskFormState extends State<_TaskForm> {
   bool _busy = false;
   String? _titleError, _timeError, _error;
   bool _customDay = false, _customTime = false;
+
+  /// A night hour (রাত ১২–৩) picked for today after it passed was moved to the coming night.
+  bool _nightHint = false;
+
+  /// A new repeating task whose chosen time already passed starts at its next occurrence
+  /// instead of being refused. Null when nothing needs to move.
+  DateTime? _rolledStart(DateTime now) {
+    if (_task != null || _repeat == 'none' || _due.isAfter(now)) return null;
+    return nextOccurrence(
+      _due,
+      _repeat,
+      now,
+      localToUtcDays(_days, _due),
+      _due.day,
+    );
+  }
 
   /// The user picked a day / time / prayer by hand — Save must not overwrite it with what the title says.
   bool _whenTouched = false;
@@ -236,7 +257,7 @@ class _TaskFormState extends State<_TaskForm> {
   });
 
   static DateTime _defaultDue() {
-    final n = DateTime.now().add(const Duration(hours: 1));
+    final n = taskFormNow().add(const Duration(hours: 1));
     return DateTime(n.year, n.month, n.day, n.hour);
   }
 
@@ -261,6 +282,7 @@ class _TaskFormState extends State<_TaskForm> {
         : DateTime(day.year, day.month, day.day, _due.hour, _due.minute);
     _customDay = custom;
     _timeError = null;
+    _nightHint = false;
   });
 
   void _setTime(int h, int m, {bool custom = false}) => setState(() {
@@ -269,14 +291,15 @@ class _TaskFormState extends State<_TaskForm> {
     _anchor = null; // a clock time unties it from the prayer
     _customTime = custom;
     _timeError = null;
+    _nightHint = false;
   });
 
   Future<void> _pickDate() async {
     final date = await showDatePicker(
       context: context,
       initialDate: _due,
-      firstDate: DateTime.now().subtract(const Duration(days: 1)),
-      lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
+      firstDate: taskFormNow().subtract(const Duration(days: 1)),
+      lastDate: taskFormNow().add(const Duration(days: 365 * 5)),
     );
     if (date != null) _setDay(date, custom: true);
   }
@@ -286,7 +309,35 @@ class _TaskFormState extends State<_TaskForm> {
       context,
       initial: TimeOfDay.fromDateTime(_due),
     );
-    if (time != null) _setTime(time.hour, time.minute, custom: true);
+    if (time == null || !mounted) return;
+    final now = taskFormNow();
+    // "রাত ১টা" picked for today when 1 AM is already behind us means the coming night
+    final tonight =
+        time.hour <= 3 &&
+        _anchor == null &&
+        dayDiff(_due, now) == 0 &&
+        !DateTime(
+          now.year,
+          now.month,
+          now.day,
+          time.hour,
+          time.minute,
+        ).isAfter(now);
+    if (tonight) {
+      final next = DateTime(now.year, now.month, now.day + 1);
+      _setDay(next);
+    }
+    _setTime(time.hour, time.minute, custom: true);
+    if (tonight) setState(() => _nightHint = true);
+  }
+
+  /// One-off task with a past time: same clock time, tomorrow.
+  void _sameTimeTomorrow() {
+    HapticFeedback.selectionClick();
+    final now = taskFormNow();
+    var day = DateTime(_due.year, _due.month, _due.day + 1);
+    if (dayDiff(day, now) < 1) day = DateTime(now.year, now.month, now.day + 1);
+    _setDay(day);
   }
 
   /// "আসরের পরে" etc.: the five prayers for the chosen day, each with before / at / after.
@@ -418,7 +469,8 @@ class _TaskFormState extends State<_TaskForm> {
       _titleError = title.isEmpty
           ? tr('Give your task a name', 'কাজের একটা নাম দিন')
           : null;
-      _timeError = (_task == null && !_due.isAfter(DateTime.now()))
+      _timeError =
+          (_task == null && _repeat == 'none' && !_due.isAfter(taskFormNow()))
           ? tr(
               'That time has already passed — pick a later time',
               'এই সময় পার হয়ে গেছে — পরের কোনো সময় দিন',
@@ -427,6 +479,10 @@ class _TaskFormState extends State<_TaskForm> {
       _error = null;
     });
     if (_titleError != null || _timeError != null) return;
+
+    // a repeating task whose time today already passed starts at its next occurrence
+    final rolled = _rolledStart(taskFormNow());
+    if (rolled != null) _due = rolled;
 
     setState(() => _busy = true);
     final notes = _notes.text.trim();
@@ -464,6 +520,34 @@ class _TaskFormState extends State<_TaskForm> {
         _error = err;
       });
     }
+  }
+
+  /// One quiet line under the time: a repeating task rolled to its next occurrence, or a
+  /// night hour that was read as the coming night.
+  String? _timeNote(DateTime now) {
+    final rolled = _rolledStart(now);
+    if (rolled != null) {
+      final when = isBn
+          ? '${relativeDay(rolled, now)} ${timeLabel(rolled)}'
+          : '${relativeDay(rolled, now)} at ${timeLabel(rolled)}';
+      return dayDiff(_due, now) == 0
+          ? tr(
+              "Today's time has passed — starts $when",
+              'আজকের সময় পেরিয়ে গেছে — $when থেকে শুরু',
+            )
+          : tr(
+              'That time has passed — starts $when',
+              'এই সময় পেরিয়ে গেছে — $when থেকে শুরু',
+            );
+    }
+    if (_nightHint && _anchor == null) {
+      final h = _due.hour % 12 == 0 ? 12 : _due.hour % 12;
+      return tr(
+        '$h AM means the coming night (tomorrow\'s date)',
+        'রাত ${n(h)}টা মানে আজ রাতের পরের ${n(h)}টা (আগামীকাল তারিখ)',
+      );
+    }
+    return null;
   }
 
   Widget _label(String text) => Padding(
@@ -535,7 +619,7 @@ class _TaskFormState extends State<_TaskForm> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final now = DateTime.now();
+    final now = taskFormNow();
     final diff = dayDiff(_due, now);
     final goals = appState.goals;
 
@@ -704,12 +788,54 @@ class _TaskFormState extends State<_TaskForm> {
                   ? const SizedBox(width: double.infinity)
                   : Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        _timeError!,
-                        style: TextStyle(color: scheme.error, fontSize: 12.5),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _timeError!,
+                            style: TextStyle(
+                              color: scheme.error,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                          if (_repeat == 'none')
+                            TextButton.icon(
+                              key: const ValueKey('same-time-tomorrow'),
+                              onPressed: _sameTimeTomorrow,
+                              icon: const Icon(Icons.redo_rounded, size: 18),
+                              label: Text(
+                                tr('Same time tomorrow', 'আগামীকাল একই সময়ে'),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
             ),
+            if (_timeNote(now) case final note?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 16,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        note,
+                        key: const ValueKey('time-note'),
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 10),
             _Flash(
               active: _flash.contains('when'),

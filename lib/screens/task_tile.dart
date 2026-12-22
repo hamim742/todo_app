@@ -11,6 +11,7 @@ import '../widgets/common.dart';
 import 'snooze_sheet.dart';
 import 'task_form.dart';
 import '../l10n/lang.dart';
+import '../utils/task_status.dart';
 
 class TaskCard extends StatelessWidget {
   const TaskCard({
@@ -68,7 +69,7 @@ class TaskCard extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final now = DateTime.now();
     final done = task.completed;
-    final missed = task.isMissed;
+    final missed = task.missedAt(now);
     final section = sectionFor(task.dueAt, missed: missed, now: now);
     final accent = sectionColor(section, Theme.of(context).brightness);
     final tomorrow = section == DaySection.tomorrow && !done;
@@ -392,14 +393,15 @@ class _DoneChip extends StatelessWidget {
   }
 }
 
-/// "Snoozed until 10:42 PM" pill, shown while a snooze is pending.
+/// Amber "Snoozed until 10:42 PM" / "স্নুজ · রাত ১০:৪২ পর্যন্ত" pill, shown while a snooze is pending
+/// (a snoozed task whose time passed shows this instead of red "মিস").
 class _SnoozeChip extends StatelessWidget {
   const _SnoozeChip({super.key, required this.until});
   final DateTime until;
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    final primary = AppColors.warn(Theme.of(context).brightness);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -415,7 +417,7 @@ class _SnoozeChip extends StatelessWidget {
             child: Text(
               tr(
                 'Snoozed until ${timeLabel(until)}',
-                '${timeLabel(until)} পর্যন্ত স্নুজ',
+                'স্নুজ · ${timeLabel(until)} পর্যন্ত',
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

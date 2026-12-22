@@ -98,7 +98,11 @@ class Task {
   );
 
   /// "Missed" is derived: not completed and the time has already passed.
-  bool get isMissed => !completed && dueAt.isBefore(DateTime.now());
+  /// A task snoozed into the future is not missed yet (it rings again at the snooze time).
+  bool get isMissed {
+    final now = DateTime.now();
+    return !completed && dueAt.isBefore(now) && !isSnoozed(now);
+  }
 
   /// When the alarm rings: the snooze time while a snooze is pending, otherwise `dueAt - remindBefore`.
   DateTime get ringAt => ringAtFor(DateTime.now());

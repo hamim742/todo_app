@@ -88,7 +88,9 @@ void main() {
       expect(server.requests, contains('POST /auth/resend-signup-otp'));
       expect(resend().onPressed, isNull, reason: 'countdown restarts');
 
-      // wrong code
+      // the resend emptied the boxes; a wrong code
+      expect(tester.widget<TextField>(field).controller!.text, '');
+      await tester.enterText(field, '987654');
       await tester.tap(find.byKey(const ValueKey('verify-code')));
       await settle(tester, 600);
       expect(find.text('Incorrect code. 4 tries left.'), findsOneWidget);

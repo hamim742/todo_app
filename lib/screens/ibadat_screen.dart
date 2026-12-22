@@ -356,11 +356,12 @@ class _NextPrayerCardState extends State<NextPrayerCard> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
+                      // wraps instead of cutting the time off (narrow screen / large font)
                       Text(
                         '$name · ${prayerTimeLabel(st.next, st.nextAt)}',
                         key: const ValueKey('ibadat-next-prayer'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: 3,
+                        softWrap: true,
                         style: const TextStyle(
                           color: white,
                           fontSize: 19,
@@ -370,25 +371,17 @@ class _NextPrayerCardState extends State<NextPrayerCard> {
                       Text(
                         tr('in $left', 'শুরু হতে $left'),
                         key: const ValueKey('ibadat-next-countdown'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: 3,
+                        softWrap: true,
                         style: const TextStyle(
                           color: AppColors.aqua,
                           fontWeight: FontWeight.w700,
                           fontSize: 13.5,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 6),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 96),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
+                      const SizedBox(height: 4),
+                      // district and the way in to every time: under the text, so the time has the full width
                       Row(
-                        mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(
                             Icons.place_rounded,
@@ -409,14 +402,12 @@ class _NextPrayerCardState extends State<NextPrayerCard> {
                               ),
                             ),
                           ),
+                          Text(
+                            ' · ${tr('All times', 'সব সময়')}',
+                            maxLines: 1,
+                            style: TextStyle(color: soft, fontSize: 12),
+                          ),
                         ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        tr('All times', 'সব সময়'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: soft, fontSize: 12),
                       ),
                     ],
                   ),

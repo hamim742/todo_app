@@ -28,6 +28,7 @@ import 'settings_view.dart';
 import 'task_form.dart';
 import 'voice_sheet.dart';
 import 'task_tile.dart';
+import '../utils/task_status.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -534,7 +535,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _todayTab() {
     final now = DateTime.now();
     final today = appState.today;
-    final todayOpen = today.where((t) => !t.isMissed).toList();
+    // a snoozed task is not "missed": it stays in Today (with its amber snooze chip), even one from an earlier day
+    final todayOpen = [
+      ...appState.tasks.where(
+        (t) => t.isSnoozed(now) && dayDiff(t.dueAt, now) < 0,
+      ),
+      ...today.where((t) => !t.isMissedNow),
+    ];
     final tomorrow = appState.tomorrow;
     final b = Theme.of(context).brightness;
     final overdue = appState.missed;

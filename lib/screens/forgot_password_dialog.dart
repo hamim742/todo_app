@@ -283,6 +283,7 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
         CodeField(
           controller: _code,
           enabled: !_busy,
+          resetSignal: _codeReset,
           onChanged: (_) {
             if (_error != null) setState(() => _error = null);
           },

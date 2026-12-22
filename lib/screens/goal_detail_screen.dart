@@ -10,6 +10,7 @@ import '../widgets/common.dart';
 import 'goals_view.dart';
 import 'task_form.dart';
 import 'task_tile.dart';
+import '../utils/task_status.dart';
 
 void openGoalDetail(BuildContext context, String goalId) =>
     Navigator.of(context).push(
@@ -54,9 +55,9 @@ class GoalDetailScreen extends StatelessWidget {
     final text = Theme.of(context).textTheme;
 
     final mine = appState.tasks.where((t) => t.goalId == g.id).toList();
-    final todo = mine.where((t) => !t.completed && !t.isMissed).toList()
+    final todo = mine.where((t) => !t.completed && !t.isMissedNow).toList()
       ..sort((a, c) => a.dueAt.compareTo(c.dueAt));
-    final missed = mine.where((t) => t.isMissed).toList()
+    final missed = mine.where((t) => t.isMissedNow).toList()
       ..sort((a, c) => a.dueAt.compareTo(c.dueAt));
     final done = mine.where((t) => t.completed).toList()
       ..sort(
