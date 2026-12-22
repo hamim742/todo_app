@@ -2184,6 +2184,7 @@ class AppState extends ChangeNotifier {
             original.repeat,
             now,
             original.repeatDays,
+            original.repeatMonthDay,
           ),
           original.anchor,
         ),

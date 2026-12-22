@@ -41,7 +41,7 @@ void showToast(String message, {bool error = false}) {
     );
 }
 
-void showUndo(String message, VoidCallback onUndo) {
+void showUndo(String message, VoidCallback onUndo, {Duration? duration}) {
   final m = messengerKey.currentState;
   if (m == null) return;
   m
@@ -49,7 +49,7 @@ void showUndo(String message, VoidCallback onUndo) {
     ..showSnackBar(
       SnackBar(
         content: Text(message, maxLines: 1, overflow: TextOverflow.ellipsis),
-        duration: AppState.undoWindow,
+        duration: duration ?? AppState.undoWindow,
         action: SnackBarAction(
           label: tr('Undo', 'ফিরিয়ে আনুন'),
           onPressed: onUndo,

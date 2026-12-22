@@ -162,6 +162,7 @@ List<PlannedAlarm> planTaskAlarms(Iterable<Task> tasks, DateTime now) {
       h.repeat,
       now,
       days: h.repeatDays,
+      monthDay: h.repeatMonthDay,
       // Android has no 64-alarm cap, so a repeating task keeps ringing for ~a month even if the app stays closed
       count: (!kIsWeb && Platform.isAndroid) ? 30 : 3,
       within: Duration(days: (!kIsWeb && Platform.isAndroid) ? 30 : 8),

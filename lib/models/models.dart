@@ -8,6 +8,7 @@ class Task {
     required this.completed,
     this.repeat = 'none',
     this.repeatDays = const [],
+    this.repeatMonthDay,
     this.description,
     this.goalId,
     this.snoozedUntil,
@@ -25,6 +26,10 @@ class Task {
 
   /// For repeat 'weekdays': the days it rings, as UTC weekdays 0 (Sun) … 6 (Sat) — see utils/repeat.dart.
   final List<int> repeatDays;
+
+  /// For repeat 'monthly' / 'yearly': the series' day of the month (set by the server), so a 31st bill goes
+  /// Jan 31 → Feb 28 → Mar 31 instead of sticking to the 28th. Null for older tasks: the date's own day is used.
+  final int? repeatMonthDay;
   final bool completed;
   final String? goalId;
 
@@ -48,6 +53,7 @@ class Task {
     'status': completed ? 'completed' : 'pending',
     'repeat': repeat,
     if (repeatDays.isNotEmpty) 'repeatDays': repeatDays,
+    if (repeatMonthDay != null) 'repeatMonthDay': repeatMonthDay,
     'goalId': goalId,
     'snoozedUntil': snoozedUntil?.toUtc().toIso8601String(),
     'completedAt': completedAt?.toUtc().toIso8601String(),
@@ -64,6 +70,7 @@ class Task {
     String? priority,
     String? repeat,
     List<int>? repeatDays,
+    int? repeatMonthDay,
     String? goalId,
     bool clearGoal = false,
     bool? completed,
@@ -83,6 +90,7 @@ class Task {
     completed: completed ?? this.completed,
     repeat: repeat ?? this.repeat,
     repeatDays: repeatDays ?? this.repeatDays,
+    repeatMonthDay: repeatMonthDay ?? this.repeatMonthDay,
     goalId: clearGoal ? null : (goalId ?? this.goalId),
     snoozedUntil: clearSnooze ? null : (snoozedUntil ?? this.snoozedUntil),
     completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
@@ -116,6 +124,7 @@ class Task {
       for (final d in (j['repeatDays'] as List? ?? const []))
         if (d is num) d.toInt(),
     ],
+    repeatMonthDay: (j['repeatMonthDay'] as num?)?.toInt(),
     goalId: j['goalId'] as String?,
     snoozedUntil: j['snoozedUntil'] == null
         ? null

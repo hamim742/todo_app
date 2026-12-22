@@ -24,9 +24,35 @@ Set<int> utcToLocalDays(Iterable<int> utcDays, DateTime due) {
   return {for (final d in utcDays) (d + shift) % 7};
 }
 
-/// Next occurrence of a repeating task — the same arithmetic as the server (backend task.service `advance`),
-/// done in UTC. [days] is used by 'weekdays' (UTC weekdays, see [localToUtcDays]).
-DateTime advanceRepeat(DateTime d, String repeat, [List<int> days = const []]) {
+/// Next occurrence of a repeating task — the same arithmetic as the server (backend task.service `advance`).
+/// Daily / weekly / weekdays step in UTC ([days] are UTC weekdays, see [localToUtcDays]); monthly and yearly work on
+/// the phone's own calendar and keep the series' day of the month [monthDay] (31 → Feb 28 → Mar 31).
+DateTime advanceRepeat(
+  DateTime d,
+  String repeat, [
+  List<int> days = const [],
+  int? monthDay,
+]) {
+  if (repeat == 'monthly' || repeat == 'yearly') {
+    final l = d.toLocal();
+    final day = monthDay ?? l.day;
+    final y = l.year + (repeat == 'yearly' ? 1 : 0);
+    final m = l.month + (repeat == 'monthly' ? 1 : 0);
+    final last = DateTime(
+      y,
+      m + 1,
+      0,
+    ).day; // DateTime rolls month 13 into next year
+    return DateTime(
+      y,
+      m,
+      day < last ? day : last,
+      l.hour,
+      l.minute,
+      l.second,
+      l.millisecond,
+    );
+  }
   final u = d.toUtc();
   DateTime at(int year, int month, int day) => DateTime.utc(
     year,
@@ -52,20 +78,6 @@ DateTime advanceRepeat(DateTime d, String repeat, [List<int> days = const []]) {
         }
       }
       return at(u.year, u.month, u.day + 7);
-    case 'monthly':
-      final lastOfNext = DateTime.utc(
-        u.year,
-        u.month + 2,
-        0,
-      ).day; // Jan 31 -> Feb 28/29
-      return at(u.year, u.month + 1, u.day < lastOfNext ? u.day : lastOfNext);
-    case 'yearly':
-      final lastOfMonth = DateTime.utc(
-        u.year + 1,
-        u.month + 1,
-        0,
-      ).day; // Feb 29 -> Feb 28
-      return at(u.year + 1, u.month, u.day < lastOfMonth ? u.day : lastOfMonth);
   }
   return d;
 }
@@ -77,10 +89,11 @@ DateTime nextOccurrence(
   String repeat,
   DateTime now, [
   List<int> days = const [],
+  int? monthDay,
 ]) {
-  var next = advanceRepeat(due, repeat, days);
+  var next = advanceRepeat(due, repeat, days, monthDay);
   while (!next.isAfter(now)) {
-    next = advanceRepeat(next, repeat, days);
+    next = advanceRepeat(next, repeat, days, monthDay);
   }
   return next;
 }
@@ -92,16 +105,17 @@ List<DateTime> upcomingOccurrences(
   String repeat,
   DateTime now, {
   List<int> days = const [],
+  int? monthDay,
   int count = 3,
   Duration within = const Duration(days: 8),
 }) {
   if (repeat == 'none' || !kRepeatKinds.contains(repeat)) return const [];
   final out = <DateTime>[];
   final limit = now.add(within);
-  var next = nextOccurrence(due, repeat, now, days);
+  var next = nextOccurrence(due, repeat, now, days, monthDay);
   while (out.length < count && !next.isAfter(limit)) {
     out.add(next);
-    next = advanceRepeat(next, repeat, days);
+    next = advanceRepeat(next, repeat, days, monthDay);
   }
   return out;
 }

@@ -1,4 +1,5 @@
 import 'package:app/l10n/lang.dart';
+import 'package:app/main.dart' show messengerKey;
 import 'package:app/screens/ledger_screen.dart';
 import 'package:app/services/app_links.dart' as links;
 import 'package:app/theme.dart';
@@ -102,6 +103,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
+          scaffoldMessengerKey: messengerKey,
           theme: buildTheme(Brightness.light),
           home: const LedgerScreen(),
         ),
@@ -252,7 +254,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 800));
           expect(server.ledger.any((e) => e['id'] == 'b'), isFalse);
 
-          // rename: case-insensitive, back on the list
+          // rename: case-insensitive, and we stay on the (renamed) person's page
           await tester.tap(find.byKey(const ValueKey('rename-person')));
           await settle(tester);
           await tester.enterText(
@@ -266,22 +268,206 @@ void main() {
             server.ledger.where((e) => e['id'] != 'c').length,
           );
           expect(
-            find.byKey(const ValueKey('person-rahim uddin')),
+            find.byKey(const ValueKey('balance-sentence')),
             findsOneWidget,
           );
+          expect(find.widgetWithText(AppBar, 'Rahim Uddin'), findsOneWidget);
+          expect(find.byKey(const ValueKey('delete-person')), findsOneWidget);
 
-          // delete the person
-          await tester.tap(find.byKey(const ValueKey('person-rahim uddin')));
-          await settle(tester);
+          // delete the person: gone at once, server delete after the undo window
           await tester.tap(find.byKey(const ValueKey('delete-person')));
           await settle(tester);
           await tester.tap(find.text('Delete').last);
+          await tester.pump(const Duration(milliseconds: 800));
+          expect(
+            find.byKey(const ValueKey('person-rahim uddin')),
+            findsNothing,
+          );
+          expect(find.text('Undo'), findsWidgets);
+          expect(server.ledger.length, greaterThan(1));
+          await tester.pump(personUndoWindow);
           await tester.pump(const Duration(milliseconds: 800));
           expect(server.ledger.length, 1);
           expect(server.ledger.single['person'], 'Karim');
         }, server.client);
       },
     );
+
+    testWidgets('balance chip says who pays whom and fits at 360dp', (
+      tester,
+    ) async {
+      await http.runWithClient(() async {
+        appLang.value = AppLang.bn;
+        seed('a', 'রহিম', 'lent', 5000);
+        seed('b', 'করিম', 'borrowed', 2000);
+        await open(tester, 360);
+        expect(tester.takeException(), isNull);
+        String chip(String key) => tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(ValueKey('balance-chip-$key')),
+                matching: find.byType(Text),
+              ),
+            )
+            .data!;
+        expect(chip('রহিম'), 'আপনাকে দেবে ৳৫,০০০');
+        expect(chip('করিম'), 'আপনি দেবেন ৳২,০০০');
+        expect(
+          tester.getSize(find.byKey(const ValueKey('balance-chip-রহিম'))).width,
+          lessThanOrEqualTo(140),
+        );
+        appLang.value = AppLang.en;
+        await tester.pumpWidget(const SizedBox());
+        await open(tester, 360);
+        expect(chip('রহিম'), 'Owes you ৳5,000');
+        expect(chip('করিম'), 'You owe ৳2,000');
+      }, server.client);
+    });
+
+    testWidgets('renaming onto an existing name asks before merging', (
+      tester,
+    ) async {
+      await http.runWithClient(() async {
+        seed('a', 'Rahim', 'lent', 300, 2);
+        seed('b', 'Rahim Uddin', 'lent', 1000, 1);
+        await open(tester, 360);
+        await tester.tap(find.byKey(const ValueKey('person-rahim uddin')));
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('rename-person')));
+        await settle(tester);
+        await tester.enterText(
+          find.byKey(const ValueKey('rename-field')),
+          ' rahim ',
+        );
+        await tester.tap(find.byKey(const ValueKey('rename-save')));
+        await settle(tester);
+        expect(find.textContaining('(Rahim, ৳300)'), findsOneWidget);
+        // cancel: nothing changes
+        await tester.tap(find.text('Cancel').last);
+        await settle(tester);
+        expect(
+          server.ledger.firstWhere((e) => e['id'] == 'b')['person'],
+          'Rahim Uddin',
+        );
+        // merge
+        await tester.tap(find.byKey(const ValueKey('rename-save')));
+        await settle(tester);
+        await tester.tap(find.text('Merge').last);
+        await tester.pump(const Duration(milliseconds: 800));
+        await tester.pump(const Duration(milliseconds: 800));
+        expect(server.ledger.every((e) => e['person'] == 'rahim'), isTrue);
+        // still on the (merged) person's page
+        expect(text(tester, 'balance-sentence'), contains('1,300 taka'));
+      }, server.client);
+    });
+
+    testWidgets(
+      'repaying more than owed warns, offers the rest, saves anyway',
+      (tester) async {
+        await http.runWithClient(() async {
+          appLang.value = AppLang.bn;
+          seed('a', 'রহিম', 'lent', 800);
+          await open(tester, 360);
+          await tester.tap(find.byKey(const ValueKey('person-রহিম')));
+          await settle(tester);
+          await tester.tap(find.byKey(const ValueKey('add-person-entry')));
+          await settle(tester);
+          await tester.tap(find.byKey(const ValueKey('kind-received')));
+          await tester.enterText(
+            find.byKey(const ValueKey('ledger-amount')),
+            '1000',
+          );
+          await tester.pump();
+          expect(
+            find.text('বাকি মাত্র ৳৮০০ — বেশি দিলে উল্টো দেনা হবে'),
+            findsOneWidget,
+          );
+          // the chip fills what is left and the warning goes away
+          await tester.tap(find.byKey(const ValueKey('ledger-fill-remaining')));
+          await tester.pump();
+          expect(
+            tester
+                .widget<TextField>(find.byKey(const ValueKey('ledger-amount')))
+                .controller!
+                .text,
+            '800',
+          );
+          expect(
+            find.byKey(const ValueKey('ledger-over-warning')),
+            findsNothing,
+          );
+          // more again: first Save only confirms, the second saves anyway
+          await tester.enterText(
+            find.byKey(const ValueKey('ledger-amount')),
+            '1000',
+          );
+          await tester.pump();
+          await tester.tap(find.byKey(const ValueKey('ledger-save')));
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(server.ledger.length, 1);
+          expect(find.text('তবুও সেভ করুন'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.byKey(const ValueKey('ledger-save')));
+          await tester.pump(const Duration(milliseconds: 800));
+          expect(server.ledger.length, 2);
+          expect(server.ledger.last['amount'], 1000);
+        }, server.client);
+      },
+    );
+
+    testWidgets('a repayment to someone with no balance that way warns', (
+      tester,
+    ) async {
+      await http.runWithClient(() async {
+        seed('a', 'Karim', 'lent', 500);
+        await open(tester, 360);
+        await tester.tap(find.byKey(const ValueKey('person-karim')));
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('add-person-entry')));
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('kind-paid')));
+        await tester.enterText(
+          find.byKey(const ValueKey('ledger-amount')),
+          '100',
+        );
+        await tester.pump();
+        expect(
+          find.byKey(const ValueKey('ledger-over-warning')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('ledger-fill-remaining')),
+          findsNothing,
+        );
+      }, server.client);
+    });
+
+    testWidgets('deleting a person can be undone within the window', (
+      tester,
+    ) async {
+      await http.runWithClient(() async {
+        seed('a', 'Rahim', 'lent', 300, 2);
+        seed('b', 'Rahim', 'received', 100, 1);
+        seed('c', 'Karim', 'lent', 50);
+        await open(tester, 360);
+        await tester.tap(find.byKey(const ValueKey('person-rahim')));
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('delete-person')));
+        await settle(tester);
+        await tester.tap(find.text('Delete').last);
+        await tester.pump(const Duration(milliseconds: 800));
+        expect(find.byKey(const ValueKey('person-rahim')), findsNothing);
+        expect(text(tester, 'ledger-get-total'), '৳50');
+        await tester.pump(const Duration(milliseconds: 800));
+        await tester.tap(find.byType(SnackBarAction).last);
+        await tester.pump(const Duration(milliseconds: 800));
+        await tester.pump(personUndoWindow);
+        await tester.pump(const Duration(milliseconds: 800));
+        expect(server.ledger.length, 3);
+        expect(find.byKey(const ValueKey('person-rahim')), findsOneWidget);
+        expect(text(tester, 'ledger-get-total'), '৳250');
+      }, server.client);
+    });
 
     testWidgets('settled people are collapsed; search shows past 8 people', (
       tester,
