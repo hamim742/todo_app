@@ -10,6 +10,7 @@ import '../models/ibadat.dart';
 import '../services/app_links.dart' show shareText;
 import '../services/ibadat_store.dart';
 import '../theme.dart';
+import '../utils/dates.dart' show fullDate;
 import '../widgets/common.dart';
 import 'ibadat_rules_screen.dart';
 
@@ -455,6 +456,62 @@ class _IbadatSearchScreenState extends State<IbadatSearchScreen> {
 }
 
 /// One item per page; swipe for the next one of the same list.
+/// The review status line under the Ibadat hub and every dua: "awaiting a scholar's review" until
+/// `meta.reviewed_by` + `meta.reviewed_on` are set, then who checked it and when.
+String ibadatReviewText(IbadatContent c) {
+  if (!c.reviewed) {
+    return tr(
+      'This section is awaiting review by a scholar — please check with a scholar if unsure.',
+      'এই অংশের আরবি ও অর্থ এখনো আলেমের যাচাইয়ের অপেক্ষায় — সন্দেহ হলে কোনো আলেমের কাছে মিলিয়ে নিন।',
+    );
+  }
+  final d = DateTime.tryParse(c.reviewedOn!);
+  final date = d == null ? c.reviewedOn! : fullDate(d);
+  return tr(
+    'Reviewed by ${c.reviewedBy}, $date',
+    'যাচাই করেছেন: ${c.reviewedBy}, $date',
+  );
+}
+
+/// [ibadatReviewText] with a small shield, in the quiet footer style.
+class IbadatReviewNote extends StatelessWidget {
+  const IbadatReviewNote({super.key, this.padding = EdgeInsets.zero});
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => IbadatContentBuilder(
+    builder: (context, c) {
+      final color = Theme.of(context).colorScheme.onSurfaceVariant;
+      return Padding(
+        padding: padding,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(
+                c.reviewed
+                    ? Icons.verified_user_rounded
+                    : Icons.shield_outlined,
+                size: 15,
+                color: color,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                ibadatReviewText(c),
+                key: const ValueKey('ibadat-review-note'),
+                style: TextStyle(fontSize: 12.5, height: 1.45, color: color),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
 class IbadatDetailScreen extends StatefulWidget {
   const IbadatDetailScreen({
     super.key,
@@ -786,6 +843,7 @@ class _ItemPage extends StatelessWidget {
             ),
           ],
         ),
+        const IbadatReviewNote(padding: EdgeInsets.only(top: 22)),
       ],
     );
   }

@@ -22,6 +22,7 @@ import '../services/snooze.dart';
 import '../utils/alarm_guide.dart';
 import '../utils/badges.dart';
 import '../utils/dates.dart';
+import '../utils/exact_alarm_banner.dart';
 import '../utils/prayer_alarms.dart';
 import '../utils/prayer_anchor.dart';
 import '../utils/prayer_times.dart';
@@ -348,6 +349,7 @@ class AppState extends ChangeNotifier {
     prayerAlarms = s;
     notifyListeners();
     _scheduleSync();
+    unawaited(refreshExactAlarmBanner());
     await (_p ??= await SharedPreferences.getInstance()).setString(
       kPrayerAlarmsKey,
       s.encode(),
@@ -413,6 +415,7 @@ class AppState extends ChangeNotifier {
       _askNotificationPermissionOnce(),
     ); // skipped the step → still ask once, as before the tour existed
     unawaited(refreshAlarmNudge());
+    unawaited(refreshExactAlarmBanner());
   }
 
   /// The tour's notification step: asks Android / iOS for the permissions now, on the user's button press.
@@ -461,6 +464,48 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       return false;
     }
+  }
+
+  // ------------------------------------------------------------------ exact-alarm permission banner
+  static const kExactBannerDismissedKey = 'exactBannerDismissedAt';
+
+  /// "ঠিক সময়ে বাজাতে অনুমতি দিন" on Today: exact alarms are not allowed (Android 13+ new installs) and something
+  /// would ring. See utils/exact_alarm_banner.dart.
+  final ValueNotifier<bool> exactAlarmBanner = ValueNotifier(false);
+  bool? _exactAllowed;
+
+  /// At least one alarm would ring: a pending task reminder or a prayer alarm.
+  bool get hasReminders =>
+      prayerAlarms.any || planTaskAlarms(tasks, DateTime.now()).isNotEmpty;
+
+  /// Re-reads the permission (start, new task, back from system settings). When it was just granted, the alarms are
+  /// scheduled again so they become exact (the ones already set stay inexact otherwise).
+  Future<void> refreshExactAlarmBanner() async {
+    final p = _p;
+    if (p == null || onboardingPending) {
+      exactAlarmBanner.value = false;
+      return;
+    }
+    final allowed =
+        (await NotificationService.instance.permissionStatus()).exactAlarms;
+    if (_exactAllowed == false && allowed == true) _scheduleSync();
+    _exactAllowed = allowed;
+    final at = p.getInt(kExactBannerDismissedKey);
+    exactAlarmBanner.value = shouldShowExactAlarmBanner(
+      exactAllowed: allowed,
+      hasReminder: hasReminders,
+      dismissedAt: at == null ? null : DateTime.fromMillisecondsSinceEpoch(at),
+      now: DateTime.now(),
+    );
+  }
+
+  /// Closed: stays away for [exactBannerSnooze].
+  Future<void> dismissExactAlarmBanner() async {
+    exactAlarmBanner.value = false;
+    await (_p ??= await SharedPreferences.getInstance()).setInt(
+      kExactBannerDismissedKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
   }
 
   /// The nudge is closed (or its screen was opened): it never comes back.
@@ -930,6 +975,7 @@ class AppState extends ChangeNotifier {
     // the welcome tour asks at its own step (and when it ends); without it we ask once, as always
     if (!onboardingPending) _askNotificationPermissionOnce();
     unawaited(refreshAlarmNudge());
+    unawaited(refreshExactAlarmBanner());
   }
 
   /// Re-reads the profile (name, picture, sign-in method). Silent on failure: the saved user stays.
@@ -982,6 +1028,8 @@ class AppState extends ChangeNotifier {
     busyIds.clear();
     onboardingPending = false;
     alarmNudge.value = false;
+    exactAlarmBanner.value = false;
+    _exactAllowed = null;
     _device = null;
     status = StartStatus.starting;
     startError = null;
@@ -2352,6 +2400,7 @@ class AppState extends ChangeNotifier {
       unawaited(
         refreshAlarmNudge(),
       ); // first task → maybe nudge about alarm settings
+      unawaited(refreshExactAlarmBanner());
     }
     return err;
   }

@@ -3,9 +3,10 @@
     <!-- voice input: speak a task instead of typing it -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- Alarm / reminder app: exact alarms are core. USE_EXACT_ALARM is granted automatically (Android 13+). -->
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <!-- Reminders ring at the exact minute. SCHEDULE_EXACT_ALARM only (no USE_EXACT_ALARM, which Play reserves for
+         dedicated alarm-clock / calendar apps). Android 13+ does not pre-grant it to new installs: the app asks for it
+         (onboarding card, Today banner, Alarm reliability screen) and falls back to inexact alarms until it is allowed. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <!-- Full-screen alarm for important reminders and Sehri (Android 14+: the user may need to allow it). -->
@@ -13,7 +14,9 @@
     <application
         android:label="গোছানো লাইফ"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -49,6 +49,7 @@ dependencies:
   speech_to_text: ^7.5.0
   hijri: ^3.0.1
   flutter_compass: ^0.8.1
+  sentry_flutter: ^10.9.0
 
 dev_dependencies:
   flutter_test:

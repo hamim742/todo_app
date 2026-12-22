@@ -7,6 +7,7 @@ import 'l10n/lang.dart';
 import 'screens/alarm_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/weekly_report_screen.dart';
+import 'services/monitoring.dart';
 import 'services/notification_service.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
@@ -64,6 +65,8 @@ const portraitOnly = [DeviceOrientation.portraitUp];
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // crash reporting: only when the build has a SENTRY_DSN (release.env); otherwise a no-op
+  await initMonitoring();
   // phone layouts only: turning the phone sideways squeezed the forms and the alarm screen
   await SystemChrome.setPreferredOrientations(portraitOnly);
   if (!kIsWeb) await NotificationService.instance.init();

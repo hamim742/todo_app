@@ -102,6 +102,9 @@ class _IbadatScreenState extends State<IbadatScreen> {
                     ),
                   ),
                 ),
+                const IbadatReviewNote(
+                  padding: EdgeInsets.fromLTRB(22, 10, 22, 0),
+                ),
               ],
             ),
           ),

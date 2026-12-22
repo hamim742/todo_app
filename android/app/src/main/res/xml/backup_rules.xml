@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 11 and older: what Auto Backup may copy (android:fullBackupContent in AndroidManifest.xml).
+  Same rules and reasons as data_extraction_rules.xml (Android 12+): every SharedPreferences file is left out, because
+  they hold the login token, the device id, the guest secret and Firebase Auth's signed-in state. Settings start from
+  the defaults after a restore; account data comes back from the server after sign-in.
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>

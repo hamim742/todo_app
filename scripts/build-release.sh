@@ -22,6 +22,8 @@ while IFS='=' read -r key value; do
 done < release.env
 
 grep -q '^API_URL=https://' release.env || { echo "API_URL in release.env must be an https:// address"; exit 1; }
+# SENTRY_DSN (optional) travels with the other dart-defines above; without it crash reporting stays off.
+grep -q '^SENTRY_DSN=..*' release.env || echo "Note: SENTRY_DSN is empty in release.env — crash reporting is off in this build."
 
 echo "==> Checks"
 flutter analyze
@@ -39,3 +41,4 @@ echo "Built version $version:"
 echo "  build/app/outputs/bundle/release/app-release.aab   ← upload this to Play Console"
 [ "${1:-}" = "--apk" ] && echo "  build/app/outputs/flutter-apk/app-release.apk      ← install on a phone to try"
 echo "  build/symbols/                                      ← keep: needed to read crash stack traces"
+echo "                                                         (with Sentry: upload them, e.g. sentry-cli debug-files upload build/symbols)"

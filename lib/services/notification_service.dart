@@ -679,7 +679,9 @@ class NotificationService {
             AndroidFlutterLocalNotificationsPlugin
           >();
       await android?.requestNotificationsPermission();
-      await android?.requestExactAlarmsPermission();
+      // Exact alarms (SCHEDULE_EXACT_ALARM, not pre-granted on Android 13+) are NOT requested here: that would throw
+      // the user into a system settings page right after the notification dialog, with no explanation. The
+      // onboarding card, Alarm reliability and the Today banner ask for it with a sentence on why.
     } else if (Platform.isIOS) {
       await _plugin
           .resolvePlatformSpecificImplementation<

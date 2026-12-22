@@ -16,8 +16,22 @@ store rules before submitting (they change).
 | App name **Gochano Life**, app icon (adaptive on Android) | `android/.../AndroidManifest.xml`, `ios/Runner/Info.plist`, `assets/icon/` |
 | Release builds **block cleartext (http)** traffic | `usesCleartextTraffic` now only in `android/app/src/debug` and `profile` |
 | Release signing scaffold | `android/app/build.gradle.kts` reads `android/key.properties` (ignored by git) |
+| Exact alarms without `USE_EXACT_ALARM` | `SCHEDULE_EXACT_ALARM` only; asked for on the onboarding card, the Today banner and Settings → Alarm reliability; inexact fallback until allowed (§ 1.6) |
+| Cloud backup / device transfer leave out sign-in data | `res/xml/data_extraction_rules.xml` (Android 12+) and `res/xml/backup_rules.xml` (older): all SharedPreferences excluded (login token, device id, guest secret, Firebase Auth state). Trade-off: after a restore the user signs in again and settings start from the defaults; account data comes back from the server |
+| Crash reporting (optional) | Sentry, only when the build has `SENTRY_DSN` (release.env); privacy settings in `lib/services/monitoring.dart` |
+| Ibadat review gate | `meta.reviewed_by` / `meta.reviewed_on` in `assets/ibadat/ibadat.json` (set in `tool/ibadat_gen.py`); until set, the hub and every dua say the content awaits a scholar's review |
 
 ## 1. Things you must decide / do yourself
+
+**Short list before the first production release** (details in the sections below):
+- [ ] Upload keystore + `android/key.properties` (§ 1.2) — keep two backups of the `.jks` and its passwords.
+- [ ] Enrol in Play App Signing, then copy **both** the upload key's and the **Play App Signing key's SHA-1 and SHA-256** (Play Console → Test and release → App integrity → App signing) into Firebase → Project settings → the Android app. Without the Play key's fingerprints Google sign-in fails in builds installed from Play.
+- [ ] `release.env` filled in (copy `release.env.example`), incl. `SENTRY_DSN` if you want crash reports (§ 1.4b).
+- [ ] **Closed testing first** (new personal developer accounts): at least **12 testers opted in for 14 days in a row** before Play lets you apply for production. Invite ~15–20 people so drop-outs don't reset the count; ask them to use alarms, voice, Ibadat, হিসাব and ধার-দেনা for real.
+- [ ] Reviewer access (App content → App access): "All features work without an account (guest mode)" + a working e-mail/password test account on the production server for the sign-in and sync paths.
+- [ ] Account deletion URL: `https://shomoymoto.app/delete-account` (§ 1.7) — check it opens without login on the live site.
+- [ ] Declarations in App content: full-screen intent (§ 1.6), Data safety (§ 2), Financial features (STORE_LISTING.md), content rating, target audience, ads = none.
+- [ ] Ibadat sign-off by a qualified alim, then set `reviewed_by` / `reviewed_on` in `tool/ibadat_gen.py` and regenerate both JSON copies (§ 1.9).
 
 ### 1.1 Unique app ID (do this BEFORE the first upload — it can never change afterwards)
 Done: the package is **`com.shomoymoto.app`** (Android `namespace` + `applicationId`, Kotlin folder `kotlin/com/shomoymoto/app/`, iOS/macOS bundle id). It can never change after the first upload.
@@ -71,28 +85,44 @@ flutter build ipa --release   # same --dart-define flags; needs Xcode + Apple De
 ```
 - Host the web app so `LEGAL_BASE_URL/privacy` and `/terms` are **public without login**, and fill in the placeholders (company name, contact e-mail, jurisdiction) on those pages. Have them reviewed — they are templates, not legal advice.
 
+### 1.4b Crash reporting (Sentry, optional)
+Put the DSN in `release.env` → `SENTRY_DSN=https://…@….ingest.sentry.io/…`; `scripts/build-release.sh` passes it as a dart-define (it prints a note when it is empty). Without it Sentry is never started and nothing is sent. Settings (`lib/services/monitoring.dart`): errors only (sample rate 1.0, no performance traces, no sessions), no default PII, no screenshots or view hierarchy, user reduced to an opaque id, breadcrumbs without data, e-mails/tokens scrubbed from messages. Release builds are obfuscated: upload `build/symbols/` to Sentry (e.g. `sentry-cli debug-files upload build/symbols`) after every release so stack traces are readable. If you turn it on, declare **Crash logs** in Data safety (§ 2).
+
 ### 1.5 ⚠️ Apple review risk: Sign in with Apple
 Guideline 4.8: an app that offers a third-party login (Google) must also offer an equivalent privacy-preserving login (normally **Sign in with Apple**). The iOS build currently offers Google, so it may be **rejected**. Pick one:
 1. Add Sign in with Apple (needs Apple Developer capability, `sign_in_with_apple` package, backend endpoint), **or**
 2. Hide the Google button on iOS (email + password and guest mode remain).
 This is not implemented — your decision.
 
-### 1.6 ⚠️ Google Play: exact alarms
-Done: `USE_EXACT_ALARM` was removed; only `SCHEDULE_EXACT_ALARM` is declared. (Background: Play only allows `USE_EXACT_ALARM` for alarm-clock/timer and calendar-style apps and asks you to justify it in the Play Console *Permissions declaration*; a to-do reminder app may be challenged. Safer path: keep `SCHEDULE_EXACT_ALARM` (the app already asks the user and falls back to inexact alarms) and delete the `USE_EXACT_ALARM` line unless you declare the app as an alarm/calendar-type app.) `POST_NOTIFICATIONS` (Android 13+) is requested at runtime; `RECEIVE_BOOT_COMPLETED` re-schedules alarms after a reboot.
+### 1.6 Google Play: exact alarms and full-screen alarms
+**Exact alarms.** The manifest declares only **`SCHEDULE_EXACT_ALARM`** (all Android versions); `USE_EXACT_ALARM` is **not** used (Play reserves it for apps whose core function is an alarm clock or calendar, and asks for a declaration). `SCHEDULE_EXACT_ALARM` needs **no Play Console declaration**. What the user sees:
+- Android 12 and older (and phones that still grant it): nothing — exact alarms just work.
+- Android 13+ fresh installs: the permission is **off** until the user turns on *Alarms & reminders* for the app. The app asks with a sentence on why, never by surprise: the onboarding permission card ("ঠিক সময়ে অ্যালার্ম"), a compact **Today banner** ("ঠিক সময়ে বাজাতে অনুমতি দিন" — shown only when at least one reminder or prayer alarm is set; closing it hides it for 7 days), and Settings → Alarm reliability. Each opens the system *Alarms & reminders* page for the app. When the user comes back with it allowed, the banner disappears and all alarms are scheduled again as exact.
+- Until then alarms are scheduled **inexactly** (they still ring, possibly a few minutes late).
+`POST_NOTIFICATIONS` (Android 13+) is requested at runtime; `RECEIVE_BOOT_COMPLETED` re-schedules alarms after a reboot.
 
-`USE_FULL_SCREEN_INTENT` (full-screen alarm for urgent tasks and Sehri): on Android 14+ Play only grants it by default to apps whose core function is an **alarm clock or calling**, and you must fill in the *Full-screen intent* declaration in Play Console → App content. Declare it as alarm functionality ("alarm-style reminders the user sets for a time, incl. a wake-up Sehri alarm"). If Play does not grant it, the app keeps working: alarms ring as normal heads-up notifications, and Settings → Full-screen alarm shows "Needs permission" and opens the system page where the user can allow it.
+**Full-screen intent.** `USE_FULL_SCREEN_INTENT` (full-screen alarm over the lock screen): on Android 14+ Play grants it by default only to apps whose core function is an **alarm clock or calling**, and you must fill in **Play Console → App content → Full-screen intent permission**. Choose the alarm use case and paste:
+
+> **Declaration text (paste into Play Console):**
+> Gochano Life is a reminder and alarm app. Users set a time for each task, and the app rings an alarm at that time — like an alarm clock — so medicine, bills and appointments are not missed even when the phone is locked or in a pocket. It also offers a Sehri wake-up alarm during Ramadan (before dawn, when the user is asleep) and optional alarms for each daily prayer. The full-screen intent is used only to show the ringing alarm over the lock screen with Stop, Snooze and Done buttons, at a time the user chose. It is never used for ads, promotions or other notifications. Users can limit full-screen alarms to important tasks, or switch them off completely, in Settings → Full-screen alarm; alarms then appear as normal notifications.
+
+If Play does not grant it, the app keeps working: alarms ring as heads-up notifications, and Settings → Full-screen alarm shows "Needs permission" and opens the system page where the user can allow it.
 
 ### 1.7 Account deletion URL
-Play's Data-safety form asks for a **web page** where users can request deletion. Point it to the website's Settings → Delete account (or a short page explaining the in-app steps + your support e-mail).
+Play's Data-safety form asks for a **web page** where users can request deletion: **`https://shomoymoto.app/delete-account`** (public, no login; Bangla `/delete-account/bn`). It explains the in-app steps (Settings → Data & privacy → Delete account), the website steps and the e-mail fallback.
 
 ### 1.8 iOS notes
 - Only **local** notifications are used (no APNs/push, no server keys). iOS keeps at most 64 pending local notifications; the app schedules the 60 soonest.
 - Add `ITSAppUsesNonExemptEncryption = NO` to `Info.plist` if the app uses only standard HTTPS (usual answer for export compliance).
 - The app also runs on iPad by default; either provide iPad screenshots or restrict the target to iPhone in Xcode.
 
+### 1.9 Ibadat content review
+The Arabic texts, pronunciations, translations and rules in `assets/ibadat/ibadat.json` were drafted with an AI assistant (`meta.review`). Until a qualified alim has checked them, the Ibadat hub and every dua page say: "এই অংশের আরবি ও অর্থ এখনো আলেমের যাচাইয়ের অপেক্ষায় — সন্দেহ হলে কোনো আলেমের কাছে মিলিয়ে নিন।" After the review, set `reviewed_by="<name as it should appear>"` and `reviewed_on="YYYY-MM-DD"` in `tool/ibadat_gen.py` (meta) and run, from the repo root:
+`python3 app/tool/ibadat_gen.py app/assets/ibadat/ibadat.json frontend/src/content/ibadat.json` — the app and website then show "যাচাই করেছেন: {name}, {date}".
+
 ## 2. Data safety (Google Play) / App privacy (Apple) — answers for what the app really collects
 
-Collected by the developer's own backend (MongoDB Atlas). **No ads, no advertising ID, no tracking, nothing sold or shared with third parties.** Service providers that process data on our behalf (hosting, MongoDB Atlas, Firebase for Google sign-in, the email provider, Sentry on the server) are not "sharing" under Play's definition.
+Collected by the developer's own backend (MongoDB Atlas). **No ads, no advertising ID, no tracking, nothing sold or shared with third parties.** Service providers that process data on our behalf (hosting, MongoDB Atlas, Firebase for Google sign-in, the email provider, Sentry for crash reports) are not "sharing" under Play's definition.
 
 | Data | Why | Required? | Linked to user | Encrypted in transit | Deletable |
 |---|---|---|---|---|---|
@@ -100,14 +130,19 @@ Collected by the developer's own backend (MongoDB Atlas). **No ads, no advertisi
 | **Name** | Account display | Account (guests are just "Guest") | Yes | Yes | Yes |
 | **Profile photo URL** | Shown in Settings | Optional — only with Google sign-in | Yes | Yes | Yes |
 | **User content: tasks & goals** (titles, notes, dates, priority, reminders, prayer anchors) | Core functionality, sync | Yes | Yes | Yes | Yes |
+| **Financial info → Other financial info**: expenses (amount, category, note, date) and ledger entries (amounts lent/borrowed/settled, notes, dates **and the names of other people the user types in**) | App functionality (the user's own totals and lists) | Optional — only if the user uses হিসাব / ধার-দেনা | Yes | Yes | Yes — in app & website; also removed with the account |
 | **App-generated random device ID** (guest sign-in credential) | Keep a guest's data on their device | Yes | Yes | Yes | Yes |
-| **App interactions** — anonymous usage counts (e.g. "task created") with a random install id | Improve the app | **Optional — off until the user opts in** (Settings) | No | Yes | Yes (opt out deletes the id; events kept ≤ 24 months) |
+| **App interactions** — anonymous usage counts (e.g. "task created") with a random install id | Analytics (improve the app) | **Optional — off until the user opts in** (Settings) | No | Yes | Yes (opt out deletes the id; events kept ≤ 24 months) |
+| **Crash logs** (+ Diagnostics: device model, OS, app version) — **only if the build has a `SENTRY_DSN`** | App functionality / fixing crashes | Yes when enabled (automatic) | No (at most an opaque id; no e-mail, name or task text) | Yes | Kept per Sentry's retention |
 | Passwords | Stored only as a salted bcrypt hash | Accounts | — | Yes | Yes |
 
-Not collected: location (prayer times use the district the user picks, stored only on the phone), contacts, photos, audio. **Microphone:** voice input is turned into text by the phone's own speech service (Google); the app never records or uploads audio — only the resulting text, if the user saves it as a task. District, prayer settings, Ramadan settings and widget data stay on the device.
+**Not collected:**
+- **Location** — neither precise nor approximate. Prayer times use the district the **user picks by hand**; it stays on the phone. The Qibla compass uses the phone's compass sensor and the chosen district — no GPS, no location permission in the manifest.
+- **Audio / voice** — "Speak a task" uses the phone's **system speech-recognition service** (Android `SpeechRecognizer`, usually Google). The app never records, stores or uploads audio; it only receives the recognised text, and that text leaves the phone only if the user saves it as a task. (The app does not force on-device recognition, so the system service — not Gochano Life — may process the audio on its own servers, under the user's agreement with that service. This is not collection by the app for Data safety purposes.)
+- Contacts, photos, files, calendar, SMS, health, web history. District, prayer settings, Ramadan settings, tasbih counts, favourites and widget data stay on the device.
 
-- **Play Console → Data safety:** collected = Personal info (Name, Email address), Photos and videos → none (profile photo is a URL: declare under Personal info → Other info), App activity (Other user-generated content; App interactions — optional), Device or other IDs. Shared = **No**. Processed ephemerally = No. Encrypted in transit = **Yes**. Users can request deletion = **Yes** (in-app and at the account deletion URL).
-- **App Store Connect → App Privacy:** Contact Info (Email, Name), User Content (Other user content), Identifiers (User ID) — linked, App Functionality; Usage Data (Product Interaction) — not linked, Analytics, optional. **Not used to track** → "Data not used to track you".
+- **Play Console → Data safety:** collected = Personal info (Name, Email address; profile photo URL under Other info), **Financial info (Other financial info)**, App activity (Other user-generated content; App interactions — optional), Device or other IDs, and — only if Sentry is on — App info and performance (Crash logs, Diagnostics). Location = **No**. Audio = **No**. Shared = **No**. Processed ephemerally = No. Encrypted in transit = **Yes**. Users can request deletion = **Yes** (in-app and at `https://shomoymoto.app/delete-account`). Purposes: App functionality and Account management for everything; Analytics for App interactions.
+- **App Store Connect → App Privacy:** Contact Info (Email, Name), User Content (Other user content), Financial Info (Other financial info), Identifiers (User ID) — linked, App Functionality; Usage Data (Product Interaction) — not linked, Analytics, optional; Diagnostics (Crash data) — not linked, App Functionality, only with Sentry. **Not used to track** → "Data not used to track you".
 - **Content rating:** no violence, sexual content, gambling, user-to-user communication or location sharing. Expected: Google *Everyone* / Apple *4+*.
 
 ## 3. Store listing
@@ -122,6 +157,9 @@ The full Bangla + English listing text, screenshot list with captions, feature-g
 - [ ] Fresh install → guest session starts, tasks save, alarm rings with the app **closed** and screen locked (Android + iPhone, real devices).
 - [ ] Notification **Snooze** buttons work from the lock screen; "Send test alarm" works.
 - [ ] Android 13+: notification permission prompt; Android 12+/14: exact-alarm permission flow; reboot → alarms still fire.
+- [ ] Android 13/14 **fresh install**: *Alarms & reminders* is off → onboarding card and the Today banner ("ঠিক সময়ে বাজাতে অনুমতি দিন") appear once a reminder exists; tapping opens the system page; allow it, come back → banner gone; a reminder 2 minutes ahead rings on the minute. With it denied, a reminder still rings (maybe a little late).
+- [ ] Backup: Settings → Google → Backup → *Back up now*, uninstall, reinstall → the app starts signed out with default settings (no crash); signing in brings the data back.
+- [ ] Ibadat: the "awaiting review" line shows under the hub and under a dua (or the reviewer's name once signed off).
 - [ ] Home-screen widgets: add both from the launcher's widget list (Bangla names); "আজকের কাজ" shows today's tasks and updates after a change in the app; "+ নতুন" opens the new-task form; the prayer widget marks the next prayer and moves on after it passes and at midnight without opening the app (check on Tecno/Xiaomi launchers too); dark mode looks right.
 - [ ] Full-screen alarm: an urgent task and the Sehri alarm open the alarm screen on a locked phone (screen turns on); Done / Snooze / Stop work; after closing, the phone is locked again (the app is not reachable without unlocking). Android 14: permission off → heads-up only + "Needs permission" in Settings.
 - [ ] Create account (terms checkbox required) → tasks stay → sign in on a second device → data matches.

@@ -1,7 +1,9 @@
 # Play Store listing — গোছানো লাইফ / Gochano Life
 
 Paste-ready text for Play Console → Grow → Store presence → Main store listing. Bangla is the default listing;
-add English as a translation. Character counts were checked against Play's limits (title 30, short 80, full 4000).
+add English as a translation. Character counts were checked against Play's limits (title 30, short 80, full 4000)
+with a script (Unicode code points): titles 30 / 30, short descriptions 78 / 75, full descriptions are listed at
+the end of each section.
 
 ---
 
@@ -10,7 +12,7 @@ add English as a translation. Character counts were checked against Play's limit
 **App name (৩০):** গোছানো লাইফ – কাজ ও রিমাইন্ডার
 
 **Short description (৮০):**
-বলে কাজ যোগ করুন, ঠিক সময়ে অ্যালার্ম বাজবে। নামাজের সময়, সেহরি-ইফতারসহ।
+বলে কাজ যোগ, ঠিক সময়ে অ্যালার্ম। খরচের হিসাব, ধার-দেনা, নামাজের সময় ও দোয়া।
 
 **Full description:**
 
@@ -40,8 +42,24 @@ add English as a translation. Character counts were checked against Play's limit
 • প্রতি সন্ধ্যায় আগামীকালের প্ল্যান করার রিমাইন্ডার
 • বঙ্গাব্দ আর হিজরি তারিখ
 
+🤲 ইবাদত
+• কালেমা, নামাজের দোয়া, ছোট সূরা আর দৈনন্দিন দোয়া — আরবি, বাংলা উচ্চারণ ও অর্থসহ
+• তাসবিহ কাউন্টার আর নামাজের পরের জিকির
+• ৬৪ জেলার নামাজের সময়, প্রতি ওয়াক্তের জন্য আলাদা অ্যালার্ম
+• কিবলার দিক (কম্পাস)
+• নামাজের নিয়ম আর কোন ওয়াক্তে কত রাকাত
+
+💰 হিসাব — দৈনিক খরচ
+বাজার, বাসা ভাড়া, বিল, যাতায়াত — খরচ লিখে রাখুন, মাস শেষে দেখুন কোন খাতে কত গেল।
+
+🤝 ধার-দেনা
+কাকে কত টাকা ধার দিলেন, কার কাছে কত দেনা — নাম, টাকা আর তারিখসহ লিখে রাখুন; ফেরত পেলে বা শোধ করলে মিলিয়ে নিন। (শুধু নিজের হিসাব রাখার খাতা — অ্যাপ কোনো ঋণ দেয় না, টাকা লেনদেনও করে না।)
+
 🎯 লক্ষ্য আর অগ্রগতি
-লক্ষ্য ঠিক করুন, কাজগুলো তার মধ্যে রাখুন, দেখুন কতদূর এগোলেন। টানা কত দিন কাজ শেষ করলেন, সাপ্তাহিক চার্ট — আর প্রতি শুক্রবার সাপ্তাহিক রিপোর্ট কার্ড, Facebook-এ শেয়ার করার মতো।
+লক্ষ্য ঠিক করুন, কাজগুলো তার মধ্যে রাখুন, দেখুন কতদূর এগোলেন। টানা কত দিন কাজ শেষ করলেন, সাপ্তাহিক চার্ট।
+
+📊 সাপ্তাহিক রিপোর্ট
+প্রতি শুক্রবার আপনার সপ্তাহের রিপোর্ট কার্ড — কত কাজ শেষ হলো, কত বাকি — ছবি হিসেবে সেভ বা Facebook-এ শেয়ার করার মতো।
 
 📱 হোম স্ক্রিন উইজেট
 অ্যাপ না খুলেই আজকের কাজ আর নামাজ-সেহরি-ইফতারের সময় দেখুন।
@@ -55,16 +73,20 @@ add English as a translation. Character counts were checked against Play's limit
 বাংলা আর ইংরেজি দুই ভাষাতেই, লাইট আর ডার্ক থিমে।
 
 **What's new (প্রথম রিলিজ):**
-গোছানো লাইফ-এর প্রথম সংস্করণ! বলে কাজ যোগ, আসল অ্যালার্ম, নামাজের সময় ধরে রিমাইন্ডার, রমজান মোড, হোম স্ক্রিন উইজেট আর সাপ্তাহিক রিপোর্ট। কোনো সমস্যা বা পরামর্শ থাকলে সেটিংস → মতামত পাঠান।
+গোছানো লাইফ-এর প্রথম সংস্করণ! বলে কাজ যোগ, আসল অ্যালার্ম, নামাজের সময় ধরে রিমাইন্ডার, ইবাদত (দোয়া, তাসবিহ, কিবলা), খরচের হিসাব, ধার-দেনা, রমজান মোড, হোম স্ক্রিন উইজেট আর সাপ্তাহিক রিপোর্ট। কোনো সমস্যা বা পরামর্শ থাকলে সেটিংস → মতামত পাঠান।
 
 ---
 
 ## English (translation)
 
-**App name (30):** Gochano Life: Tasks & Reminders
+**App name (30):** Gochano Life: Tasks, Reminders
+
+> "Gochano Life: Tasks & Reminders" is **31** characters — one over Play's limit, so Play Console will not accept it.
+> The comma version above is exactly 30. Other options that fit: "Gochano Life – Tasks & Alarms" (29),
+> "Gochano Life: Tasks & Alarms" (28).
 
 **Short description (80):**
-Speak a task, get a real alarm on time. Prayer times, Sehri & Iftar built in.
+Speak a task, get an alarm on time. Expenses, lending, prayer times & duas.
 
 **Full description:**
 
@@ -94,8 +116,24 @@ Just say "call mom tomorrow at 5 pm". Gochano Life understands the date and time
 • An evening nudge to plan tomorrow
 • Bangla (Bangabda) and Hijri dates
 
+🤲 Ibadat
+• Kalimas, salah duas, short surahs and daily duas — Arabic with Bangla pronunciation and meaning
+• Tasbih counter and the dhikr after salah
+• Prayer times for all 64 districts, with a separate alarm for each prayer you choose
+• Qibla direction (compass)
+• How to pray, and how many rak'ahs in each prayer
+
+💰 Expenses (হিসাব)
+Note what you spend — bazar, rent, bills, transport — and see where the money went each month.
+
+🤝 Lending ledger (ধার-দেনা)
+Keep track of who owes you and whom you owe — name, amount and date — and settle entries when money comes back or is paid. (A personal record only: the app does not lend money or make payments.)
+
 🎯 Goals and progress
-Group tasks under goals and watch your progress. Streaks, a weekly chart, and every Friday a weekly report card you can share on Facebook.
+Group tasks under goals and watch your progress. Streaks and a weekly chart.
+
+📊 Weekly report
+Every Friday, a report card of your week — what you finished and what is left — to save as a picture or share on Facebook.
 
 📱 Home-screen widgets
 Today's tasks and prayer / Sehri / Iftar times without opening the app.
@@ -109,7 +147,7 @@ No ads. Your data is never sold or shared. Download or delete everything any tim
 In Bangla and English, light and dark themes.
 
 **What's new (first release):**
-The first version of Gochano Life: voice tasks, real alarms, prayer-time reminders, Ramadan mode, home-screen widgets and a weekly report. Feedback: Settings → Send feedback.
+The first version of Gochano Life: voice tasks, real alarms, prayer-time reminders, Ibadat (duas, tasbih, Qibla), expenses, a lending ledger, Ramadan mode, home-screen widgets and a weekly report. Feedback: Settings → Send feedback.
 
 ---
 
@@ -121,17 +159,19 @@ The first version of Gochano Life: voice tasks, real alarms, prayer-time reminde
 | Feature graphic | 1024 × 500 | Navy background, "গোছানো লাইফ" large, line: "গোছানো জীবন প্রতিদিন", a phone showing the Today screen on the right |
 | Phone screenshots | 1080 × 1920 (or 1080 × 2400), 6–8 | In Bangla, light theme, with a short caption on top (below) |
 
-Screenshot captions (Bangla), in this order:
+Screenshot captions (Bangla), in this order (Play shows at most 8):
 1. **আজকের কাজ এক নজরে** — Today screen with a few tasks and the progress card
 2. **বলুন, বাকিটা গোছানো লাইফ বুঝে নেবে** — voice sheet with "কাল বিকাল ৫টায় মাকে ফোন" understood
 3. **আসল অ্যালার্ম, ফোন লক থাকলেও** — the full-screen alarm
 4. **নামাজের সময় ধরে রিমাইন্ডার** — task form with "আসরের পরে" picked
-5. **রমজানে সেহরি-ইফতারের সময়** — Ramadan card + timetable (three ashras)
-6. **হোম স্ক্রিন থেকেই** — the two widgets on a home screen
-7. **লক্ষ্য আর অগ্রগতি** — Goals screen
+5. **দোয়া, তাসবিহ, নামাজের সময়, কিবলা** — the Ibadat hub (or a dua page with Arabic + উচ্চারণ + অর্থ)
+6. **খরচের হিসাব আর ধার-দেনা** — the month's expenses by category, next to the ledger
+7. **রমজানে সেহরি-ইফতারের সময়** — Ramadan card + timetable (three ashras)
 8. **সপ্তাহ শেষে রিপোর্ট কার্ড** — the weekly report card
 
-Tip: use realistic Bangla task names (ওষুধ খাওয়া, বিদ্যুৎ বিল, মাকে ফোন, কোচিং) and a real-looking name like "রিনা" — never a real person's data.
+Spare ideas if one of these does not look good: **হোম স্ক্রিন থেকেই** (the two widgets), **লক্ষ্য আর অগ্রগতি** (Goals).
+
+Tip: use realistic Bangla task names (ওষুধ খাওয়া, বিদ্যুৎ বিল, মাকে ফোন, কোচিং) and a real-looking name like "রিনা" — never a real person's data (this matters most in the ধার-দেনা screenshot: use made-up names).
 
 ## Other Play Console answers
 
@@ -140,7 +180,8 @@ Tip: use realistic Bangla task names (ওষুধ খাওয়া, বিদ
 - **Ads:** No ads.
 - **Target audience:** 13+ (not designed for children, so the Families policy does not apply).
 - **Content rating questionnaire:** no violence, sexual content, gambling, drugs, user-to-user chat or location sharing → expected "Everyone" / "3+".
-- **Account deletion URL** (required because accounts can be created): `https://shomoymoto.app/dashboard/settings` → Delete account; also in the app: Settings → Delete account.
+- **Account deletion URL** (required because accounts can be created): `https://shomoymoto.app/delete-account` (public page, no login; Bangla: `/delete-account/bn`). It explains the in-app path (Settings → Data & privacy → Delete account), the website path and the e-mail fallback.
 - **App access for reviewers:** "All features work without an account (guest mode). Optional: email account test@… / password …" — create a test account on the production server before submitting.
-- **Permissions declarations:** see STORE_CHECKLIST.md (full-screen intent; exact alarms are user-granted with `SCHEDULE_EXACT_ALARM`, no `USE_EXACT_ALARM`).
+- **Permissions declarations:** full-screen intent — paste-ready text in STORE_CHECKLIST.md § 1.6. Exact alarms need no declaration: the app uses only `SCHEDULE_EXACT_ALARM` (the user allows it), not `USE_EXACT_ALARM`.
+- **Financial features declaration** (App content → Financial features): the app offers **no** banking, loans, payments, money transfer, investment, insurance or crypto. হিসাব (expenses) and ধার-দেনা (lending ledger) are personal record-keeping only — the user types amounts in by hand; no bank or payment account is connected and no money moves. Answer that the app provides none of the listed financial features; if the form offers a "budgeting / expense tracking" style option, choose that one instead. Text for any free-text box: *"Gochano Life includes a personal expense diary and a personal lending ledger where users manually note money they spent, lent or borrowed. The app does not offer loans, credit, payments, transfers, banking, investment or crypto services and does not connect to any financial account."*
 - **Data safety:** see STORE_CHECKLIST.md § 2.

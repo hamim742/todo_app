@@ -352,6 +352,10 @@ data = dict(
         note_bn="নিয়মগুলো হানাফি মাজহাব অনুযায়ী, যা বাংলাদেশে প্রচলিত। আরবি উচ্চারণ বাংলা অক্ষরে হুবহু লেখা যায় না — সঠিক উচ্চারণ কারও কাছ থেকে শিখে নিন। কোনো বিষয়ে সন্দেহ হলে একজন আলেমের পরামর্শ নিন।",
         note_en="Rules follow the Hanafi school, as practised in Bangladesh. Arabic cannot be written exactly in other scripts — learn the correct pronunciation from someone who knows. When in doubt, ask a scholar.",
         review="Draft content written by an AI assistant: every Arabic text, transliteration, translation and ruling must be checked by a qualified alim before public release.",
+        # Sign-off: set both once a qualified alim has checked everything (name as it should appear, ISO date
+        # "YYYY-MM-DD"). While null, the app and the website say the content is awaiting review.
+        reviewed_by=None,
+        reviewed_on=None,
     ),
     kalimas=kalimas, salah_duas=salah, surahs=surahs, daily_duas=daily,
     dhikr=dhikr, sequences=sequences,

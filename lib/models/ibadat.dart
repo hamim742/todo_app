@@ -37,6 +37,12 @@ enum IbadatCategory {
 }
 
 String _s(Map<String, dynamic> j, String k) => (j[k] as String?) ?? '';
+
+String? _blankToNull(Object? v) {
+  final t = v is String ? v.trim() : '';
+  return t.isEmpty ? null : t;
+}
+
 String? _opt(Map<String, dynamic> j, String k) {
   final v = j[k];
   if (v is String && v.trim().isNotEmpty) return v;
@@ -409,6 +415,8 @@ class IbadatContent {
   IbadatContent._({
     required this.noteBn,
     required this.noteEn,
+    this.reviewedBy,
+    this.reviewedOn,
     required Map<IbadatCategory, List<IbadatItem>> lists,
     required this.dhikr,
     required this.sequences,
@@ -435,6 +443,8 @@ class IbadatContent {
     return IbadatContent._(
       noteBn: _s(meta, 'note_bn'),
       noteEn: _s(meta, 'note_en'),
+      reviewedBy: _blankToNull(meta['reviewed_by']),
+      reviewedOn: _blankToNull(meta['reviewed_on']),
       lists: {
         for (final c in IbadatCategory.values)
           c: [for (final e in list(c.jsonKey)) IbadatItem.fromJson(e, c)],
@@ -454,6 +464,13 @@ class IbadatContent {
   }
 
   final String noteBn, noteEn;
+
+  /// The scholar who checked the content and when ("YYYY-MM-DD"): `meta.reviewed_by` / `meta.reviewed_on`, null
+  /// until someone signs off (tool/ibadat_gen.py).
+  final String? reviewedBy, reviewedOn;
+
+  /// Signed off: both the name and the date are set.
+  bool get reviewed => reviewedBy != null && reviewedOn != null;
   final Map<IbadatCategory, List<IbadatItem>> _lists;
   final Map<String, IbadatItem> _byId = {};
   final List<Dhikr> dhikr;

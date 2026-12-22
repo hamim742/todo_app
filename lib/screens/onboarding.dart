@@ -535,6 +535,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             ),
             action: tr('Allow exact alarms', 'অ্যালার্ম চালু করুন'),
             onAction: () => DevicePlatform.instance.openExactAlarmSettings(),
+            note: _perm.exactAlarms == false
+                ? tr(
+                    'Without this, reminders may ring a few minutes late. On the next page turn on “Alarms & reminders”.',
+                    'এটা ছাড়া রিমাইন্ডার কয়েক মিনিট দেরিতে বাজতে পারে। পরের পাতায় “Alarms & reminders / অ্যালার্ম ও রিমাইন্ডার” চালু করুন।',
+                  )
+                : null,
           ),
         if (_batteryOk != null)
           _permCard(

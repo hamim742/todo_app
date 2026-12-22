@@ -206,6 +206,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         () => appState.refresh(silent: true),
       );
       appState.recheckEmailVerification(); // confirmed in the e-mail on the website → drop the reminder
+      appState
+          .refreshExactAlarmBanner(); // back from the exact-alarm settings page
       _onWidgetAction();
     }
   }
@@ -331,7 +333,80 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// "Allow exact alarms" (Android 13+ new installs): without it every alarm may ring minutes late. Shown instead
+  /// of the brand nudge below while it is up.
+  Widget _exactAlarmBanner() {
+    final scheme = Theme.of(context).colorScheme;
+    return FadeSlideIn(
+      child: Container(
+        key: const ValueKey('exact-banner'),
+        margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+        decoration: BoxDecoration(
+          color: AppColors.amber.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.amber.withValues(alpha: 0.5)),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.alarm_off_rounded,
+              color: AppColors.warn(Theme.of(context).brightness),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: InkWell(
+                key: const ValueKey('exact-banner-open'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => DevicePlatform.instance.openExactAlarmSettings(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr(
+                          'Allow alarms to ring on time',
+                          'ঠিক সময়ে বাজাতে অনুমতি দিন',
+                        ),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        tr(
+                          'Without it, reminders may ring a few minutes late. Tap and turn on “Alarms & reminders”.',
+                          'অনুমতি না দিলে রিমাইন্ডার কয়েক মিনিট দেরিতে বাজতে পারে। চাপুন, তারপর “Alarms & reminders / অ্যালার্ম ও রিমাইন্ডার” চালু করুন।',
+                        ),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.35,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              key: const ValueKey('exact-banner-close'),
+              tooltip: tr('Dismiss', 'পরে দেখব'),
+              icon: const Icon(Icons.close_rounded, size: 20),
+              onPressed: appState.dismissExactAlarmBanner,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _alarmNudge() => ValueListenableBuilder<bool>(
+    valueListenable: appState.exactAlarmBanner,
+    builder: (context, exact, _) =>
+        exact ? _exactAlarmBanner() : _brandAlarmNudge(),
+  );
+
+  Widget _brandAlarmNudge() => ValueListenableBuilder<bool>(
     valueListenable: appState.alarmNudge,
     builder: (context, show, _) {
       if (!show) return const SizedBox.shrink();
