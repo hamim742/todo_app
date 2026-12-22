@@ -96,10 +96,10 @@ salah = [
          "আমার সর্বোচ্চ রব পবিত্র।", "Glory be to my Lord, the Most High.",
          "প্রতি সিজদায় কমপক্ষে তিনবার।", "At least three times in each sajdah.", repeat=3),
     item("jalsa", "দুই সিজদার মাঝের দোয়া", "Between the two prostrations",
-         "اَللّٰهُمَّ اغْفِرْ لِيْ وَارْحَمْنِيْ وَاهْدِنِيْ وَعَافِنِيْ وَارْزُقْنِيْ",
-         "আল্লাহুম্মাগফিরলী ওয়ারহামনী ওয়াহদিনী ওয়া আফিনী ওয়ারযুকনী",
-         "Allāhummaghfir lī warḥamnī wahdinī wa ʿāfinī warzuqnī",
-         "হে আল্লাহ! আমাকে ক্ষমা করুন, দয়া করুন, সঠিক পথ দেখান, সুস্থ রাখুন এবং রিজিক দিন।",
+         "اَللّٰهُمَّ اغْفِرْ لِيْ وَارْحَمْنِيْ وَعَافِنِيْ وَاهْدِنِيْ وَارْزُقْنِيْ",
+         "আল্লাহুম্মাগফিরলী ওয়ারহামনী ওয়া আফিনী ওয়াহদিনী ওয়ারযুকনী",
+         "Allāhummaghfir lī warḥamnī wa ʿāfinī wahdinī warzuqnī",
+         "হে আল্লাহ! আমাকে ক্ষমা করুন, দয়া করুন, সুস্থ রাখুন, সঠিক পথ দেখান এবং রিজিক দিন।",
          "O Allah, forgive me, have mercy on me, guide me, keep me well and provide for me.",
          "প্রথম সিজদার পর সোজা হয়ে বসে।", "Sitting between the two prostrations.", ref="আবু দাউদ, তিরমিযি"),
     item("tashahhud", "তাশাহহুদ (আত্তাহিয়্যাতু)", "Tashahhud (At-Taḥiyyāt)",
@@ -147,7 +147,7 @@ salah = [
          "Subḥāna dhil-mulki wal-malakūt, subḥāna dhil-ʿizzati wal-ʿaẓamati wal-haybati wal-qudrati wal-kibriyā'i wal-jabarūt, subḥānal-malikil-ḥayyilladhī lā yanāmu wa lā yamūt, subbūḥun quddūsun rabbunā wa rabbul-malā'ikati war-rūḥ",
          "পবিত্র তিনি, যিনি দৃশ্য ও অদৃশ্য জগতের রাজত্বের মালিক। পবিত্র তিনি, যিনি সম্মান, মহত্ত্ব, প্রভাব, ক্ষমতা, বড়ত্ব ও প্রতাপের অধিকারী। পবিত্র সেই চিরঞ্জীব বাদশাহ, যিনি ঘুমান না এবং মৃত্যুবরণ করেন না। তিনি অতি পবিত্র, মহাপবিত্র — আমাদের রব এবং ফেরেশতা ও রুহের রব।",
          "Glory be to the Owner of the dominion and the unseen kingdom. Glory be to the Owner of honour, greatness, awe, power, grandeur and might. Glory be to the Ever-Living King who neither sleeps nor dies. Most Glorious, Most Holy — our Lord and the Lord of the angels and the Spirit.",
-         "রমজানে তারাবির প্রতি চার রাকাত পর (বাংলাদেশে প্রচলিত আমল)।", "In Ramadan, after every four rak'ahs of Tarāwīḥ (a common practice in Bangladesh)."),
+         "রমজানে তারাবির প্রতি চার রাকাত পর (বাংলাদেশে প্রচলিত আমল; হাদিসে এই নির্দিষ্ট দোয়া নেই — এ সময় যেকোনো জিকির, তাসবিহ বা দরুদ পড়া যায়)।", "In Ramadan, after every four rak'ahs of Tarāwīḥ (a common practice in Bangladesh)."),
     item("ayatul-kursi", "আয়াতুল কুরসি", "Āyat al-Kursī",
          "اَللّٰهُ لَا إِلٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّوْمُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَّلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمٰوٰتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِيْ يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيْهِمْ وَمَا خَلْفَهُمْ ۚ وَلَا يُحِيْطُوْنَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمٰوٰتِ وَالْأَرْضَ ۚ وَلَا يَئُوْدُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيْمُ",
          "আল্লাহু লা ইলাহা ইল্লা হুওয়াল হাইয়্যুল কাইয়্যূম। লা তা'খুযুহূ সিনাতুও ওয়া লা নাউম। লাহূ মা ফিস সামাওয়াতি ওয়া মা ফিল আরদ। মান যাল্লাযী ইয়াশফাউ ইনদাহূ ইল্লা বিইযনিহ। ইয়া'লামু মা বাইনা আইদীহিম ওয়া মা খালফাহুম। ওয়া লা ইউহীতূনা বিশাইয়িম মিন ইলমিহী ইল্লা বিমা শা-আ। ওয়াসিআ কুরসিয়্যুহুস সামাওয়াতি ওয়াল আরদ। ওয়া লা ইয়াঊদুহূ হিফযুহুমা। ওয়া হুওয়াল আলিয়্যুল আযীম।",
@@ -195,7 +195,7 @@ surahs = [
          ref="সূরা ১১৩"),
     item("surah-nas", "সূরা নাস", "Sūrah an-Nās",
          "قُلْ أَعُوْذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلٰهِ النَّاسِ ۝ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ اَلَّذِيْ يُوَسْوِسُ فِيْ صُدُوْرِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ",
-         "কুল আঊযু বিরাব্বিন নাস। মালিকিন নাস। ইলাহিন নাস। মিন শাররিল ওয়াসওয়াসিল খান্নাস। আল্লাযী ইউওয়াসভিসু ফী সুদূরিন নাস। মিনাল জিন্নাতি ওয়ান নাস।",
+         "কুল আঊযু বিরাব্বিন নাস। মালিকিন নাস। ইলাহিন নাস। মিন শাররিল ওয়াসওয়াসিল খান্নাস। আল্লাযী ইউওয়াসউইসু ফী সুদূরিন নাস। মিনাল জিন্নাতি ওয়ান নাস।",
          "Qul aʿūdhu birabbin-nās. Malikin-nās. Ilāhin-nās. Min sharril-waswāsil-khannās. Alladhī yuwaswisu fī ṣudūrin-nās. Minal-jinnati wan-nās.",
          "বলুন, আমি আশ্রয় চাই মানুষের রবের কাছে, মানুষের বাদশাহর কাছে, মানুষের ইলাহের কাছে — সেই কুমন্ত্রণাদাতার অনিষ্ট থেকে, যে (আল্লাহর নাম নিলে) পিছিয়ে যায়, যে মানুষের অন্তরে কুমন্ত্রণা দেয় — জিনের মধ্য থেকে হোক বা মানুষের মধ্য থেকে।",
          "Say: I seek refuge in the Lord of mankind, the King of mankind, the God of mankind, from the evil of the retreating whisperer who whispers into the hearts of mankind — from among jinn and mankind.",
@@ -204,8 +204,8 @@ surahs = [
 
 daily = [
     item("sleep", "ঘুমানোর আগে", "Before sleeping",
-         "بِاسْمِكَ اللّٰهُمَّ أَمُوْتُ وَأَحْيَا", "বিসমিকা আল্লাহুম্মা আমূতু ওয়া আহইয়া", "Bismika Allāhumma amūtu wa aḥyā",
-         "হে আল্লাহ! আপনার নামেই আমি মৃত্যুবরণ করি (ঘুমাই) এবং জীবিত হই (জাগি)।", "In Your name, O Allah, I die (sleep) and I live (wake).", ref="বুখারি"),
+         "اَللّٰهُمَّ بِاسْمِكَ أَمُوْتُ وَأَحْيَا", "আল্লাহুম্মা বিসমিকা আমূতু ওয়া আহইয়া", "Allāhumma bismika amūtu wa aḥyā",
+         "হে আল্লাহ! আপনার নামেই আমি মারা যাই (ঘুমাই) এবং আপনার নামেই জীবিত হই (জাগি)।", "In Your name, O Allah, I die (sleep) and I live (wake).", ref="বুখারি"),
     item("wake", "ঘুম থেকে উঠে", "On waking up",
          "اَلْحَمْدُ لِلّٰهِ الَّذِيْ أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُوْرُ",
          "আলহামদু লিল্লাহিল্লাযী আহইয়ানা বা'দা মা আমাতানা ওয়া ইলাইহিন নুশূর", "Al-ḥamdu lillāhilladhī aḥyānā baʿda mā amātanā wa ilayhin-nushūr",
@@ -219,8 +219,8 @@ daily = [
          "আলহামদু লিল্লাহিল্লাযী আতআমানী হাযা ওয়া রাযাকানীহি মিন গাইরি হাওলিম মিন্নী ওয়া লা কুওয়াহ", "Al-ḥamdu lillāhilladhī aṭʿamanī hādhā wa razaqanīhi min ghayri ḥawlin minnī wa lā quwwah",
          "সব প্রশংসা আল্লাহর, যিনি আমাকে এই খাবার খাইয়েছেন এবং আমার কোনো চেষ্টা ও শক্তি ছাড়াই তা দান করেছেন।", "All praise is for Allah who fed me this and provided it for me without any might or power from me.", ref="আবু দাউদ, তিরমিযি"),
     item("leave-home", "ঘর থেকে বের হওয়ার সময়", "Leaving home",
-         "بِسْمِ اللّٰهِ تَوَكَّلْتُ عَلَى اللّٰهِ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ",
-         "বিসমিল্লাহি তাওয়াক্কালতু আলাল্লাহি ওয়া লা হাওলা ওয়া লা কুওয়াতা ইল্লা বিল্লাহ", "Bismillāhi tawakkaltu ʿalallāhi wa lā ḥawla wa lā quwwata illā billāh",
+         "بِسْمِ اللّٰهِ تَوَكَّلْتُ عَلَى اللّٰهِ لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ",
+         "বিসমিল্লাহি তাওয়াক্কালতু আলাল্লাহি লা হাওলা ওয়া লা কুওয়াতা ইল্লা বিল্লাহ", "Bismillāhi tawakkaltu ʿalallāhi lā ḥawla wa lā quwwata illā billāh",
          "আল্লাহর নামে (বের হলাম), আল্লাহর ওপর ভরসা করলাম; আল্লাহর সাহায্য ছাড়া কোনো শক্তি ও সামর্থ্য নেই।", "In the name of Allah, I rely on Allah; there is no might nor power except with Allah.", ref="আবু দাউদ, তিরমিযি"),
     item("toilet-in", "টয়লেটে ঢোকার আগে", "Before entering the toilet",
          "اَللّٰهُمَّ إِنِّيْ أَعُوْذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ",
@@ -252,7 +252,7 @@ def dh(id, arabic, bn, en, mbn, men, target):
 
 dhikr = [
     dh("subhanallah", "سُبْحَانَ اللّٰهِ", "সুবহানাল্লাহ", "Subḥānallāh", "আল্লাহ পবিত্র", "Glory be to Allah", 33),
-    dh("alhamdulillah", "اَلْحَمْدُ لِلّٰهِ", "আলহামদুলিল্লাহ", "Al-ḥamdu lillāh", "সব প্রশংসা আল্লাহর", "All praise is for Allah", 33),
+    dh("alhamdulillah", "اَلْحَمْدُ لِلّٰهِ", "আলহামদু লিল্লাহ", "Al-ḥamdu lillāh", "সব প্রশংসা আল্লাহর", "All praise is for Allah", 33),
     dh("allahu-akbar", "اَللّٰهُ أَكْبَرُ", "আল্লাহু আকবার", "Allāhu akbar", "আল্লাহ সবচেয়ে মহান", "Allah is the Greatest", 34),
     dh("astaghfirullah", "أَسْتَغْفِرُ اللّٰهَ", "আস্তাগফিরুল্লাহ", "Astaghfirullāh", "আমি আল্লাহর কাছে ক্ষমা চাই", "I seek Allah's forgiveness", 100),
     dh("la-ilaha", "لَا إِلٰهَ إِلَّا اللّٰهُ", "লা ইলাহা ইল্লাল্লাহ", "Lā ilāha illallāh", "আল্লাহ ছাড়া কোনো ইলাহ নেই", "There is no god but Allah", 100),
@@ -265,7 +265,7 @@ dhikr = [
 sequences = [dict(id="after-salah", title_bn="নামাজের পরের তাসবিহ", title_en="Tasbīḥ after prayer",
                   note_bn="প্রতি ফরজ নামাজের পর: সুবহানাল্লাহ ৩৩, আলহামদুলিল্লাহ ৩৩, আল্লাহু আকবার ৩৪ বার।",
                   note_en="After each obligatory prayer: Subḥānallāh 33, Al-ḥamdu lillāh 33, Allāhu akbar 34 times.",
-                  steps=["subhanallah", "alhamdulillah", "allahu-akbar"], ref="মুসলিম")]
+                  steps=["subhanallah", "alhamdulillah", "allahu-akbar"], ref="মুসলিম ৫৯৬ (৩৩/৩৩/৩৪); অন্য বর্ণনায় ৩৩/৩৩/৩৩ ও ১০০তম বার “লা ইলাহা ইল্লাল্লাহু ওয়াহদাহু…” — মুসলিম ৫৯৭")]
 
 def r(kind, count): return dict(kind=kind, count=count)
 
@@ -318,7 +318,7 @@ rules = [
         s("“সামিআল্লাহু লিমান হামিদাহ” বলে সোজা হয়ে দাঁড়ান এবং “রাব্বানা লাকাল হামদ” বলুন।", "Rise saying “Samiʿallāhu liman ḥamidah”, stand straight, and say “Rabbanā lakal-ḥamd”.", ["tasmi", "tahmid"]),
         s("“আল্লাহু আকবার” বলে সিজদায় যান, কমপক্ষে তিনবার “সুবহানা রাব্বিয়াল আ'লা” বলুন।", "Say “Allāhu akbar” and prostrate; say “Subḥāna rabbiyal-aʿlā” at least three times.", ["sijda"]),
         s("“আল্লাহু আকবার” বলে সোজা হয়ে বসুন, একটু থেমে আবার “আল্লাহু আকবার” বলে দ্বিতীয় সিজদা করুন।", "Say “Allāhu akbar”, sit up briefly, then say “Allāhu akbar” and make the second prostration.", ["jalsa", "sijda"]),
-        s("“আল্লাহু আকবার” বলে দাঁড়িয়ে দ্বিতীয় রাকাত একইভাবে পড়ুন (এবার সানা পড়তে হয় না)।", "Say “Allāhu akbar”, stand up and pray the second rak'ah the same way (without the Thanā)."),
+        s("“আল্লাহু আকবার” বলে দাঁড়িয়ে দ্বিতীয় রাকাত একইভাবে পড়ুন (এবার সানা ও আঊযুবিল্লাহ পড়তে হয় না; বিসমিল্লাহ বলে ফাতিহা শুরু করুন)।", "Say “Allāhu akbar”, stand up and pray the second rak'ah the same way (without the Thanā and the Taʿawwudh; begin al-Fātiḥah with Bismillāh)."),
         s("দ্বিতীয় রাকাতের দুই সিজদার পর বসে তাশাহহুদ পড়ুন।", "After the two prostrations of the second rak'ah, sit and recite the tashahhud.", ["tashahhud"]),
         s("নামাজ দুই রাকাতের হলে এরপর দরুদ ও দোয়া মাসুরা পড়ে ডানে ও বামে সালাম ফেরান।", "If the prayer has two rak'ahs, recite the Durūd and Duʿā Ma'thūrah, then give salām to the right and the left.", ["durood", "dua-masura", "salam"]),
     ], notes=[
@@ -339,11 +339,30 @@ rules = [
         s("আবার বসে তাশাহহুদ, দরুদ ও দোয়া মাসুরা পড়ে দুই দিকে সালাম ফেরান।", "Sit again, recite the tashahhud, Durūd and Duʿā Ma'thūrah, and give salām to both sides."),
     ], notes=[s("কোনো ফরজ ছুটে গেলে সিজদায়ে সাহু যথেষ্ট নয় — নামাজ আবার পড়তে হবে।", "If a farḍ was missed, the sajdah of forgetfulness is not enough — repeat the prayer.")]),
     dict(id="forbidden", title_bn="যে সময় নামাজ পড়া নিষেধ", title_en="When prayer is not allowed", steps=[
-        s("সূর্যোদয়ের সময় — সূর্য পুরোপুরি উঠে কিছুটা ওপরে না আসা পর্যন্ত।", "At sunrise — until the sun has fully risen a little."),
+        s("সূর্যোদয়ের সময় — সূর্য ওঠা শুরু হওয়া থেকে প্রায় ১৫–২০ মিনিট পর্যন্ত (সূর্য কিছুটা ওপরে না আসা পর্যন্ত)।", "At sunrise — until the sun has fully risen a little."),
         s("ঠিক দুপুরে — সূর্য মাথার ঠিক ওপরে থাকার সময়।", "At exact midday — when the sun is at its zenith."),
         s("সূর্যাস্তের সময় — সূর্য হলুদ হয়ে ডুবে যাওয়া পর্যন্ত (তবে সেদিনের আসর এখনো না পড়ে থাকলে তা তখনই পড়ে নিতে হবে)।", "At sunset — while the sun yellows and sets (though that day's Asr, if not yet prayed, must still be prayed)."),
     ], notes=[s("অ্যাপের নামাজের সময় পাতায় সূর্যোদয়ের সময় দেখে নিতে পারেন।", "See the sunrise time on the Prayer times page.")]),
 ]
+
+# ---- verified corrections and additions (checked against quran.com, sunnah.com / hadith datasets, Hanafi sources;
+# see tool/ibadat_fixes.json, tool/ibadat_additions.json, tool/ibadat_names99.json — each addition carries source_url)
+_here = os.path.dirname(os.path.abspath(__file__))
+_fix = json.load(open(os.path.join(_here, "ibadat_fixes.json"), encoding="utf-8"))
+_add = json.load(open(os.path.join(_here, "ibadat_additions.json"), encoding="utf-8"))
+_names = json.load(open(os.path.join(_here, "ibadat_names99.json"), encoding="utf-8"))
+_by_id = {it["id"]: it for it in kalimas + salah + surahs + daily}
+for _id, _ref in _fix["ref"].items():
+    if _id in _by_id:
+        _by_id[_id]["ref"] = _ref
+for _id, (_bn, _en) in _fix["when"].items():
+    _by_id[_id]["when_bn"], _by_id[_id]["when_en"] = _bn, _en
+_rules_by_id = {r["id"]: r for r in rules}
+for _id, (_bn, _en) in _fix["notes"].items():
+    _rules_by_id[_id].setdefault("notes", []).append(dict(bn=_bn, en=_en))
+daily += _add.get("daily", [])
+morning_evening = _add.get("morning_evening", [])
+names99 = _names
 
 data = dict(
     version=1,
@@ -357,13 +376,13 @@ data = dict(
         reviewed_by=None,
         reviewed_on=None,
     ),
-    kalimas=kalimas, salah_duas=salah, surahs=surahs, daily_duas=daily,
+    kalimas=kalimas, salah_duas=salah, surahs=surahs, daily_duas=daily, morning_evening=morning_evening, names99=names99,
     dhikr=dhikr, sequences=sequences,
     rakats=rakats, rakat_kinds=kinds, rules=rules,
 )
 
 # sanity: unique ids, every link resolves
-ids = [x["id"] for x in kalimas + salah + surahs + daily]
+ids = [x["id"] for x in kalimas + salah + surahs + daily + morning_evening]
 assert len(ids) == len(set(ids)), "duplicate id"
 for rule in rules:
     for st in rule["steps"] + rule.get("notes", []):

@@ -1,0 +1,801 @@
+{
+ "source": "Jami' al-Tirmidhi 3507 (Abu Hurayrah). Arabic copied verbatim from the fawazahmed0/hadith-api ara-tirmidhi edition (the same text as sunnah.com). Spot-check before release: sunnah.com/tirmidhi:3507.",
+ "source_url": "https://sunnah.com/tirmidhi:3507",
+ "grading_note_en": "That Allah has ninety-nine names and that whoever 'enumerates/preserves' them enters Paradise is sahih (Bukhari 7392, Muslim 2677). The list of the names, however, is only in narrations like Tirmidhi 3507. Tirmidhi called it gharib, and many hadith scholars (e.g. Ibn Taymiyyah, Ibn Hajar in Fath al-Bari) consider the list an addition by a narrator (al-Walid b. Muslim) rather than the Prophet's words. Albani and Zubair Ali Zai grade this narration da'if. Every name in it is still a valid description of Allah used by scholars. Ibn Majah 3861 gives a noticeably different list.",
+ "grading_note_bn": "আল্লাহর ৯৯টি নাম আছে এবং যে এগুলো আয়ত্ত করবে সে জান্নাতে যাবে — এ হাদিস সহিহ (বুখারি ৭৩৯২, মুসলিম ২৬৭৭)। তবে নামগুলোর এই তালিকা কেবল তিরমিযি ৩৫০৭-এর মতো বর্ণনায় আছে। অনেক মুহাদ্দিস তালিকাটিকে বর্ণনাকারীর সংযোজন মনে করেন, এবং আলবানি এ বর্ণনাকে দুর্বল বলেছেন। তালিকাটি প্রচলিত ও আলেমদের কাছে গ্রহণযোগ্য, তবে “নবীজি (সা.) ঠিক এই তালিকা দিয়েছেন” — এমন দাবি করা ঠিক নয়।",
+ "edition_note": "This edition's text has 98 names after 'هُوَ اللّٰهُ الَّذِيْ لَا إِلٰهَ إِلَّا هُوَ', so 'Allāh' is counted as #1 to make 99. Many printed lists and posters drop 'Allāh' and add 'الأَحَدُ' (Al-Aḥad) after 'الْوَاحِدُ'. Some Tirmidhi manuscripts have that too. An alim should decide which numbering to show. Arabic is as in the source (it uses 'لاَ'-style marks and 'الْحَىُّ' with alif maqsura). Only the name 'Allāh' was changed, to the generator's اللّٰه style.",
+ "names": [
+  {
+   "n": 1,
+   "arabic": "اَللّٰهُ",
+   "bn": "আল্লাহ",
+   "en": "Allāh",
+   "meaning_bn": "আল্লাহ — তাঁর সত্তার নিজস্ব নাম; একমাত্র সত্য ইলাহ",
+   "meaning_en": "Allah — His proper name; the one true God"
+  },
+  {
+   "n": 2,
+   "arabic": "الرَّحْمَنُ",
+   "bn": "আর-রাহমান",
+   "en": "Ar-Raḥmān",
+   "meaning_bn": "পরম করুণাময়",
+   "meaning_en": "The Most Gracious"
+  },
+  {
+   "n": 3,
+   "arabic": "الرَّحِيمُ",
+   "bn": "আর-রাহীম",
+   "en": "Ar-Raḥīm",
+   "meaning_bn": "অতি দয়ালু",
+   "meaning_en": "The Most Merciful"
+  },
+  {
+   "n": 4,
+   "arabic": "الْمَلِكُ",
+   "bn": "আল-মালিক",
+   "en": "Al-Malik",
+   "meaning_bn": "সর্বময় বাদশাহ",
+   "meaning_en": "The King"
+  },
+  {
+   "n": 5,
+   "arabic": "الْقُدُّوسُ",
+   "bn": "আল-কুদ্দূস",
+   "en": "Al-Quddūs",
+   "meaning_bn": "অতি পবিত্র",
+   "meaning_en": "The Most Holy"
+  },
+  {
+   "n": 6,
+   "arabic": "السَّلاَمُ",
+   "bn": "আস-সালাম",
+   "en": "As-Salām",
+   "meaning_bn": "শান্তিময়, সব ত্রুটি থেকে মুক্ত",
+   "meaning_en": "The Source of Peace"
+  },
+  {
+   "n": 7,
+   "arabic": "الْمُؤْمِنُ",
+   "bn": "আল-মু'মিন",
+   "en": "Al-Mu'min",
+   "meaning_bn": "নিরাপত্তাদাতা",
+   "meaning_en": "The Giver of Security"
+  },
+  {
+   "n": 8,
+   "arabic": "الْمُهَيْمِنُ",
+   "bn": "আল-মুহাইমিন",
+   "en": "Al-Muhaymin",
+   "meaning_bn": "রক্ষক ও তত্ত্বাবধায়ক",
+   "meaning_en": "The Guardian"
+  },
+  {
+   "n": 9,
+   "arabic": "الْعَزِيزُ",
+   "bn": "আল-আযীয",
+   "en": "Al-ʿAzīz",
+   "meaning_bn": "মহাপরাক্রমশালী",
+   "meaning_en": "The Almighty"
+  },
+  {
+   "n": 10,
+   "arabic": "الْجَبَّارُ",
+   "bn": "আল-জাব্বার",
+   "en": "Al-Jabbār",
+   "meaning_bn": "প্রবল প্রতাপশালী, ক্ষতিপূরণকারী",
+   "meaning_en": "The Compeller"
+  },
+  {
+   "n": 11,
+   "arabic": "الْمُتَكَبِّرُ",
+   "bn": "আল-মুতাকাব্বির",
+   "en": "Al-Mutakabbir",
+   "meaning_bn": "সর্বশ্রেষ্ঠ মহিমার অধিকারী",
+   "meaning_en": "The Supreme in Greatness"
+  },
+  {
+   "n": 12,
+   "arabic": "الْخَالِقُ",
+   "bn": "আল-খালিক",
+   "en": "Al-Khāliq",
+   "meaning_bn": "সৃষ্টিকর্তা",
+   "meaning_en": "The Creator"
+  },
+  {
+   "n": 13,
+   "arabic": "الْبَارِئُ",
+   "bn": "আল-বারি",
+   "en": "Al-Bāri'",
+   "meaning_bn": "অস্তিত্বদানকারী",
+   "meaning_en": "The Originator"
+  },
+  {
+   "n": 14,
+   "arabic": "الْمُصَوِّرُ",
+   "bn": "আল-মুসাওয়ির",
+   "en": "Al-Muṣawwir",
+   "meaning_bn": "আকৃতিদানকারী",
+   "meaning_en": "The Fashioner"
+  },
+  {
+   "n": 15,
+   "arabic": "الْغَفَّارُ",
+   "bn": "আল-গাফফার",
+   "en": "Al-Ghaffār",
+   "meaning_bn": "বারবার ক্ষমাকারী",
+   "meaning_en": "The Ever-Forgiving"
+  },
+  {
+   "n": 16,
+   "arabic": "الْقَهَّارُ",
+   "bn": "আল-কাহহার",
+   "en": "Al-Qahhār",
+   "meaning_bn": "সব কিছুর ওপর পূর্ণ কর্তৃত্বশালী",
+   "meaning_en": "The Subduer"
+  },
+  {
+   "n": 17,
+   "arabic": "الْوَهَّابُ",
+   "bn": "আল-ওয়াহহাব",
+   "en": "Al-Wahhāb",
+   "meaning_bn": "মহান দাতা",
+   "meaning_en": "The Bestower"
+  },
+  {
+   "n": 18,
+   "arabic": "الرَّزَّاقُ",
+   "bn": "আর-রাযযাক",
+   "en": "Ar-Razzāq",
+   "meaning_bn": "রিজিকদাতা",
+   "meaning_en": "The Provider"
+  },
+  {
+   "n": 19,
+   "arabic": "الْفَتَّاحُ",
+   "bn": "আল-ফাত্তাহ",
+   "en": "Al-Fattāḥ",
+   "meaning_bn": "বিজয় ও কল্যাণের দ্বার উন্মোচনকারী, মীমাংসাকারী",
+   "meaning_en": "The Opener, the Judge"
+  },
+  {
+   "n": 20,
+   "arabic": "الْعَلِيمُ",
+   "bn": "আল-আলীম",
+   "en": "Al-ʿAlīm",
+   "meaning_bn": "সর্বজ্ঞ",
+   "meaning_en": "The All-Knowing"
+  },
+  {
+   "n": 21,
+   "arabic": "الْقَابِضُ",
+   "bn": "আল-কাবিদ",
+   "en": "Al-Qābiḍ",
+   "meaning_bn": "সংকুচিতকারী",
+   "meaning_en": "The Withholder"
+  },
+  {
+   "n": 22,
+   "arabic": "الْبَاسِطُ",
+   "bn": "আল-বাসিত",
+   "en": "Al-Bāsiṭ",
+   "meaning_bn": "প্রসারিতকারী",
+   "meaning_en": "The Extender"
+  },
+  {
+   "n": 23,
+   "arabic": "الْخَافِضُ",
+   "bn": "আল-খাফিদ",
+   "en": "Al-Khāfiḍ",
+   "meaning_bn": "অবনতকারী",
+   "meaning_en": "The Abaser"
+  },
+  {
+   "n": 24,
+   "arabic": "الرَّافِعُ",
+   "bn": "আর-রাফি",
+   "en": "Ar-Rāfiʿ",
+   "meaning_bn": "উন্নতকারী",
+   "meaning_en": "The Exalter"
+  },
+  {
+   "n": 25,
+   "arabic": "الْمُعِزُّ",
+   "bn": "আল-মুইয",
+   "en": "Al-Muʿizz",
+   "meaning_bn": "সম্মানদাতা",
+   "meaning_en": "The Giver of Honour"
+  },
+  {
+   "n": 26,
+   "arabic": "الْمُذِلُّ",
+   "bn": "আল-মুযিল",
+   "en": "Al-Mudhill",
+   "meaning_bn": "অপমানদাতা",
+   "meaning_en": "The Giver of Dishonour"
+  },
+  {
+   "n": 27,
+   "arabic": "السَّمِيعُ",
+   "bn": "আস-সামী",
+   "en": "As-Samīʿ",
+   "meaning_bn": "সর্বশ্রোতা",
+   "meaning_en": "The All-Hearing"
+  },
+  {
+   "n": 28,
+   "arabic": "الْبَصِيرُ",
+   "bn": "আল-বাসীর",
+   "en": "Al-Baṣīr",
+   "meaning_bn": "সর্বদ্রষ্টা",
+   "meaning_en": "The All-Seeing"
+  },
+  {
+   "n": 29,
+   "arabic": "الْحَكَمُ",
+   "bn": "আল-হাকাম",
+   "en": "Al-Ḥakam",
+   "meaning_bn": "মীমাংসাকারী বিচারক",
+   "meaning_en": "The Judge"
+  },
+  {
+   "n": 30,
+   "arabic": "الْعَدْلُ",
+   "bn": "আল-আদল",
+   "en": "Al-ʿAdl",
+   "meaning_bn": "পূর্ণ ন্যায়পরায়ণ",
+   "meaning_en": "The Just"
+  },
+  {
+   "n": 31,
+   "arabic": "اللَّطِيفُ",
+   "bn": "আল-লাতীফ",
+   "en": "Al-Laṭīf",
+   "meaning_bn": "সূক্ষ্মদর্শী, কোমল",
+   "meaning_en": "The Subtle, the Kind"
+  },
+  {
+   "n": 32,
+   "arabic": "الْخَبِيرُ",
+   "bn": "আল-খাবীর",
+   "en": "Al-Khabīr",
+   "meaning_bn": "সব বিষয়ে অবগত",
+   "meaning_en": "The All-Aware"
+  },
+  {
+   "n": 33,
+   "arabic": "الْحَلِيمُ",
+   "bn": "আল-হালীম",
+   "en": "Al-Ḥalīm",
+   "meaning_bn": "পরম সহনশীল",
+   "meaning_en": "The Forbearing"
+  },
+  {
+   "n": 34,
+   "arabic": "الْعَظِيمُ",
+   "bn": "আল-আযীম",
+   "en": "Al-ʿAẓīm",
+   "meaning_bn": "মহান",
+   "meaning_en": "The Magnificent"
+  },
+  {
+   "n": 35,
+   "arabic": "الْغَفُورُ",
+   "bn": "আল-গাফূর",
+   "en": "Al-Ghafūr",
+   "meaning_bn": "অতি ক্ষমাশীল",
+   "meaning_en": "The All-Forgiving"
+  },
+  {
+   "n": 36,
+   "arabic": "الشَّكُورُ",
+   "bn": "আশ-শাকূর",
+   "en": "Ash-Shakūr",
+   "meaning_bn": "গুণগ্রাহী, অল্প আমলেও বেশি প্রতিদানদাতা",
+   "meaning_en": "The Appreciative"
+  },
+  {
+   "n": 37,
+   "arabic": "الْعَلِيُّ",
+   "bn": "আল-আলিয়্যু",
+   "en": "Al-ʿAliyy",
+   "meaning_bn": "সর্বোচ্চ",
+   "meaning_en": "The Most High"
+  },
+  {
+   "n": 38,
+   "arabic": "الْكَبِيرُ",
+   "bn": "আল-কাবীর",
+   "en": "Al-Kabīr",
+   "meaning_bn": "সবচেয়ে বড়",
+   "meaning_en": "The Most Great"
+  },
+  {
+   "n": 39,
+   "arabic": "الْحَفِيظُ",
+   "bn": "আল-হাফীয",
+   "en": "Al-Ḥafīẓ",
+   "meaning_bn": "সংরক্ষণকারী",
+   "meaning_en": "The Preserver"
+  },
+  {
+   "n": 40,
+   "arabic": "الْمُقِيتُ",
+   "bn": "আল-মুকীত",
+   "en": "Al-Muqīt",
+   "meaning_bn": "জীবিকা ও শক্তির জোগানদাতা",
+   "meaning_en": "The Sustainer"
+  },
+  {
+   "n": 41,
+   "arabic": "الْحَسِيبُ",
+   "bn": "আল-হাসীব",
+   "en": "Al-Ḥasīb",
+   "meaning_bn": "হিসাব গ্রহণকারী, যথেষ্ট",
+   "meaning_en": "The Reckoner"
+  },
+  {
+   "n": 42,
+   "arabic": "الْجَلِيلُ",
+   "bn": "আল-জালীল",
+   "en": "Al-Jalīl",
+   "meaning_bn": "মহিমান্বিত",
+   "meaning_en": "The Majestic"
+  },
+  {
+   "n": 43,
+   "arabic": "الْكَرِيمُ",
+   "bn": "আল-কারীম",
+   "en": "Al-Karīm",
+   "meaning_bn": "মহানুভব, দানশীল",
+   "meaning_en": "The Generous"
+  },
+  {
+   "n": 44,
+   "arabic": "الرَّقِيبُ",
+   "bn": "আর-রাকীব",
+   "en": "Ar-Raqīb",
+   "meaning_bn": "সদা পর্যবেক্ষক",
+   "meaning_en": "The Watchful"
+  },
+  {
+   "n": 45,
+   "arabic": "الْمُجِيبُ",
+   "bn": "আল-মুজীব",
+   "en": "Al-Mujīb",
+   "meaning_bn": "ডাকে সাড়াদানকারী",
+   "meaning_en": "The Responder to prayer"
+  },
+  {
+   "n": 46,
+   "arabic": "الْوَاسِعُ",
+   "bn": "আল-ওয়াসি",
+   "en": "Al-Wāsiʿ",
+   "meaning_bn": "সর্বব্যাপী, প্রাচুর্যময়",
+   "meaning_en": "The All-Encompassing"
+  },
+  {
+   "n": 47,
+   "arabic": "الْحَكِيمُ",
+   "bn": "আল-হাকীম",
+   "en": "Al-Ḥakīm",
+   "meaning_bn": "প্রজ্ঞাময়",
+   "meaning_en": "The All-Wise"
+  },
+  {
+   "n": 48,
+   "arabic": "الْوَدُودُ",
+   "bn": "আল-ওয়াদূদ",
+   "en": "Al-Wadūd",
+   "meaning_bn": "প্রেমময়",
+   "meaning_en": "The Loving"
+  },
+  {
+   "n": 49,
+   "arabic": "الْمَجِيدُ",
+   "bn": "আল-মাজীদ",
+   "en": "Al-Majīd",
+   "meaning_bn": "মহা গৌরবময়",
+   "meaning_en": "The Glorious"
+  },
+  {
+   "n": 50,
+   "arabic": "الْبَاعِثُ",
+   "bn": "আল-বাইস",
+   "en": "Al-Bāʿith",
+   "meaning_bn": "পুনরুত্থানকারী",
+   "meaning_en": "The Resurrector"
+  },
+  {
+   "n": 51,
+   "arabic": "الشَّهِيدُ",
+   "bn": "আশ-শাহীদ",
+   "en": "Ash-Shahīd",
+   "meaning_bn": "সব কিছুর সাক্ষী",
+   "meaning_en": "The Witness"
+  },
+  {
+   "n": 52,
+   "arabic": "الْحَقُّ",
+   "bn": "আল-হাক্ক",
+   "en": "Al-Ḥaqq",
+   "meaning_bn": "চিরসত্য",
+   "meaning_en": "The Truth"
+  },
+  {
+   "n": 53,
+   "arabic": "الْوَكِيلُ",
+   "bn": "আল-ওয়াকীল",
+   "en": "Al-Wakīl",
+   "meaning_bn": "কর্মবিধায়ক, ভরসাস্থল",
+   "meaning_en": "The Trustee"
+  },
+  {
+   "n": 54,
+   "arabic": "الْقَوِيُّ",
+   "bn": "আল-কাওয়িয়্যু",
+   "en": "Al-Qawiyy",
+   "meaning_bn": "মহাশক্তিমান",
+   "meaning_en": "The Most Strong"
+  },
+  {
+   "n": 55,
+   "arabic": "الْمَتِينُ",
+   "bn": "আল-মাতীন",
+   "en": "Al-Matīn",
+   "meaning_bn": "সুদৃঢ়",
+   "meaning_en": "The Firm"
+  },
+  {
+   "n": 56,
+   "arabic": "الْوَلِيُّ",
+   "bn": "আল-ওয়ালিয়্যু",
+   "en": "Al-Waliyy",
+   "meaning_bn": "অভিভাবক, বন্ধু",
+   "meaning_en": "The Protecting Friend"
+  },
+  {
+   "n": 57,
+   "arabic": "الْحَمِيدُ",
+   "bn": "আল-হামীদ",
+   "en": "Al-Ḥamīd",
+   "meaning_bn": "প্রশংসিত",
+   "meaning_en": "The Praiseworthy"
+  },
+  {
+   "n": 58,
+   "arabic": "الْمُحْصِي",
+   "bn": "আল-মুহসী",
+   "en": "Al-Muḥṣī",
+   "meaning_bn": "সব কিছুর হিসাব রক্ষাকারী",
+   "meaning_en": "The Reckoner of all things"
+  },
+  {
+   "n": 59,
+   "arabic": "الْمُبْدِئُ",
+   "bn": "আল-মুবদি",
+   "en": "Al-Mubdi'",
+   "meaning_bn": "প্রথমবার সৃষ্টিকারী",
+   "meaning_en": "The Originator"
+  },
+  {
+   "n": 60,
+   "arabic": "الْمُعِيدُ",
+   "bn": "আল-মুঈদ",
+   "en": "Al-Muʿīd",
+   "meaning_bn": "পুনরায় সৃষ্টিকারী",
+   "meaning_en": "The Restorer"
+  },
+  {
+   "n": 61,
+   "arabic": "الْمُحْيِي",
+   "bn": "আল-মুহয়ী",
+   "en": "Al-Muḥyī",
+   "meaning_bn": "জীবনদাতা",
+   "meaning_en": "The Giver of Life"
+  },
+  {
+   "n": 62,
+   "arabic": "الْمُمِيتُ",
+   "bn": "আল-মুমীত",
+   "en": "Al-Mumīt",
+   "meaning_bn": "মৃত্যুদাতা",
+   "meaning_en": "The Bringer of Death"
+  },
+  {
+   "n": 63,
+   "arabic": "الْحَىُّ",
+   "bn": "আল-হাইয়্যু",
+   "en": "Al-Ḥayy",
+   "meaning_bn": "চিরঞ্জীব",
+   "meaning_en": "The Ever-Living"
+  },
+  {
+   "n": 64,
+   "arabic": "الْقَيُّومُ",
+   "bn": "আল-কাইয়্যূম",
+   "en": "Al-Qayyūm",
+   "meaning_bn": "চিরস্থায়ী ধারক",
+   "meaning_en": "The Self-Sustaining Sustainer"
+  },
+  {
+   "n": 65,
+   "arabic": "الْوَاجِدُ",
+   "bn": "আল-ওয়াজিদ",
+   "en": "Al-Wājid",
+   "meaning_bn": "অভাবহীন, যা চান তা পান",
+   "meaning_en": "The Finder, the Self-Sufficient"
+  },
+  {
+   "n": 66,
+   "arabic": "الْمَاجِدُ",
+   "bn": "আল-মাজিদ",
+   "en": "Al-Mājid",
+   "meaning_bn": "মহিমাময়",
+   "meaning_en": "The Noble"
+  },
+  {
+   "n": 67,
+   "arabic": "الْوَاحِدُ",
+   "bn": "আল-ওয়াহিদ",
+   "en": "Al-Wāḥid",
+   "meaning_bn": "এক",
+   "meaning_en": "The One"
+  },
+  {
+   "n": 68,
+   "arabic": "الصَّمَدُ",
+   "bn": "আস-সামাদ",
+   "en": "Aṣ-Ṣamad",
+   "meaning_bn": "অমুখাপেক্ষী, সবাই যাঁর মুখাপেক্ষী",
+   "meaning_en": "The Eternal Refuge"
+  },
+  {
+   "n": 69,
+   "arabic": "الْقَادِرُ",
+   "bn": "আল-কাদির",
+   "en": "Al-Qādir",
+   "meaning_bn": "ক্ষমতাবান",
+   "meaning_en": "The Able"
+  },
+  {
+   "n": 70,
+   "arabic": "الْمُقْتَدِرُ",
+   "bn": "আল-মুকতাদির",
+   "en": "Al-Muqtadir",
+   "meaning_bn": "পূর্ণ ক্ষমতার অধিকারী",
+   "meaning_en": "The All-Powerful"
+  },
+  {
+   "n": 71,
+   "arabic": "الْمُقَدِّمُ",
+   "bn": "আল-মুকাদ্দিম",
+   "en": "Al-Muqaddim",
+   "meaning_bn": "অগ্রবর্তীকারী",
+   "meaning_en": "The Expediter"
+  },
+  {
+   "n": 72,
+   "arabic": "الْمُؤَخِّرُ",
+   "bn": "আল-মুআখখির",
+   "en": "Al-Mu'akhkhir",
+   "meaning_bn": "পশ্চাদ্বর্তীকারী",
+   "meaning_en": "The Delayer"
+  },
+  {
+   "n": 73,
+   "arabic": "الأَوَّلُ",
+   "bn": "আল-আওয়াল",
+   "en": "Al-Awwal",
+   "meaning_bn": "সর্বপ্রথম (যাঁর আগে কিছু নেই)",
+   "meaning_en": "The First"
+  },
+  {
+   "n": 74,
+   "arabic": "الآخِرُ",
+   "bn": "আল-আখির",
+   "en": "Al-Ākhir",
+   "meaning_bn": "সর্বশেষ (যাঁর পরে কিছু নেই)",
+   "meaning_en": "The Last"
+  },
+  {
+   "n": 75,
+   "arabic": "الظَّاهِرُ",
+   "bn": "আয-যাহির",
+   "en": "Aẓ-Ẓāhir",
+   "meaning_bn": "প্রকাশ্য (যাঁর ওপরে কিছু নেই)",
+   "meaning_en": "The Manifest"
+  },
+  {
+   "n": 76,
+   "arabic": "الْبَاطِنُ",
+   "bn": "আল-বাতিন",
+   "en": "Al-Bāṭin",
+   "meaning_bn": "গোপন (যাঁর চেয়ে নিকটে কিছু নেই)",
+   "meaning_en": "The Hidden"
+  },
+  {
+   "n": 77,
+   "arabic": "الْوَالِي",
+   "bn": "আল-ওয়ালী",
+   "en": "Al-Wālī",
+   "meaning_bn": "সব কিছুর কর্তৃত্বশীল পরিচালক",
+   "meaning_en": "The Governor"
+  },
+  {
+   "n": 78,
+   "arabic": "الْمُتَعَالِي",
+   "bn": "আল-মুতাআলী",
+   "en": "Al-Mutaʿālī",
+   "meaning_bn": "সর্বোচ্চ মর্যাদাবান",
+   "meaning_en": "The Most Exalted"
+  },
+  {
+   "n": 79,
+   "arabic": "الْبَرُّ",
+   "bn": "আল-বার্র",
+   "en": "Al-Barr",
+   "meaning_bn": "পরম কল্যাণকারী",
+   "meaning_en": "The Source of Goodness"
+  },
+  {
+   "n": 80,
+   "arabic": "التَّوَّابُ",
+   "bn": "আত-তাওয়াব",
+   "en": "At-Tawwāb",
+   "meaning_bn": "তওবা কবুলকারী",
+   "meaning_en": "The Accepter of Repentance"
+  },
+  {
+   "n": 81,
+   "arabic": "الْمُنْتَقِمُ",
+   "bn": "আল-মুনতাকিম",
+   "en": "Al-Muntaqim",
+   "meaning_bn": "অপরাধীদের শাস্তিদাতা",
+   "meaning_en": "The Avenger"
+  },
+  {
+   "n": 82,
+   "arabic": "الْعَفُوُّ",
+   "bn": "আল-আফুউ",
+   "en": "Al-ʿAfuww",
+   "meaning_bn": "গুনাহ মোচনকারী",
+   "meaning_en": "The Pardoner"
+  },
+  {
+   "n": 83,
+   "arabic": "الرَّءُوفُ",
+   "bn": "আর-রাউফ",
+   "en": "Ar-Ra'ūf",
+   "meaning_bn": "অতি স্নেহশীল",
+   "meaning_en": "The Most Kind"
+  },
+  {
+   "n": 84,
+   "arabic": "مَالِكُ الْمُلْكِ",
+   "bn": "মালিকুল মুলক",
+   "en": "Mālik al-Mulk",
+   "meaning_bn": "সমগ্র রাজত্বের মালিক",
+   "meaning_en": "Owner of all Sovereignty"
+  },
+  {
+   "n": 85,
+   "arabic": "ذُو الْجَلاَلِ وَالإِكْرَامِ",
+   "bn": "যুল জালালি ওয়াল ইকরাম",
+   "en": "Dhul-Jalāli wal-Ikrām",
+   "meaning_bn": "মহিমা ও সম্মানের অধিকারী",
+   "meaning_en": "Lord of Majesty and Honour"
+  },
+  {
+   "n": 86,
+   "arabic": "الْمُقْسِطُ",
+   "bn": "আল-মুকসিত",
+   "en": "Al-Muqsiṭ",
+   "meaning_bn": "ন্যায়বিচারক",
+   "meaning_en": "The Equitable"
+  },
+  {
+   "n": 87,
+   "arabic": "الْجَامِعُ",
+   "bn": "আল-জামি",
+   "en": "Al-Jāmiʿ",
+   "meaning_bn": "একত্রকারী (কিয়ামতের দিন সবাইকে)",
+   "meaning_en": "The Gatherer"
+  },
+  {
+   "n": 88,
+   "arabic": "الْغَنِيُّ",
+   "bn": "আল-গানিয়্যু",
+   "en": "Al-Ghaniyy",
+   "meaning_bn": "অমুখাপেক্ষী, ধনী",
+   "meaning_en": "The Self-Sufficient"
+  },
+  {
+   "n": 89,
+   "arabic": "الْمُغْنِي",
+   "bn": "আল-মুগনী",
+   "en": "Al-Mughnī",
+   "meaning_bn": "অভাবমুক্তকারী",
+   "meaning_en": "The Enricher"
+  },
+  {
+   "n": 90,
+   "arabic": "الْمَانِعُ",
+   "bn": "আল-মানি",
+   "en": "Al-Māniʿ",
+   "meaning_bn": "প্রতিরোধকারী",
+   "meaning_en": "The Withholder"
+  },
+  {
+   "n": 91,
+   "arabic": "الضَّارُّ",
+   "bn": "আদ-দার্র",
+   "en": "Aḍ-Ḍārr",
+   "meaning_bn": "ক্ষতির মালিক (তাঁর ইচ্ছা ছাড়া কেউ ক্ষতি করতে পারে না)",
+   "meaning_en": "The One who can harm"
+  },
+  {
+   "n": 92,
+   "arabic": "النَّافِعُ",
+   "bn": "আন-নাফি",
+   "en": "An-Nāfiʿ",
+   "meaning_bn": "কল্যাণদাতা",
+   "meaning_en": "The Benefactor"
+  },
+  {
+   "n": 93,
+   "arabic": "النُّورُ",
+   "bn": "আন-নূর",
+   "en": "An-Nūr",
+   "meaning_bn": "আলো",
+   "meaning_en": "The Light"
+  },
+  {
+   "n": 94,
+   "arabic": "الْهَادِي",
+   "bn": "আল-হাদী",
+   "en": "Al-Hādī",
+   "meaning_bn": "পথপ্রদর্শক",
+   "meaning_en": "The Guide"
+  },
+  {
+   "n": 95,
+   "arabic": "الْبَدِيعُ",
+   "bn": "আল-বাদী",
+   "en": "Al-Badīʿ",
+   "meaning_bn": "নজিরবিহীন স্রষ্টা",
+   "meaning_en": "The Incomparable Originator"
+  },
+  {
+   "n": 96,
+   "arabic": "الْبَاقِي",
+   "bn": "আল-বাকী",
+   "en": "Al-Bāqī",
+   "meaning_bn": "চিরস্থায়ী",
+   "meaning_en": "The Everlasting"
+  },
+  {
+   "n": 97,
+   "arabic": "الْوَارِثُ",
+   "bn": "আল-ওয়ারিস",
+   "en": "Al-Wārith",
+   "meaning_bn": "সব কিছুর চূড়ান্ত উত্তরাধিকারী",
+   "meaning_en": "The Inheritor"
+  },
+  {
+   "n": 98,
+   "arabic": "الرَّشِيدُ",
+   "bn": "আর-রাশীদ",
+   "en": "Ar-Rashīd",
+   "meaning_bn": "সঠিক পথনির্দেশক",
+   "meaning_en": "The Guide to the Right Path"
+  },
+  {
+   "n": 99,
+   "arabic": "الصَّبُورُ",
+   "bn": "আস-সাবূর",
+   "en": "Aṣ-Ṣabūr",
+   "meaning_bn": "পরম ধৈর্যশীল",
+   "meaning_en": "The Most Patient"
+  }
+ ]
+}
