@@ -67,6 +67,7 @@ class FakeServer {
 
   /// The e-mailed 6-digit code every code step accepts.
   static const otp = '123456';
+  static const signupTicket = 'signup-ticket';
   int resendAfterSeconds = 60;
   String? resetTicket, resetEmail; // issued by verify-reset-otp
   bool resetTicketExpired =
@@ -141,12 +142,21 @@ class FakeServer {
         );
       }
       pendingSignup = {'name': body['name'], 'email': body['email']};
-      return _ok(_info(body['email'] as String));
+      return _ok({
+        ..._info(body['email'] as String),
+        'signupToken': signupTicket,
+      });
     }
     if (path == '/auth/resend-signup-otp') {
+      if (body['signupToken'] != signupTicket) {
+        return _err(400, 'This sign-up has expired. Please start again.');
+      }
       return _ok(_info(body['email'] as String));
     }
     if (path == '/auth/verify-signup') {
+      if (body['signupToken'] != signupTicket) {
+        return _err(400, 'This sign-up has expired. Please start again.');
+      }
       if (body['otp'] != otp || pendingSignup == null) {
         return _err(400, 'Incorrect code. 4 tries left.');
       }

@@ -1213,6 +1213,10 @@ class AppState extends ChangeNotifier {
     await refresh(silent: !resetData);
   }
 
+  /// The secret the server hands back with a sign-up: the code only completes the sign-up this device started,
+  /// so someone else typing the same email can never take it over. Kept in memory only.
+  String? _signupToken;
+
   /// Step 1 of sign-up: the server e-mails a 6-digit code. Nothing changes locally until [verifySignup].
   Future<CodeRequest> startSignup({
     required String name,
@@ -1231,6 +1235,9 @@ class AppState extends ChangeNotifier {
         },
         retryOn401: false,
       );
+      if (data is Map && data['signupToken'] is String) {
+        _signupToken = data['signupToken'] as String;
+      }
       return _codeRequest(data, email);
     } on ApiException catch (e) {
       return CodeRequest(
@@ -1244,7 +1251,11 @@ class AppState extends ChangeNotifier {
     try {
       final data = await api.post(
         '/auth/resend-signup-otp',
-        body: {'email': email, 'lang': appLang.value.name},
+        body: {
+          'email': email,
+          'lang': appLang.value.name,
+          'signupToken': ?_signupToken,
+        },
         retryOn401: false,
       );
       return _codeRequest(data, email);
@@ -1264,9 +1275,10 @@ class AppState extends ChangeNotifier {
     try {
       final data = await api.post(
         '/auth/verify-signup',
-        body: {'email': email, 'otp': otp},
+        body: {'email': email, 'otp': otp, 'signupToken': ?_signupToken},
         retryOn401: false,
       ) as Map<String, dynamic>;
+      _signupToken = null;
       await _adopt(data, resetData: false, method: signInMethodEmail);
       track(AnalyticsEvent.signedUp);
       return const AuthOutcome();
