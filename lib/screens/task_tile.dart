@@ -313,16 +313,17 @@ class TaskCard extends StatelessWidget {
                                           spacing: 8,
                                           runSpacing: 6,
                                           children: [
-                                            _RescheduleChip(
-                                              key: ValueKey(
-                                                'reschedule-later-${task.id}',
+                                            if (canRescheduleLaterToday(now))
+                                              _RescheduleChip(
+                                                key: ValueKey(
+                                                  'reschedule-later-${task.id}',
+                                                ),
+                                                label: tr(
+                                                  'Later today',
+                                                  'আজ পরে',
+                                                ),
+                                                onTap: () => _reschedule(false),
                                               ),
-                                              label: tr(
-                                                'Later today',
-                                                'আজ পরে',
-                                              ),
-                                              onTap: () => _reschedule(false),
-                                            ),
                                             _RescheduleChip(
                                               key: ValueKey(
                                                 'reschedule-tomorrow-${task.id}',

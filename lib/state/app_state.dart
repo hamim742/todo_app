@@ -2304,11 +2304,7 @@ class AppState extends ChangeNotifier {
       anchor = t.anchor;
       if (anchor != null) due = realignToAnchor(due, anchor, ramadanDistrict);
     } else {
-      final x = now.add(const Duration(hours: 1));
-      final hour = DateTime(x.year, x.month, x.day, x.hour);
-      due = x.minute == 0
-          ? hour
-          : hour.add(Duration(minutes: x.minute <= 30 ? 30 : 60));
+      due = laterTodaySlot(now);
     }
     return updateTask(
       t,

@@ -76,3 +76,18 @@ String greeting(DateTime now) {
   if (now.hour < 21) return tr('Good evening', 'শুভ সন্ধ্যা');
   return tr('Good night', 'শুভ রাত্রি');
 }
+
+/// "আজ পরে" for a missed task: an hour from now, rounded up to :00 / :30.
+DateTime laterTodaySlot(DateTime now) {
+  final x = now.add(const Duration(hours: 1));
+  final hour = DateTime(x.year, x.month, x.day, x.hour);
+  return x.minute == 0
+      ? hour
+      : hour.add(Duration(minutes: x.minute <= 30 ? 30 : 60));
+}
+
+/// Late in the evening that slot is past midnight, so only "কাল" is offered.
+bool canRescheduleLaterToday(DateTime now) {
+  final s = laterTodaySlot(now);
+  return s.year == now.year && s.month == now.month && s.day == now.day;
+}

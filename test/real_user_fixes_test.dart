@@ -1,6 +1,7 @@
 // The fixes from the end-to-end "real user" review: typed sentences take effect on Save, tasks can be ticked off
 // ahead of their day, delete is in the edit form, missed tasks move in one tap, and the Ibadat tab.
 import 'package:app/main.dart';
+import 'package:app/utils/dates.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -132,6 +133,14 @@ void main() {
   });
 
   group('a missed task, moved in one tap', () {
+    test('"Later today" stays today, or is not offered', () {
+      final noon = DateTime(2026, 12, 23, 12, 10);
+      expect(laterTodaySlot(noon), DateTime(2026, 12, 23, 13, 30));
+      expect(canRescheduleLaterToday(noon), isTrue);
+      expect(canRescheduleLaterToday(DateTime(2026, 12, 23, 22, 29)), isTrue);
+      expect(canRescheduleLaterToday(DateTime(2026, 12, 23, 22, 57)), isFalse);
+    });
+
     testWidgets('"Tomorrow": same time tomorrow', (tester) async {
       final server = await boot(tester);
       final n = DateTime.now();
@@ -166,6 +175,14 @@ void main() {
       );
       await http.runWithClient(() async {
         await start(tester);
+        if (!canRescheduleLaterToday(DateTime.now())) {
+          // after ~22:30 the slot is tomorrow: only "কাল" is offered
+          expect(
+            find.byKey(ValueKey('reschedule-later-${t['id']}')),
+            findsNothing,
+          );
+          return;
+        }
         await tester.tap(find.byKey(ValueKey('reschedule-later-${t['id']}')));
         await settle(tester, 1200);
         final due = DateTime.parse(server.tasks.single['dueAt'] as String)
