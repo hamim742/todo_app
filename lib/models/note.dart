@@ -2,6 +2,8 @@
 /// through the outbox like tasks and goals.
 library;
 
+import 'package:flutter/widgets.dart' show StringCharacters;
+
 /// The server's limits (the editor enforces them with maxLength).
 const kNoteTitleMax = 200;
 const kNoteBodyMax = 20000;
@@ -184,4 +186,61 @@ String noteShareText(Note n) {
   if (title.isEmpty) return content;
   if (content.isEmpty) return title;
   return '$title\n\n$content';
+}
+
+// ------------------------------------------------------------------ list options
+/// How the notes list is ordered (pinned notes always come first).
+enum NoteSort { edited, created, title }
+
+/// The chips under the search field.
+enum NoteFilter { all, pinned, checklists }
+
+/// The date a note is grouped and ordered by for [sort].
+DateTime noteSortDate(Note n, NoteSort sort) =>
+    sort == NoteSort.created ? n.createdAt : n.updatedAt;
+
+/// Pinned first, then by [sort]: newest edit / newest created / title A→Z.
+List<Note> sortNotesBy(Iterable<Note> notes, NoteSort sort) {
+  final list = notes.toList();
+  list.sort((a, b) {
+    if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+    if (sort == NoteSort.title) {
+      final c = a.headline.toLowerCase().compareTo(b.headline.toLowerCase());
+      if (c != 0) return c;
+      return b.updatedAt.compareTo(a.updatedAt);
+    }
+    return noteSortDate(b, sort).compareTo(noteSortDate(a, sort));
+  });
+  return list;
+}
+
+bool noteInFilter(Note n, NoteFilter f) => switch (f) {
+  NoteFilter.all => true,
+  NoteFilter.pinned => n.pinned,
+  NoteFilter.checklists => n.isChecklist,
+};
+
+/// Words in the title, the text and the items.
+int noteWordCount(Note n) {
+  final all = [n.title, n.body, for (final i in n.items) i.text].join(' ');
+  return all.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
+}
+
+/// Characters (as the user sees them) in the title, the text and the items.
+int noteCharCount(Note n) =>
+    [n.title, n.body, for (final i in n.items) i.text].fold(
+      0,
+      // line breaks are not counted (the same as the web app)
+      (sum, s) => sum + s.replaceAll(RegExp(r'[\r\n]'), '').characters.length,
+    );
+
+/// Ticked and total items of a checklist (items without text don't count).
+({int done, int total}) checklistProgress(List<NoteItem> items) {
+  var d = 0, t = 0;
+  for (final i in items) {
+    if (i.text.trim().isEmpty) continue;
+    t++;
+    if (i.done) d++;
+  }
+  return (done: d, total: t);
 }

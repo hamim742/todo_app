@@ -8,9 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/lang.dart';
 import '../main.dart';
 import '../models/note.dart';
-import '../services/app_links.dart' show shareText;
 import '../services/speech_service.dart';
-import '../utils/dates.dart';
+import '../theme.dart';
+import '../utils/note_time.dart';
 import 'notes_screen.dart';
 import 'task_form.dart';
 
@@ -34,10 +34,13 @@ class _Row {
 /// Full-screen note editor. Saves by itself: [noteAutosaveDelay] after typing stops and at once when leaving. A new
 /// note is created only once it has content; an existing note emptied completely is deleted on leaving (with Undo).
 class NoteEditorScreen extends StatefulWidget {
-  const NoteEditorScreen({super.key, this.noteId, this.speech});
+  const NoteEditorScreen({super.key, this.noteId, this.template, this.speech});
 
   /// The note to edit; null starts a new one.
   final String? noteId;
+
+  /// A new note started from "Quick start" (title filled in; a shopping list starts as a checklist).
+  final NoteTemplate? template;
 
   /// Injected in tests; otherwise [speechServiceFactory] builds the real recogniser.
   final SpeechService? speech;
@@ -58,6 +61,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
   bool _pinned = false;
   Timer? _debounce;
   bool _left = false;
+  Timer? _tick;
+
+  /// The title a template filled in: on its own it doesn't count as content.
+  String? _templateTitle;
 
   SpeechService? _speech;
   bool _listening = false;
@@ -82,15 +89,33 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
         _rows.add(_Row(i.text, done: i.done));
       }
     }
+    final t = widget.template;
+    if (note == null && t != null) {
+      _templateTitle = t.title;
+      _title.text = t.title;
+      if (t.checklist) {
+        _checklist = true;
+        _rows.add(_Row(''));
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        (_rows.isNotEmpty ? _rows.first.focus : _bodyFocus).requestFocus();
+      });
+    }
     _lastSeen = _signature();
     _title.addListener(_changed);
     _body.addListener(_changed);
+    // "Edited 5 min ago" stays true while the note is open
+    _tick = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _debounce?.cancel();
+    _tick?.cancel();
     if (_listening) _speech?.cancel();
     _title.dispose();
     _body.dispose();
@@ -120,6 +145,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     _lastSeen = now;
     _debounce?.cancel();
     _debounce = Timer(noteAutosaveDelay, _save);
+    if (mounted) setState(() {}); // "Saving…", word count
+  }
+
+  /// Nothing to keep yet: empty, or a template whose title alone was left untouched.
+  bool _emptyForSave(Note d) {
+    if (d.isEmpty) return true;
+    return _id == null &&
+        _templateTitle != null &&
+        d.title == _templateTitle!.trim() &&
+        d.body.trim().isEmpty &&
+        d.items.every((i) => i.text.trim().isEmpty);
   }
 
   String _signature() =>
@@ -143,12 +179,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
   );
 
   void _save({bool leaving = false}) {
+    final wasWaiting = _debounce != null;
     _debounce?.cancel();
     _debounce = null;
+    if (wasWaiting && mounted && !leaving) setState(() {});
     final d = _draft();
     final empty = d.isEmpty;
     if (_id == null) {
-      if (empty) return; // a new note is created only once it has content
+      // a new note is created only once it has content
+      if (_emptyForSave(d)) return;
+      _templateTitle = null;
       _id = appState.addNote(
         title: d.title,
         body: d.body,
@@ -208,11 +248,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
   }
 
   Future<void> _pickColor() async {
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => _ColorSheet(selected: _color),
-    );
+    final picked = await showNoteColorSheet(context, _color);
     if (picked == null || !mounted) return;
     setState(() => _color = picked == 'none' ? null : picked);
     _save();
@@ -297,12 +333,114 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
 
   Future<void> _share() async {
     _save();
-    final text = noteShareText(_draft());
-    if (text.trim().isEmpty) return;
-    final ok = await shareText(text);
-    if (!ok) {
-      showToast(tr("Couldn't open sharing", 'শেয়ার করা গেল না'), error: true);
-    }
+    await shareNote(_draft());
+  }
+
+  Future<void> _copy() async {
+    _save();
+    await copyNote(_draft());
+  }
+
+  /// "নোটের তথ্য": when it was made and last edited, words, characters, checklist progress.
+  Future<void> _info() async {
+    _save();
+    final d = _draft();
+    final saved = _id == null ? null : appState.noteById(_id!);
+    final p = checklistProgress(d.items);
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) {
+        final scheme = Theme.of(ctx).colorScheme;
+        final text = Theme.of(ctx).textTheme;
+        Widget row(String key, IconData icon, String label, String value) =>
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: text.labelMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          value,
+                          key: ValueKey('note-info-$key'),
+                          style: text.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr('Note info', 'নোটের তথ্য'),
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (saved != null) ...[
+                  row(
+                    'created',
+                    Icons.add_circle_outline_rounded,
+                    tr('Created', 'তৈরি'),
+                    noteFullTime(saved.createdAt),
+                  ),
+                  row(
+                    'edited',
+                    Icons.edit_outlined,
+                    tr('Last edited', 'শেষ সম্পাদনা'),
+                    noteFullTime(saved.updatedAt),
+                  ),
+                ],
+                row(
+                  'words',
+                  Icons.notes_rounded,
+                  tr('Words', 'শব্দ'),
+                  n(noteWordCount(d)),
+                ),
+                row(
+                  'chars',
+                  Icons.text_fields_rounded,
+                  tr('Characters', 'অক্ষর'),
+                  n(noteCharCount(d)),
+                ),
+                if (_checklist)
+                  row(
+                    'checklist',
+                    Icons.checklist_rounded,
+                    tr('Checklist', 'চেকলিস্ট'),
+                    tr(
+                      '${p.done}/${p.total} done',
+                      '${n(p.done)}/${n(p.total)} সম্পন্ন',
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _delete() {
@@ -454,17 +592,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     border: InputBorder.none,
     enabledBorder: InputBorder.none,
     focusedBorder: InputBorder.none,
+    disabledBorder: InputBorder.none,
+    errorBorder: InputBorder.none,
+    focusedErrorBorder: InputBorder.none,
     filled: false,
     isDense: true,
     counterText: '',
-    contentPadding: EdgeInsets.symmetric(vertical: 8),
+    contentPadding: EdgeInsets.symmetric(vertical: 6),
   );
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final bg = noteSurface(_color, scheme);
+    final bg = noteSurface(_color, scheme, base: scheme.surface);
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
@@ -474,6 +614,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
         backgroundColor: bg,
         appBar: AppBar(
           backgroundColor: bg,
+          scrolledUnderElevation: 0,
+          titleSpacing: 0,
+          title: _saveStatus(scheme),
           actions: [
             IconButton(
               key: const ValueKey('note-pin'),
@@ -501,8 +644,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                     _toggleChecklist();
                   case 'task':
                     _makeTask();
+                  case 'copy':
+                    _copy();
                   case 'share':
                     _share();
+                  case 'info':
+                    _info();
                   default:
                     _delete();
                 }
@@ -519,7 +666,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                   Icons.add_task_rounded,
                   tr('Make a task', 'কাজ বানান'),
                 ),
+                _menuItem('copy', Icons.copy_rounded, tr('Copy', 'কপি করুন')),
                 _menuItem('share', Icons.share_rounded, tr('Share', 'শেয়ার')),
+                _menuItem(
+                  'info',
+                  Icons.info_outline_rounded,
+                  tr('Note info', 'নোটের তথ্য'),
+                ),
                 _menuItem(
                   'delete',
                   Icons.delete_outline_rounded,
@@ -534,7 +687,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
                 children: [
                   TextField(
                     key: const ValueKey('note-title'),
@@ -554,23 +707,123 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                         _bodyFocus.requestFocus();
                       }
                     },
-                    style: text.titleLarge?.copyWith(
+                    style: TextStyle(
+                      fontSize: 24,
                       fontWeight: FontWeight.w800,
+                      height: 1.3,
+                      color: scheme.onSurface,
                     ),
                     decoration: _plain.copyWith(
                       hintText: tr('Title', 'শিরোনাম'),
                     ),
                   ),
-                  if (_checklist) ..._checklistRows(scheme) else _bodyField(),
+                  _metaLine(scheme),
+                  const SizedBox(height: 14),
+                  if (_checklist)
+                    ..._checklistRows(scheme)
+                  else
+                    _bodyField(scheme),
                 ],
               ),
             ),
-            _bottomBar(scheme, text),
+            if (_listening) _listeningStrip(scheme),
+            _bottomBar(scheme),
           ],
         ),
       ),
     );
   }
+
+  /// "Saving…" · "Saved" · "Saved on this phone · syncs when online" (nothing for a new empty note).
+  Widget _saveStatus(ColorScheme scheme) => ListenableBuilder(
+    listenable: appState,
+    builder: (context, _) {
+      final muted = scheme.onSurfaceVariant;
+      final (IconData, String, Color)? s;
+      if (_id == null) {
+        s = (_debounce != null && !_emptyForSave(_draft()))
+            ? (Icons.sync_rounded, tr('Saving…', 'সেভ হচ্ছে…'), muted)
+            : null;
+      } else if (_debounce != null) {
+        s = (Icons.sync_rounded, tr('Saving…', 'সেভ হচ্ছে…'), muted);
+      } else if (appState.notePending(_id!)) {
+        s = appState.offline
+            ? (
+                Icons.cloud_off_rounded,
+                tr(
+                  'Saved on this phone · syncs when online',
+                  'ফোনে সেভ হয়েছে · নেট এলে সিঙ্ক হবে',
+                ),
+                AppColors.warn(scheme.brightness),
+              )
+            : (Icons.sync_rounded, tr('Saving…', 'সেভ হচ্ছে…'), muted);
+      } else {
+        s = (
+          Icons.cloud_done_rounded,
+          tr('Saved', 'সেভ হয়েছে'),
+          AppColors.done(scheme.brightness),
+        );
+      }
+      if (s == null) return const SizedBox.shrink();
+      final (icon, label, color) = s;
+      return Semantics(
+        liveRegion: true,
+        child: Row(
+          key: const ValueKey('note-status'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+
+  /// Under the title: "Edited 5 min ago" (or "New note").
+  Widget _metaLine(ColorScheme scheme) => ListenableBuilder(
+    listenable: appState,
+    builder: (context, _) {
+      final saved = _id == null ? null : appState.noteById(_id!);
+      final label = saved == null
+          ? tr('New note', 'নতুন নোট')
+          : tr(
+              'Edited ${noteRelativeTime(saved.updatedAt, notesClock())}',
+              'সম্পাদিত ${noteRelativeTime(saved.updatedAt, notesClock())}',
+            );
+      final muted = scheme.onSurfaceVariant;
+      return Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Row(
+          children: [
+            Icon(Icons.schedule_rounded, size: 14, color: muted),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                label,
+                key: const ValueKey('note-edited'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, color: muted),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 
   PopupMenuItem<String> _menuItem(
     String value,
@@ -596,20 +849,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     );
   }
 
-  Widget _bodyField() => TextField(
+  Widget _bodyField(ColorScheme scheme) => TextField(
     key: const ValueKey('note-body'),
     controller: _body,
     focusNode: _bodyFocus,
     maxLength: kNoteBodyMax,
     maxLines: null,
-    minLines: 8,
+    minLines: 10,
     keyboardType: TextInputType.multiline,
     textCapitalization: TextCapitalization.sentences,
+    style: TextStyle(fontSize: 16, height: 1.6, color: scheme.onSurface),
     decoration: _plain.copyWith(hintText: tr('Write…', 'লিখুন…')),
   );
 
   List<Widget> _checklistRows(ColorScheme scheme) => [
-    const SizedBox(height: 4),
     for (var i = 0; i < _rows.length; i++) _checkRow(i, _rows[i], scheme),
     Align(
       alignment: Alignment.centerLeft,
@@ -658,8 +911,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
             // Enter: the next item
             onEditingComplete: () => _addRow(after: _rows.indexOf(row)),
             style: TextStyle(
+              fontSize: 16,
+              height: 1.45,
               decoration: row.done ? TextDecoration.lineThrough : null,
-              color: row.done ? scheme.onSurfaceVariant : null,
+              color: row.done ? scheme.onSurfaceVariant : scheme.onSurface,
             ),
             decoration: _plain.copyWith(
               hintText: tr('Item', 'আইটেম'),
@@ -671,7 +926,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
       IconButton(
         key: ValueKey('note-item-remove-$i'),
         tooltip: tr('Remove item', 'আইটেম সরান'),
-        visualDensity: VisualDensity.compact,
         icon: Icon(
           Icons.close_rounded,
           size: 18,
@@ -682,122 +936,89 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     ],
   );
 
-  Widget _bottomBar(ColorScheme scheme, TextTheme text) => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 16, 4),
-      child: Row(
-        children: [
-          IconButton(
-            key: const ValueKey('note-mic'),
-            tooltip: _listening
-                ? tr('Stop', 'থামুন')
-                : tr('Dictate', 'বলে লিখুন'),
-            isSelected: _listening,
-            color: _listening ? scheme.primary : null,
-            icon: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded),
-            onPressed: _toggleMic,
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: _listening
-                ? Text(
-                    _partial.isEmpty
-                        ? tr('Listening… go ahead', 'শুনছি… বলুন')
-                        : _partial,
-                    key: const ValueKey('note-listening'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall?.copyWith(color: scheme.primary),
-                  )
-                : ListenableBuilder(
-                    listenable: appState,
-                    builder: (context, _) {
-                      final n = _id == null ? null : appState.noteById(_id!);
-                      if (n == null) return const SizedBox.shrink();
-                      final when = dueLabel(n.updatedAt, DateTime.now());
-                      return Text(
-                        tr('Edited $when', 'সম্পাদিত: $when'),
-                        key: const ValueKey('note-edited'),
-                        textAlign: TextAlign.end,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// "রং": no colour plus the six soft tints.
-class _ColorSheet extends StatelessWidget {
-  const _ColorSheet({required this.selected});
-  final String? selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget swatch(String? key) {
-      final on = key == selected;
-      final fill = key == null
-          ? scheme.surfaceContainerLow
-          : noteSurface(key, scheme);
-      final ring = key == null
-          ? scheme.outline
-          : noteAccent(key, scheme.brightness);
-      return Tooltip(
-        message: noteColorName(key),
-        child: InkResponse(
-          key: ValueKey('note-color-${key ?? 'none'}'),
-          onTap: () => Navigator.of(context).pop(key ?? 'none'),
-          radius: 28,
-          child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: fill,
-              shape: BoxShape.circle,
-              border: Border.all(color: ring, width: on ? 3 : 1.5),
-            ),
-            child: on
-                ? Icon(Icons.check_rounded, color: scheme.onSurface)
-                : (key == null
-                      ? Icon(
-                          Icons.format_color_reset_outlined,
-                          size: 20,
-                          color: scheme.onSurfaceVariant,
-                        )
-                      : null),
+  Widget _listeningStrip(ColorScheme scheme) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+    color: scheme.primaryContainer.withValues(alpha: 0.6),
+    child: Row(
+      children: [
+        Icon(Icons.graphic_eq_rounded, size: 18, color: scheme.primary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            _partial.isEmpty
+                ? tr('Listening… go ahead', 'শুনছি… বলুন')
+                : _partial,
+            key: const ValueKey('note-listening'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13.5, color: scheme.onPrimaryContainer),
           ),
         ),
-      );
-    }
+      ],
+    ),
+  );
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              tr('Colour', 'রং'),
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w800),
+  /// Stays above the keyboard: checklist toggle and mic on the left, words / checklist progress on the right.
+  Widget _bottomBar(ColorScheme scheme) {
+    final d = _draft();
+    final String count;
+    if (_checklist) {
+      final p = checklistProgress([
+        for (final r in _rows) NoteItem(r.text.text, done: r.done),
+      ]);
+      count = tr(
+        '${p.done}/${p.total} done',
+        '${n(p.done)}/${n(p.total)} সম্পন্ন',
+      );
+    } else {
+      final w = noteWordCount(d);
+      count = tr('$w ${w == 1 ? 'word' : 'words'}', '${n(w)} শব্দ');
+    }
+    return Material(
+      color: scheme.surfaceContainerHigh.withValues(alpha: 0.6),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 56,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 18, 0),
+            child: Row(
+              children: [
+                IconButton(
+                  key: const ValueKey('note-checklist-toggle'),
+                  tooltip: _checklist
+                      ? tr('Turn off checklist', 'চেকলিস্ট বন্ধ করুন')
+                      : tr('Checklist', 'চেকলিস্ট'),
+                  isSelected: _checklist,
+                  icon: const Icon(Icons.checklist_rounded),
+                  onPressed: _toggleChecklist,
+                ),
+                IconButton(
+                  key: const ValueKey('note-mic'),
+                  tooltip: _listening
+                      ? tr('Stop', 'থামুন')
+                      : tr('Dictate', 'বলে লিখুন'),
+                  isSelected: _listening,
+                  color: _listening ? scheme.primary : null,
+                  icon: Icon(
+                    _listening ? Icons.stop_rounded : Icons.mic_none_rounded,
+                  ),
+                  onPressed: _toggleMic,
+                ),
+                const Spacer(),
+                Text(
+                  count,
+                  key: const ValueKey('note-count'),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 14,
-              runSpacing: 14,
-              children: [swatch(null), for (final k in kNoteColors) swatch(k)],
-            ),
-          ],
+          ),
         ),
       ),
     );

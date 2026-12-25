@@ -4,7 +4,8 @@ import 'package:app/models/note.dart';
 import 'package:app/services/app_links.dart' as links;
 import 'package:app/services/speech_service.dart';
 import 'package:app/state/app_state.dart';
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:app/utils/note_time.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey, SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -135,6 +136,153 @@ void main() {
         reason: 'unknown colours are ignored',
       );
       expect(note('e', items: const [NoteItem('  ')]).isEmpty, isTrue);
+    });
+
+    group('times', () {
+      final now = DateTime(2026, 12, 25, 19, 30);
+      tearDown(() => appLang.value = AppLang.en);
+
+      test('relative time in English', () {
+        String r(DateTime d) => noteRelativeTime(d, now);
+        expect(r(now.subtract(const Duration(seconds: 20))), 'Just now');
+        expect(r(now.add(const Duration(minutes: 2))), 'Just now');
+        expect(r(now.subtract(const Duration(minutes: 5))), '5 min ago');
+        expect(r(DateTime(2026, 12, 25, 7, 4)), 'Today · 7:04 AM');
+        expect(r(DateTime(2026, 12, 24, 9, 10)), 'Yesterday · 9:10 AM');
+        expect(r(DateTime(2026, 12, 23, 23, 4)), 'Dec 23 · 11:04 PM');
+        expect(r(DateTime(2025, 12, 23, 23, 4)), 'Dec 23, 2025');
+      });
+
+      test('relative and full time in Bangla, with Bangla digits', () {
+        appLang.value = AppLang.bn;
+        String r(DateTime d) => noteRelativeTime(d, now);
+        expect(r(now.subtract(const Duration(seconds: 5))), 'এইমাত্র');
+        expect(r(now.subtract(const Duration(minutes: 12))), '১২ মিনিট আগে');
+        expect(
+          noteRelativeTime(
+            DateTime(2026, 12, 25, 19, 4),
+            DateTime(2026, 12, 25, 22),
+          ),
+          'আজ · সন্ধ্যা ৭:০৪',
+        );
+        expect(r(DateTime(2026, 12, 24, 9, 10)), 'গতকাল · সকাল ৯:১০');
+        expect(r(DateTime(2026, 12, 23, 23, 4)), '২৩ ডিসে · রাত ১১:০৪');
+        expect(r(DateTime(2025, 12, 23, 23, 4)), '২৩ ডিসে ২০২৫');
+        expect(
+          noteFullTime(DateTime(2026, 12, 23, 19, 4)),
+          'বুধবার, ২৩ ডিসেম্বর ২০২৬ · সন্ধ্যা ৭:০৪',
+        );
+        appLang.value = AppLang.en;
+        expect(
+          noteFullTime(DateTime(2026, 12, 23, 19, 4)),
+          'Wednesday, December 23, 2026 · 7:04 PM',
+        );
+      });
+
+      Note at(String id, DateTime d, {bool pinned = false, String? title}) =>
+          Note(
+            id: id,
+            title: title ?? id,
+            pinned: pinned,
+            createdAt: d,
+            updatedAt: d,
+          );
+
+      test(
+        'sections: pinned, today, yesterday, this week, this month, months',
+        () {
+          final notes = sortNotesBy([
+            at('pin', DateTime(2025, 1, 1), pinned: true),
+            at('today', DateTime(2026, 12, 25, 8)),
+            at('yesterday', DateTime(2026, 12, 24, 22)),
+            at('week', DateTime(2026, 12, 20)),
+            at('month', DateTime(2026, 12, 3)),
+            at('nov', DateTime(2026, 11, 28)),
+            at('nov2', DateTime(2026, 11, 2)),
+            at('old', DateTime(2025, 3, 9)),
+          ], NoteSort.edited);
+          final g = groupNotes(notes, NoteSort.edited, now);
+          expect(
+            [for (final x in g) x.label],
+            [
+              'Pinned',
+              'Today',
+              'Yesterday',
+              'This week',
+              'This month',
+              'November 2026',
+              'March 2025',
+            ],
+          );
+          expect([for (final x in g[5].notes) x.id], ['nov', 'nov2']);
+          appLang.value = AppLang.bn;
+          expect(
+            [for (final x in groupNotes(notes, NoteSort.edited, now)) x.label],
+            [
+              'পিন করা',
+              'আজ',
+              'গতকাল',
+              'এই সপ্তাহ',
+              'এই মাস',
+              'নভেম্বর ২০২৬',
+              'মার্চ ২০২৫',
+            ],
+          );
+          appLang.value = AppLang.en;
+          final byTitle = groupNotes(
+            sortNotesBy(notes, NoteSort.title),
+            NoteSort.title,
+            now,
+          );
+          expect([for (final x in byTitle) x.label], ['Pinned', 'All notes']);
+        },
+      );
+
+      test('sort options: last edited, date created, title', () {
+        final a = Note(
+          id: 'a',
+          title: 'banana',
+          createdAt: DateTime(2026, 12, 1),
+          updatedAt: DateTime(2026, 12, 20),
+        );
+        final b = Note(
+          id: 'b',
+          title: 'Apple',
+          createdAt: DateTime(2026, 12, 10),
+          updatedAt: DateTime(2026, 12, 11),
+        );
+        final c = Note(
+          id: 'c',
+          title: 'cherry',
+          pinned: true,
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+        );
+        List<String> ids(NoteSort s) => [
+          for (final x in sortNotesBy([a, b, c], s)) x.id,
+        ];
+        expect(ids(NoteSort.edited), ['c', 'a', 'b']);
+        expect(ids(NoteSort.created), ['c', 'b', 'a']);
+        expect(ids(NoteSort.title), ['c', 'b', 'a']);
+      });
+
+      test('words, characters and checklist progress', () {
+        final n = note('w', title: 'Wi-Fi', body: 'name  Bari-5G\nrouter');
+        expect(noteWordCount(n), 4);
+        expect(
+          noteCharCount(note('c', body: 'বাজার')),
+          'বাজার'.characters.length,
+        );
+        expect(noteWordCount(note('e', body: '   ')), 0);
+        expect(
+          checklistProgress(const [
+            NoteItem('a', done: true),
+            NoteItem('b'),
+            NoteItem(' ', done: true),
+          ]),
+          (done: 1, total: 2),
+        );
+      });
     });
   });
 
@@ -278,6 +426,7 @@ void main() {
     tearDown(() {
       speechServiceFactory = originalSpeech;
       links.shareText = originalShare;
+      notesClock = DateTime.now;
       appLang.value = AppLang.en;
     });
 
@@ -367,7 +516,8 @@ void main() {
           expect(appState.notes.length, 1);
           expect(server.notes.single['body'], 'Bari-5G');
           expect(find.byKey(const ValueKey('note-edited')), findsOneWidget);
-          expect(find.textContaining('Edited Today'), findsOneWidget);
+          expect(find.text('Edited Just now'), findsOneWidget);
+          expect(find.text('Saved'), findsOneWidget);
 
           // more typing updates the same note; Back saves at once
           await tester.enterText(
@@ -383,27 +533,36 @@ void main() {
     );
 
     testWidgets('pin: sections, ordering and the Today card', (tester) async {
+      notesClock = () => DateTime(2026, 12, 25, 12);
       server
-        ..addNote(title: 'Old idea', updatedAt: DateTime(2026, 12, 1))
+        ..addNote(title: 'Old idea', updatedAt: DateTime(2026, 12, 25, 11, 30))
         ..addNote(
           title: 'Doctor',
           body: '017',
-          updatedAt: DateTime(2026, 12, 3),
+          updatedAt: DateTime(2026, 12, 25, 11, 50),
         )
         ..addNote(
           title: 'Bazar',
           items: [
             {'text': 'Rice', 'done': false},
           ],
-          updatedAt: DateTime(2026, 12, 2),
+          updatedAt: DateTime(2026, 12, 25, 11, 40),
         );
       await http.runWithClient(() async {
         await boot(tester);
         expect(find.byKey(const ValueKey('pinned-notes-card')), findsNothing);
         await openList(tester);
-        // nothing pinned: no section labels
-        expect(find.byKey(const ValueKey('notes-pinned-label')), findsNothing);
-        expect(find.byKey(const ValueKey('notes-others-label')), findsNothing);
+        // nothing pinned: one "Today" section, no "Pinned"
+        expect(
+          find.byKey(const ValueKey('notes-section-pinned')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('notes-section-today')),
+          findsOneWidget,
+        );
+        expect(find.text('3 notes'), findsOneWidget);
+        expect(find.text('10 min ago'), findsOneWidget);
         // newest first, filled left to right
         final doctor = tester.getTopLeft(find.text('Doctor'));
         final bazar = tester.getTopLeft(find.text('Bazar'));
@@ -424,12 +583,19 @@ void main() {
           isTrue,
         );
         expect(
-          find.byKey(const ValueKey('notes-pinned-label')),
+          find.byKey(const ValueKey('notes-section-pinned')),
           findsOneWidget,
         );
+        expect(find.text('3 notes · 1 pinned'), findsOneWidget);
         expect(
-          find.byKey(const ValueKey('notes-others-label')),
-          findsOneWidget,
+          tester
+              .getTopLeft(find.byKey(const ValueKey('notes-section-pinned')))
+              .dy,
+          lessThan(
+            tester
+                .getTopLeft(find.byKey(const ValueKey('notes-section-today')))
+                .dy,
+          ),
         );
         expect(
           find.byKey(ValueKey('note-pinned-${cardId('Old idea')}')),
@@ -448,6 +614,10 @@ void main() {
         await back(tester);
         expect(find.byKey(const ValueKey('pinned-notes-card')), findsOneWidget);
         expect(find.text('Pinned notes'), findsOneWidget);
+        expect(
+          find.byKey(ValueKey('pinned-note-time-${cardId('Old idea')}')),
+          findsOneWidget,
+        );
         await tester.tap(
           find.byKey(ValueKey('pinned-note-${cardId('Old idea')}')),
         );
@@ -491,7 +661,7 @@ void main() {
         expect(find.text('Wi-Fi'), findsNothing);
         await tester.enterText(search, 'nothing like this');
         await settle(tester, 200);
-        expect(find.text('No notes found'), findsOneWidget);
+        expect(find.text('No notes match “nothing like this”'), findsOneWidget);
         await tester.enterText(search, '');
         await settle(tester, 200);
         expect(find.text('Emergency'), findsOneWidget);
@@ -764,6 +934,300 @@ void main() {
       }, server.client);
     });
 
+    testWidgets('cards fill their column; view and sort are remembered', (
+      tester,
+    ) async {
+      server
+        ..addNote(title: 'b short', updatedAt: DateTime.now())
+        ..addNote(
+          title: 'A list',
+          items: [
+            {'text': 'Rice', 'done': true},
+            {'text': 'Oil', 'done': false},
+          ],
+          color: 'sky',
+          updatedAt: DateTime.now().subtract(const Duration(minutes: 3)),
+        );
+      await http.runWithClient(() async {
+        await boot(tester, width: 360);
+        await openList(tester);
+        final id = cardId('b short');
+        final w = tester.getSize(find.byKey(ValueKey('note-card-$id'))).width;
+        expect(w, greaterThanOrEqualTo(360 * 0.45));
+        expect(find.text('1/2'), findsOneWidget, reason: 'checklist progress');
+        expect(find.text('3 min ago'), findsOneWidget);
+
+        // list view
+        expect(find.byTooltip('List'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('notes-view-toggle')));
+        await settle(tester, 300);
+        expect(find.byKey(ValueKey('note-row-$id')), findsOneWidget);
+        expect(
+          find.byKey(ValueKey('note-accent-${cardId('A list')}')),
+          findsOneWidget,
+        );
+        expect(find.byKey(ValueKey('note-accent-$id')), findsNothing);
+        expect(
+          tester.getSize(find.byKey(ValueKey('note-row-$id'))).width,
+          greaterThan(300),
+        );
+
+        // sort by title: one "All notes" section, A before b
+        await tester.tap(find.byKey(const ValueKey('notes-sort')));
+        await settle(tester, 400);
+        expect(find.text('Last edited'), findsOneWidget);
+        expect(find.text('Date created'), findsOneWidget);
+        expect(find.text('By title'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('notes-sort-title')));
+        await settle(tester, 400);
+        expect(find.byKey(const ValueKey('notes-section-all')), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text('A list')).dy,
+          lessThan(tester.getTopLeft(find.text('b short')).dy),
+        );
+        final p = await SharedPreferences.getInstance();
+        expect(p.getString('notes.view'), 'list');
+        expect(p.getString('notes.sort'), 'title');
+
+        // opening the screen again keeps both
+        await back(tester);
+        await openList(tester);
+        expect(find.byKey(ValueKey('note-row-$id')), findsOneWidget);
+        expect(find.byKey(const ValueKey('notes-section-all')), findsOneWidget);
+      }, server.client);
+    });
+
+    testWidgets('filter chips: all, pinned, checklists', (tester) async {
+      server
+        ..addNote(title: 'Plain')
+        ..addNote(title: 'Pinned one', pinned: true)
+        ..addNote(
+          title: 'List one',
+          items: [
+            {'text': 'x', 'done': false},
+          ],
+        );
+      await http.runWithClient(() async {
+        await boot(tester);
+        await openList(tester);
+        expect(find.text('Plain'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('notes-filter-pinned')));
+        await settle(tester, 300);
+        expect(find.text('Pinned one'), findsOneWidget);
+        expect(find.text('Plain'), findsNothing);
+        expect(find.text('List one'), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('notes-filter-checklists')));
+        await settle(tester, 300);
+        expect(find.text('List one'), findsOneWidget);
+        expect(find.text('Pinned one'), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('notes-filter-all')));
+        await settle(tester, 300);
+        expect(find.text('Plain'), findsOneWidget);
+        expect(find.text('Pinned one'), findsOneWidget);
+        expect(find.text('List one'), findsOneWidget);
+      }, server.client);
+    });
+
+    testWidgets('long-press: pin, colour, copy, share, delete', (tester) async {
+      server
+        ..addNote(title: 'Wi-Fi', body: 'Bari-5G')
+        ..addNote(title: 'Other', body: 'x');
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      String? shared;
+      links.shareText = (t) async {
+        shared = t;
+        return true;
+      };
+      await http.runWithClient(() async {
+        await boot(tester);
+        await openList(tester);
+        final id = cardId('Wi-Fi');
+        Future<void> action(String a) async {
+          await tester.longPress(find.byKey(ValueKey('note-$id')));
+          await settle(tester, 400);
+          expect(find.text('Copy'), findsOneWidget);
+          await tester.tap(find.byKey(ValueKey('note-action-$a')));
+          await settle(tester, 400);
+        }
+
+        await action('pin');
+        expect(appState.noteById(id)!.pinned, isTrue);
+        expect(
+          find.byKey(const ValueKey('notes-section-pinned')),
+          findsOneWidget,
+        );
+
+        await action('color');
+        await tester.tap(find.byKey(const ValueKey('note-color-amber')));
+        await settle(tester, 400);
+        expect(appState.noteById(id)!.color, 'amber');
+
+        await action('copy');
+        expect(copied, 'Wi-Fi\n\nBari-5G');
+        expect(find.text('Copied'), findsOneWidget);
+
+        await action('share');
+        expect(shared, 'Wi-Fi\n\nBari-5G');
+
+        await action('delete');
+        await settle(tester);
+        expect(find.text('Note deleted'), findsOneWidget);
+        expect(find.text('Wi-Fi'), findsNothing);
+        await tester.tap(find.text('Undo'));
+        await settle(tester);
+        expect(find.text('Wi-Fi'), findsOneWidget);
+        await tester.pump(AppState.undoWindow);
+        await settle(tester, 1000);
+        final saved = server.notes.firstWhere((n) => n['id'] == id);
+        expect(saved['pinned'], isTrue);
+        expect(saved['color'], 'amber');
+      }, server.client);
+    });
+
+    testWidgets('quick-start templates: a title alone is not kept', (
+      tester,
+    ) async {
+      await http.runWithClient(() async {
+        await boot(tester);
+        await openList(tester);
+        expect(find.text('Quick start'), findsOneWidget);
+
+        // shopping list: checklist with the title, dropped when nothing was added
+        await tester.tap(find.byKey(const ValueKey('note-template-shopping')));
+        await settle(tester);
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const ValueKey('note-title')))
+              .controller!
+              .text,
+          'Shopping list',
+        );
+        expect(find.byKey(const ValueKey('note-item-0')), findsOneWidget);
+        expect(find.text('New note'), findsWidgets);
+        await settle(tester, 2000);
+        expect(appState.notes, isEmpty);
+        expect(find.byKey(const ValueKey('note-status')), findsNothing);
+        await back(tester);
+        expect(appState.notes, isEmpty);
+        expect(find.text('No notes yet'), findsOneWidget);
+
+        // meeting notes: kept once there is text
+        await tester.tap(find.byKey(const ValueKey('note-template-meeting')));
+        await settle(tester);
+        expect(find.byKey(const ValueKey('note-body')), findsOneWidget);
+        await tester.enterText(
+          find.byKey(const ValueKey('note-body')),
+          'Budget for January',
+        );
+        await back(tester);
+        expect(server.notes.single['title'], 'Meeting notes');
+        expect(server.notes.single['body'], 'Budget for January');
+
+        // ideas: editing the title alone also counts
+        appState.deleteNoteWithUndo(appState.notes.single);
+        await tester.pump(AppState.undoWindow);
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('note-template-ideas')));
+        await settle(tester);
+        await tester.enterText(
+          find.byKey(const ValueKey('note-title')),
+          'Ideas for the shop',
+        );
+        await back(tester);
+        expect(appState.notes.single.title, 'Ideas for the shop');
+      }, server.client);
+    });
+
+    testWidgets('save status, word count and the info sheet', (tester) async {
+      await http.runWithClient(() async {
+        await boot(tester);
+        await openList(tester);
+        await tester.tap(find.byKey(const ValueKey('add-note')));
+        await settle(tester);
+        expect(find.byKey(const ValueKey('note-status')), findsNothing);
+        expect(find.text('New note'), findsWidgets);
+        expect(find.text('0 words'), findsOneWidget);
+
+        // offline: kept on the phone
+        server.offline = true;
+        await tester.enterText(
+          find.byKey(const ValueKey('note-body')),
+          'Gas line number 16496',
+        );
+        await tester.pump();
+        expect(find.text('Saving…'), findsOneWidget);
+        expect(find.text('4 words'), findsOneWidget);
+        await settle(tester, 2000);
+        expect(
+          find.text('Saved on this phone · syncs when online'),
+          findsOneWidget,
+        );
+        expect(find.text('Edited Just now'), findsOneWidget);
+
+        // back online: synced
+        server.offline = false;
+        await appState.flushOutbox();
+        await settle(tester, 300);
+        expect(find.text('Saved'), findsOneWidget);
+        expect(server.notes.single['body'], 'Gas line number 16496');
+
+        // checklist count instead of words
+        await tester.tap(find.byKey(const ValueKey('note-checklist-toggle')));
+        await settle(tester, 300);
+        await tester.tap(find.byKey(const ValueKey('note-item-check-0')));
+        await settle(tester, 300);
+        expect(find.text('1/1 done'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('note-checklist-toggle')));
+        await settle(tester, 300);
+
+        // info
+        final saved = appState.notes.single;
+        await tester.tap(find.byKey(const ValueKey('note-menu')));
+        await settle(tester, 400);
+        await tester.tap(find.byKey(const ValueKey('note-menu-info')));
+        await settle(tester, 600);
+        expect(find.text('Note info'), findsOneWidget);
+        expect(
+          tester
+              .widget<Text>(find.byKey(const ValueKey('note-info-created')))
+              .data,
+          noteFullTime(saved.createdAt),
+        );
+        expect(find.byKey(const ValueKey('note-info-edited')), findsOneWidget);
+        expect(
+          tester
+              .widget<Text>(find.byKey(const ValueKey('note-info-words')))
+              .data,
+          '4',
+        );
+        expect(
+          tester
+              .widget<Text>(find.byKey(const ValueKey('note-info-chars')))
+              .data,
+          '21',
+        );
+        expect(find.byKey(const ValueKey('note-info-checklist')), findsNothing);
+        Navigator.of(tester.element(find.text('Note info'))).pop();
+        await settle(tester);
+        await back(tester);
+      }, server.client);
+    });
+
     for (final width in [320.0, 412.0]) {
       testWidgets('Bangla at ${width.round()}dp has no overflow', (
         tester,
@@ -787,17 +1251,36 @@ void main() {
           expect(find.text('পিন করা নোট'), findsOneWidget);
           expect(find.text('সব নোট'), findsOneWidget);
           await openList(tester);
-          expect(find.text('পিন করা'), findsOneWidget);
-          expect(find.text('অন্যান্য'), findsOneWidget);
+          expect(
+            find.text('পিন করা'),
+            findsNWidgets(2),
+            reason: 'chip + section',
+          );
+          expect(find.text('২টি নোট · ১টি পিন করা'), findsOneWidget);
           expect(find.text('নোট খুঁজুন'), findsOneWidget);
           expect(find.text('নতুন নোট'), findsOneWidget);
-          expect(find.text('আরও ২টি'), findsOneWidget);
+          expect(find.text('+২ আরও'), findsOneWidget);
+          expect(find.text('৩/৭'), findsOneWidget, reason: 'progress pill');
+          expect(find.text('এইমাত্র'), findsNWidgets(2));
+          await tester.tap(find.byKey(const ValueKey('notes-view-toggle')));
+          await settle(tester, 300);
+          expect(find.byTooltip('গ্রিড'), findsOneWidget);
+          expect(tester.takeException(), isNull);
           await tester.tap(find.text('বাজার'));
           await settle(tester);
-          expect(find.textContaining('সম্পাদিত: আজ'), findsOneWidget);
+          expect(find.text('সম্পাদিত এইমাত্র'), findsOneWidget);
+          expect(find.text('সেভ হয়েছে'), findsOneWidget);
+          expect(find.text('৩/৭ সম্পন্ন'), findsOneWidget);
           await tester.tap(find.byKey(const ValueKey('note-menu')));
           await settle(tester, 400);
-          for (final s in ['চেকলিস্ট', 'কাজ বানান', 'শেয়ার', 'নোট মুছুন']) {
+          for (final s in [
+            'চেকলিস্ট',
+            'কাজ বানান',
+            'কপি করুন',
+            'শেয়ার',
+            'নোটের তথ্য',
+            'নোট মুছুন',
+          ]) {
             expect(find.text(s), findsOneWidget);
           }
           await tester.tapAt(const Offset(5, 5));

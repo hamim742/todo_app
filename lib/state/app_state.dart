@@ -2809,6 +2809,12 @@ class AppState extends ChangeNotifier {
     return notes.where((x) => x.id == real).firstOrNull;
   }
 
+  /// A change of this note is still waiting for the server (queued, being sent, or offline).
+  bool notePending(String id) {
+    final ref = _aliases[id] ?? id;
+    return _outbox.any((o) => o.ref == ref);
+  }
+
   static Map<String, dynamic> _noteFields({
     String? title,
     String? body,
