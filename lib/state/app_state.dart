@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
+import '../models/note.dart';
 import '../services/analytics.dart';
 import '../services/api_client.dart';
 import '../services/device_platform.dart';
@@ -131,6 +132,9 @@ class AppState extends ChangeNotifier {
 
   List<Task> tasks = [];
   List<Goal> goals = [];
+
+  /// Notes (নোট), cached and synced like tasks and goals.
+  List<Note> notes = [];
 
   // ------------------------------------------------------------------ offline-first state
   // Design: `tasks` / `goals` are what the UI shows and are cached on the phone per account. Every change is applied
@@ -1021,11 +1025,13 @@ class AppState extends ChangeNotifier {
       t.cancel();
     }
     _pendingDeletes.clear();
+    _deletedNotes.clear();
     _p = null;
     signInMethod = null;
     user = null;
     tasks = [];
     goals = [];
+    notes = [];
     _outbox = [];
     _cacheOwner = null;
     _epoch++;
@@ -1209,9 +1215,11 @@ class AppState extends ChangeNotifier {
       t.cancel();
     }
     _pendingDeletes.clear();
+    _deletedNotes.clear();
     busyIds.clear();
     tasks = [];
     goals = [];
+    notes = [];
     _outbox = [];
     _cacheOwner = null;
     _epoch++;
@@ -1248,9 +1256,11 @@ class AppState extends ChangeNotifier {
         t.cancel();
       }
       _pendingDeletes.clear();
+      _deletedNotes.clear();
       busyIds.clear();
       tasks = [];
       goals = [];
+      notes = [];
       _outbox = [];
       _cacheOwner = null;
       _epoch++;
@@ -1659,11 +1669,13 @@ class AppState extends ChangeNotifier {
     try {
       tasks = [for (final j in snap.tasks) Task.fromJson(j)];
       goals = [for (final j in snap.goals) Goal.fromJson(j)];
+      notes = [for (final j in snap.notes) Note.fromJson(j)];
       _outbox = snap.outbox;
       firstLoadDone = true;
     } catch (_) {
       tasks = [];
       goals = [];
+      notes = [];
       _outbox = [];
     }
   }
@@ -1677,6 +1689,7 @@ class AppState extends ChangeNotifier {
       OfflineSnapshot(
         tasks: [for (final t in tasks) t.toJson()],
         goals: [for (final g in goals) g.toJson()],
+        notes: [for (final x in notes) x.toJson()],
         outbox: List.of(_outbox),
       ),
     );
@@ -1735,7 +1748,11 @@ class AppState extends ChangeNotifier {
   /// Replaces the lists with the server's. Skipped when a local change happened meanwhile or is still unsent.
   Future<void> _pull() async {
     final mutations = _mutations, epoch = _epoch;
-    final res = await Future.wait([api.get('/tasks'), api.get('/goals')]);
+    final res = await Future.wait([
+      api.get('/tasks'),
+      api.get('/goals'),
+      _fetchNotes(),
+    ]);
     if (epoch != _epoch) return; // signed out / switched account while waiting
     offline = false;
     _retryStep = 0;
@@ -1756,6 +1773,14 @@ class AppState extends ChangeNotifier {
     goals = (res[1] as List)
         .map((e) => Goal.fromJson(e as Map<String, dynamic>))
         .toList();
+    final freshNotes = res[2];
+    if (freshNotes is List) {
+      notes = [
+        for (final e in freshNotes)
+          if (!_pendingDeletes.containsKey((e as Map)['id']))
+            Note.fromJson(Map<String, dynamic>.from(e)),
+      ];
+    }
     await _mergeLocalSnoozes();
     firstLoadDone = true;
     unawaited(checkBadges(announce: false));
@@ -1880,6 +1905,9 @@ class AppState extends ChangeNotifier {
       for (final o in _outbox) {
         if (o.body['goalId'] == op.ref) o.body['goalId'] = null;
       }
+    } else if (op.type == 'note.create') {
+      notes.removeWhere((x) => x.id == op.ref);
+      _outbox.removeWhere((o) => o.ref == op.ref);
     }
     _recountGoals();
     syncNotice.value = tr(
@@ -1899,6 +1927,9 @@ class AppState extends ChangeNotifier {
     ];
     goals = [
       for (final g in goals) g.id == localId ? g.copyWith(id: serverId) : g,
+    ];
+    notes = [
+      for (final x in notes) x.id == localId ? x.copyWith(id: serverId) : x,
     ];
     for (final o in _outbox) {
       if (o.ref == localId) o.ref = serverId;
@@ -1998,6 +2029,85 @@ class AppState extends ChangeNotifier {
       case 'goal.delete':
         await _ignoring404(() => api.delete('/goals/${op.ref}'));
         return;
+      case 'note.create':
+        {
+          // the clientId makes a repeated create safe: the server answers with the note it already made
+          op.sent = true;
+          await _persist();
+          var data =
+              await api.post('/notes', body: op.body) as Map<String, dynamic>;
+          final id = data['id'] as String;
+          _remap(op.ref, id);
+          // edits merged in while it was on its way (or a retry answered with the first copy): send them now
+          final missing = _noteDiff(op.body, data);
+          if (missing.isNotEmpty) {
+            data = await api.patch(
+              '/notes/$id',
+              body: missing,
+            ) as Map<String, dynamic>;
+          }
+          _applyServerNote(op, data);
+          return;
+        }
+      case 'note.update':
+        {
+          var data = await api.patch(
+            '/notes/${op.ref}',
+            body: op.body,
+          ) as Map<String, dynamic>;
+          final missing = _noteDiff(op.body, data);
+          if (missing.isNotEmpty) {
+            data = await api.patch(
+              '/notes/${op.ref}',
+              body: missing,
+            ) as Map<String, dynamic>;
+          }
+          _applyServerNote(op, data);
+          return;
+        }
+      case 'note.delete':
+        await _ignoring404(() => api.delete('/notes/${op.ref}'));
+        return;
+    }
+  }
+
+  /// The fields of [sent] (a queued create / update, possibly changed after it was sent) that the server's note
+  /// [got] doesn't have yet. The server trims the title and item texts.
+  static Map<String, dynamic> _noteDiff(
+    Map<String, dynamic> sent,
+    Map<String, dynamic> got,
+  ) {
+    String items(Object? v) => [
+      for (final e in (v as List? ?? const []))
+        '${(((e as Map)['text'] as String?) ?? '').trim()}\u0000${e['done'] == true}',
+    ].join('\u0001');
+    final out = <String, dynamic>{};
+    for (final e in sent.entries) {
+      final same = switch (e.key) {
+        'clientId' => true,
+        'title' => ((e.value as String?) ?? '').trim() == (got['title'] ?? ''),
+        'items' => items(e.value) == items(got['items']),
+        _ => e.value == got[e.key],
+      };
+      if (!same) out[e.key] = e.value;
+    }
+    return out;
+  }
+
+  /// The server's copy of a note replaces ours unless a newer change of it is still waiting to be sent.
+  void _applyServerNote(OutboxOp op, Object? data) {
+    if (data is! Map<String, dynamic> || _hasQueued(op.ref, except: op)) return;
+    final i = notes.indexWhere((x) => x.id == op.ref);
+    if (i >= 0) notes[i] = Note.fromJson(data);
+  }
+
+  /// Notes come with the rest of the data; a server without them (or a hiccup) keeps the saved copy.
+  Future<Object?> _fetchNotes() async {
+    try {
+      return await api.get('/notes');
+    } on ApiException catch (e) {
+      if (e.isNetwork) rethrow;
+      return null;
     }
   }
 
@@ -2687,5 +2797,178 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
     return err;
+  }
+
+  // ------------------------------------------------------------------ notes
+  /// The notes as the list shows them: pinned first, then the most recently edited.
+  List<Note> get sortedNotes => sortNotes(notes);
+
+  /// A note by id; an id swapped for the server's while a screen held it still finds it.
+  Note? noteById(String id) {
+    final real = _aliases[id] ?? id;
+    return notes.where((x) => x.id == real).firstOrNull;
+  }
+
+  static Map<String, dynamic> _noteFields({
+    String? title,
+    String? body,
+    List<NoteItem>? items,
+    String? color,
+    bool clearColor = false,
+    bool? pinned,
+  }) => {
+    'title': ?title,
+    'body': ?body,
+    if (items != null) 'items': [for (final i in items) i.toJson()],
+    if (color != null || clearColor) 'color': color,
+    'pinned': ?pinned,
+  };
+
+  /// Saves a new note on the phone at once and queues it for the server. Returns its (local) id.
+  String addNote({
+    String title = '',
+    String body = '',
+    List<NoteItem> items = const [],
+    String? color,
+    bool pinned = false,
+  }) {
+    final now = DateTime.now();
+    final local = Note(
+      id: _newLocalId(),
+      clientId: _randomHex(12),
+      title: title,
+      body: body,
+      items: items,
+      color: color,
+      pinned: pinned,
+      createdAt: now,
+      updatedAt: now,
+    );
+    notes.insert(0, local);
+    _enqueue(
+      OutboxOp(
+        key: _newKey(),
+        type: 'note.create',
+        ref: local.id,
+        body: {
+          'clientId': local.clientId,
+          ..._noteFields(
+            title: title,
+            body: body,
+            items: items,
+            color: color,
+            pinned: pinned,
+          ),
+        },
+      ),
+    );
+    notifyListeners();
+    unawaited(_kick());
+    return local.id;
+  }
+
+  /// Changes the given fields of a note (the others stay). Edits of a note whose create or update is still waiting
+  /// to be sent are folded into that change, so typing never piles up requests.
+  void updateNote(
+    String id, {
+    String? title,
+    String? body,
+    List<NoteItem>? items,
+    String? color,
+    bool clearColor = false,
+    bool? pinned,
+  }) {
+    final ref = _aliases[id] ?? id;
+    final i = notes.indexWhere((x) => x.id == ref);
+    if (i < 0) return;
+    notes[i] = notes[i].copyWith(
+      title: title,
+      body: body,
+      items: items,
+      color: color,
+      clearColor: clearColor,
+      pinned: pinned,
+      updatedAt: DateTime.now(),
+    );
+    final fields = _noteFields(
+      title: title,
+      body: body,
+      items: items,
+      color: color,
+      clearColor: clearColor,
+      pinned: pinned,
+    );
+    // Merging is safe even into a change already on its way: once the server answers, whatever it doesn't have yet
+    // is sent right after (see _noteDiff).
+    final waiting = _outbox
+        .where(
+          (o) =>
+              o.ref == ref &&
+              (o.type == 'note.create' || o.type == 'note.update'),
+        )
+        .firstOrNull;
+    if (waiting != null) {
+      waiting.body.addAll(fields);
+      _mutations++;
+      unawaited(_persist());
+    } else {
+      _enqueue(
+        OutboxOp(key: _newKey(), type: 'note.update', ref: ref, body: fields),
+      );
+    }
+    notifyListeners();
+    unawaited(_kick());
+  }
+
+  /// Removes the note from the UI at once and only really deletes it after [undoWindow] (Undo = a local restore).
+  void deleteNoteWithUndo(Note n, {void Function(String message)? onError}) {
+    final ref0 = _aliases[n.id] ?? n.id;
+    final current = notes.where((x) => x.id == ref0).firstOrNull ?? n;
+    notes.removeWhere((x) => x.id == ref0);
+    _pendingDeletes[n.id]?.cancel();
+    _deletedNotes[n.id] = current;
+    notifyListeners();
+    _pendingDeletes[n.id] = Timer(undoWindow, () {
+      _pendingDeletes.remove(n.id);
+      _deletedNotes.remove(n.id);
+      final ref = _aliases[n.id] ?? n.id;
+      final create = _outbox
+          .where((o) => o.type == 'note.create' && o.ref == ref)
+          .firstOrNull;
+      final neverReachedServer = create != null ? !create.sent : isLocalId(ref);
+      if (neverReachedServer) {
+        _outbox.removeWhere(
+          (o) => o.ref == ref,
+        ); // nothing to delete on the server
+        _mutations++;
+        unawaited(_persist());
+        return;
+      }
+      _outbox.removeWhere((o) => o.ref == ref && !o.isCreate);
+      unawaited(
+        _commit(OutboxOp(key: _newKey(), type: 'note.delete', ref: ref))
+            .then((err) {
+              if (err == null) return;
+              notes.add(current.copyWith(id: _aliases[n.id] ?? n.id));
+              notifyListeners();
+              onError?.call(
+                tr("Couldn't delete the note: $err", 'নোট মোছা গেল না: $err'),
+              );
+            }),
+      );
+    });
+  }
+
+  /// The notes waiting for their undo window (id → the note as it was).
+  final Map<String, Note> _deletedNotes = {};
+
+  void undoDeleteNote(Note n) {
+    final timer = _pendingDeletes.remove(n.id);
+    final before = _deletedNotes.remove(n.id);
+    if (timer == null) return; // already deleted for real
+    timer.cancel();
+    final restored = (before ?? n).copyWith(id: _aliases[n.id] ?? n.id);
+    if (!notes.any((x) => x.id == restored.id)) notes.add(restored);
+    notifyListeners();
   }
 }

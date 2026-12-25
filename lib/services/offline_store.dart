@@ -9,9 +9,11 @@ bool isLocalId(String? id) => id != null && id.startsWith(kLocalIdPrefix);
 /// One change made on this phone that the server doesn't know about yet.
 ///
 /// Types: task.create · task.update · task.complete · task.reopen · task.snooze · task.delete ·
-/// goal.create · goal.update · goal.delete. [ref] is the task/goal the change is about (a local id while the
-/// create is still queued); [body] carries the payload. Once a create has been *sent* ([sent]) without us seeing
-/// the answer, the next attempt first looks the item up on the server instead of blindly creating it again.
+/// goal.create · goal.update · goal.delete · note.create · note.update · note.delete. [ref] is the task/goal/note the
+/// change is about (a local id while the create is still queued); [body] carries the payload. Once a create has been
+/// *sent* ([sent]) without us seeing the answer, the next attempt first looks the item up on the server instead of
+/// blindly creating it again (notes carry a `clientId` instead: the server answers a repeated create with the note
+/// it already made, and edits merged into a queued note change are re-sent if the answer lacks them).
 class OutboxOp {
   OutboxOp({
     required this.key,
@@ -33,7 +35,8 @@ class OutboxOp {
   /// Pull the whole list from the server after this one succeeds (creates, repeats, goal links…).
   bool refresh;
 
-  bool get isCreate => type == 'task.create' || type == 'goal.create';
+  bool get isCreate =>
+      type == 'task.create' || type == 'goal.create' || type == 'note.create';
 
   Map<String, dynamic> toJson() => {
     'key': key,
@@ -61,10 +64,12 @@ class OfflineSnapshot {
   OfflineSnapshot({
     this.tasks = const [],
     this.goals = const [],
+    this.notes = const [],
     this.outbox = const [],
   });
   final List<Map<String, dynamic>> tasks;
   final List<Map<String, dynamic>> goals;
+  final List<Map<String, dynamic>> notes;
   final List<OutboxOp> outbox;
 }
 
@@ -95,6 +100,7 @@ class OfflineStore {
       return OfflineSnapshot(
         tasks: maps(m['tasks']),
         goals: maps(m['goals']),
+        notes: maps(m['notes']),
         outbox: [for (final o in maps(m['outbox'])) OutboxOp.fromJson(o)],
       );
     } catch (_) {
@@ -107,6 +113,7 @@ class OfflineStore {
     final text = jsonEncode({
       'tasks': s.tasks,
       'goals': s.goals,
+      'notes': s.notes,
       'outbox': [for (final o in s.outbox) o.toJson()],
     });
     _mem[k] = text;

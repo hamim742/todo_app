@@ -10,6 +10,7 @@ class FakeServer {
   final goals = <Map<String, dynamic>>[];
   final expenses = <Map<String, dynamic>>[];
   final ledger = <Map<String, dynamic>>[];
+  final notes = <Map<String, dynamic>>[];
   bool failGoalPatch = false; // PATCH /goals/:id is refused (400): the server says no, it is not an outage
   final requests = <String>[]; // "METHOD /path"
   final bodies =
@@ -44,9 +45,9 @@ class FakeServer {
   final loseResponse = <String>{};
   var _seq = 0;
 
-  http.Response _ok(Object? d) => http.Response(
+  http.Response _ok(Object? d, [int code = 200]) => http.Response(
     jsonEncode({'success': true, 'data': d}),
-    200,
+    code,
     headers: {'content-type': 'application/json'},
   );
   http.Response _err(int code, String msg) => http.Response(
@@ -436,6 +437,69 @@ class FakeServer {
         return _ok(ledger[i]);
       }
     }
+    if (serverDown && path.startsWith('/notes')) {
+      return _err(500, 'Something went wrong');
+    }
+    if (path == '/notes' && req.method == 'GET') {
+      final list = [...notes]
+        ..sort((a, b) {
+          if (a['pinned'] != b['pinned']) return a['pinned'] == true ? -1 : 1;
+          return (b['updatedAt'] as String).compareTo(a['updatedAt'] as String);
+        });
+      return _ok(list);
+    }
+    if (path == '/notes' && req.method == 'POST') {
+      final clientId = body['clientId'] as String?;
+      if (clientId != null &&
+          !RegExp(r'^[A-Za-z0-9_-]{8,64}$').hasMatch(clientId)) {
+        return _err(400, 'Invalid clientId');
+      }
+      if (clientId != null) {
+        final same = notes.where((x) => x['clientId'] == clientId);
+        if (same.isNotEmpty) return _ok(same.first); // a retried create
+      }
+      final fields = _noteFields(body);
+      if (fields == null) return _err(400, 'Invalid note');
+      final now = DateTime.now().toUtc().toIso8601String();
+      final note = <String, dynamic>{
+        'id': 'note${_seq++}',
+        'userId': user['id'],
+        'clientId': clientId,
+        'title': '',
+        'body': '',
+        'items': <Map<String, dynamic>>[],
+        'color': null,
+        'pinned': false,
+        ...fields,
+        'createdAt': now,
+        'updatedAt': now,
+      };
+      if (_noteEmpty(note)) {
+        return _err(400, 'A note needs a title, some text or an item');
+      }
+      notes.add(note);
+      return _ok(note, 201);
+    }
+    final nm = RegExp(r'^/notes/([^/]+)$').firstMatch(path);
+    if (nm != null) {
+      final i = notes.indexWhere((x) => x['id'] == nm.group(1));
+      if (i < 0) return _err(404, 'Note not found');
+      if (req.method == 'DELETE') {
+        notes.removeAt(i);
+        return _ok(null);
+      }
+      if (req.method == 'PATCH') {
+        final fields = _noteFields(body);
+        if (fields == null) return _err(400, 'Invalid note');
+        final next = {...notes[i], ...fields};
+        if (_noteEmpty(next)) {
+          return _err(400, 'A note needs a title, some text or an item');
+        }
+        next['updatedAt'] = DateTime.now().toUtc().toIso8601String();
+        notes[i] = next;
+        return _ok(next);
+      }
+    }
     if (serverDown &&
         (path.startsWith('/tasks') || path.startsWith('/goals'))) {
       return _err(500, 'Something went wrong');
@@ -526,6 +590,90 @@ class FakeServer {
       return _ok(t);
     }
     return http.Response('{}', 404);
+  }
+
+  static const _noteKeys = {
+    'clientId',
+    'title',
+    'body',
+    'items',
+    'color',
+    'pinned',
+  };
+
+  /// The note fields of a create / update body (trimmed like the server); null = invalid (400).
+  Map<String, dynamic>? _noteFields(Map<String, dynamic> body) {
+    if (body.keys.any((k) => !_noteKeys.contains(k))) return null;
+    final out = <String, dynamic>{};
+    if (body.containsKey('title')) {
+      final t = ((body['title'] as String?) ?? '').trim();
+      if (t.length > 200) return null;
+      out['title'] = t;
+    }
+    if (body.containsKey('body')) {
+      final b = (body['body'] as String?) ?? '';
+      if (b.length > 20000) return null;
+      out['body'] = b;
+    }
+    if (body.containsKey('items')) {
+      final items = body['items'] as List;
+      if (items.length > 200) return null;
+      out['items'] = [
+        for (final e in items)
+          {
+            'text': ((e as Map)['text'] as String).trim(),
+            'done': e['done'] == true,
+          },
+      ];
+      if ((out['items'] as List).any(
+        (e) => (e['text'] as String).length > 500,
+      )) {
+        return null;
+      }
+    }
+    if (body.containsKey('color')) {
+      final c = body['color'];
+      if (c != null &&
+          !['sky', 'aqua', 'navy', 'amber', 'rose', 'slate'].contains(c)) {
+        return null;
+      }
+      out['color'] = c;
+    }
+    if (body.containsKey('pinned')) out['pinned'] = body['pinned'] == true;
+    return out;
+  }
+
+  static bool _noteEmpty(Map<String, dynamic> n) =>
+      (n['title'] as String).trim().isEmpty &&
+      (n['body'] as String).trim().isEmpty &&
+      (n['items'] as List).every(
+        (e) => ((e as Map)['text'] as String).trim().isEmpty,
+      );
+
+  /// Seeds a note as the server stores it.
+  Map<String, dynamic> addNote({
+    String title = '',
+    String body = '',
+    List<Map<String, dynamic>> items = const [],
+    String? color,
+    bool pinned = false,
+    DateTime? updatedAt,
+  }) {
+    final at = (updatedAt ?? DateTime.now()).toUtc().toIso8601String();
+    final n = <String, dynamic>{
+      'id': 'seednote${notes.length}',
+      'userId': user['id'],
+      'clientId': null,
+      'title': title,
+      'body': body,
+      'items': items,
+      'color': color,
+      'pinned': pinned,
+      'createdAt': at,
+      'updatedAt': at,
+    };
+    notes.add(n);
+    return n;
   }
 
   /// Seeds a goal with server-computed stats (total = completed + pending + missed).

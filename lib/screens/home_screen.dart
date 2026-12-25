@@ -20,6 +20,7 @@ import 'alarm_reliability_screen.dart';
 import 'completed_view.dart';
 import 'expenses_screen.dart';
 import 'ledger_screen.dart';
+import 'notes_screen.dart';
 import 'onboarding.dart';
 import 'prayer_times_screen.dart';
 import 'ramadan_screen.dart';
@@ -644,6 +645,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _alarmNudge(),
       FadeSlideIn(index: 2, child: _expensesCard()),
       const FadeSlideIn(index: 2, child: LedgerCard()),
+      if (appState.notes.any((x) => x.pinned))
+        const FadeSlideIn(index: 2, child: PinnedNotesCard()),
       if (overdue.isNotEmpty) ...[
         SectionHeader(
           title: tr('Overdue', 'সময় পেরিয়ে গেছে'),
@@ -820,6 +823,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     tooltip: tr('Lending / Loans', 'ধার-দেনা'),
                     icon: const Icon(Icons.handshake_rounded),
                     onPressed: () => openLedger(context),
+                  ),
+                if (_tab == tabToday)
+                  IconButton(
+                    key: const ValueKey('open-notes'),
+                    tooltip: tr('Notes', 'নোট'),
+                    icon: const Icon(Icons.sticky_note_2_rounded),
+                    onPressed: () => openNotes(context),
                   ),
                 if (_tab == tabToday)
                   IconButton(

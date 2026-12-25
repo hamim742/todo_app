@@ -98,11 +98,13 @@ String priorityLabel(String p) => switch (p) {
 DateTime Function() taskFormNow = DateTime.now;
 
 /// [prefill] (from a spoken sentence) fills the new-task form so the user can review and save it.
+/// [initialTitle] starts a new task with that name (e.g. "Make a task" from a note).
 Future<void> showTaskForm(
   BuildContext context, {
   Task? task,
   ParsedVoice? prefill,
   String? initialGoalId,
+  String? initialTitle,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -115,15 +117,25 @@ Future<void> showTaskForm(
       reverseDuration: Duration(milliseconds: 240),
       curve: Curves.easeOutCubic,
     ),
-    builder: (_) =>
-        _TaskForm(task: task, prefill: prefill, initialGoalId: initialGoalId),
+    builder: (_) => _TaskForm(
+      task: task,
+      prefill: prefill,
+      initialGoalId: initialGoalId,
+      initialTitle: initialTitle,
+    ),
   );
 }
 
 class _TaskForm extends StatefulWidget {
-  const _TaskForm({this.task, this.prefill, this.initialGoalId});
+  const _TaskForm({
+    this.task,
+    this.prefill,
+    this.initialGoalId,
+    this.initialTitle,
+  });
   final Task? task;
   final String? initialGoalId;
+  final String? initialTitle;
   final ParsedVoice? prefill;
 
   @override
@@ -132,7 +144,9 @@ class _TaskForm extends StatefulWidget {
 
 class _TaskFormState extends State<_TaskForm> {
   Task? get _task => widget.task;
-  late final _title = TextEditingController(text: _task?.title);
+  late final _title = TextEditingController(
+    text: _task?.title ?? widget.initialTitle,
+  );
   late final _notes = TextEditingController(text: _task?.description);
   late DateTime _due = _task?.dueAt ?? _defaultDue();
   late int _remind = _task == null
