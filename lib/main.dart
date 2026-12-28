@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show DeviceOrientation, SystemChrome;
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'config.dart';
@@ -70,6 +71,11 @@ Future<void> main() async {
   // phone layouts only: turning the phone sideways squeezed the forms and the alarm screen
   await SystemChrome.setPreferredOrientations(portraitOnly);
   if (!kIsWeb) await NotificationService.instance.init();
+  // a new install starts in Bangla in Bangladesh and in English elsewhere; a language the user picked is kept
+  defaultAppLang = langForRegion(
+    timeZone: await _deviceTimeZone(),
+    locales: WidgetsBinding.instance.platformDispatcher.locales,
+  );
   await appState.loadSettings();
   NotificationService.instance.onSnoozed = (id) =>
       appState.onNotificationSnoozed(id);
@@ -329,5 +335,15 @@ class _RetryScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The phone's time zone id (e.g. "Asia/Dhaka"), or null when it can't be read.
+Future<String?> _deviceTimeZone() async {
+  if (kIsWeb) return null;
+  try {
+    return (await FlutterTimezone.getLocalTimezone()).identifier;
+  } catch (_) {
+    return null;
   }
 }

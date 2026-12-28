@@ -631,6 +631,8 @@ class AppState extends ChangeNotifier {
     await Analytics.instance.ensureInit(_p);
     themeMode.value = parseThemeMode(_p!.getString('themeMode'));
     appLang.value = parseAppLang(_p!.getString(kUiLangKey));
+    // for the background isolate (notification actions), which can't work the default out itself
+    unawaited(_p!.setString(kUiLangAutoPrefKey, defaultAppLang.name));
     hijriAdjust = (_p!.getInt(kHijriAdjustKey) ?? defaultHijriAdjust).clamp(
       -2,
       2,

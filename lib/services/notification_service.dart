@@ -443,7 +443,9 @@ Future<String?> handleSnoozeResponse(
   var p = plugin;
   if (p == null) {
     // background isolate: bring up what scheduling needs (and the user's UI language for the texts)
-    appLang.value = parseAppLang(prefs.getString(kUiLangPrefKey));
+    appLang.value = parseAppLang(
+      prefs.getString(kUiLangPrefKey) ?? prefs.getString(kUiLangAutoPrefKey),
+    );
     try {
       tzdata.initializeTimeZones();
     } catch (_) {}

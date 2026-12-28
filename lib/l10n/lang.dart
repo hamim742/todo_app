@@ -11,9 +11,25 @@ enum AppLang { bn, en }
 /// SharedPreferences key of the chosen UI language ('bn' / 'en').
 const kUiLangPrefKey = 'uiLang';
 
-/// Language for a brand-new install. Gochano Life is Bangla-first; the test suite switches this to English
-/// (test/flutter_test_config.dart) so existing English assertions keep working.
+/// SharedPreferences key of the language picked for this phone by [langForRegion] (not a user choice). The
+/// background isolate, which never runs main(), reads it when no language was chosen.
+const kUiLangAutoPrefKey = 'uiLangAuto';
+
+/// Language for a brand-new install, used until the user picks one (a pick is saved under [kUiLangPrefKey] and
+/// always wins). main() sets it from the phone with [langForRegion]: Bangla in Bangladesh, English elsewhere.
+/// The test suite switches it to English (test/flutter_test_config.dart) so existing English assertions keep working.
 AppLang defaultAppLang = AppLang.bn;
+
+/// The default language for a phone: Bangla when it is in Bangladesh (time zone Asia/Dhaka, or a Bangladesh
+/// locale such as en_BD) or set to Bangla anywhere; English otherwise. No location permission and no network:
+/// only the time zone and the phone's language list.
+AppLang langForRegion({String? timeZone, List<Locale> locales = const []}) {
+  if (timeZone == 'Asia/Dhaka' || timeZone == 'Asia/Dacca') return AppLang.bn;
+  for (final l in locales) {
+    if (l.languageCode == 'bn' || l.countryCode == 'BD') return AppLang.bn;
+  }
+  return AppLang.en;
+}
 
 /// The current UI language. Changing it re-renders the whole app (see [LangHost]).
 final ValueNotifier<AppLang> appLang = ValueNotifier<AppLang>(defaultAppLang);
