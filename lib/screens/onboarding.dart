@@ -196,73 +196,68 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
+      // a full page (not a card over a tinted backdrop): progress on top, the step in the middle, buttons below
       child: Scaffold(
-        body: Container(
-          width: double.infinity,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [AppColors.navy, AppColors.blue],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: SafeArea(
-            child: Center(
+        backgroundColor: scheme.surface,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
               child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: Material(
-                    color: scheme.surface,
-                    borderRadius: BorderRadius.circular(28),
-                    elevation: 8,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _header(scheme),
-                          const SizedBox(height: 14),
-                          _progress(scheme),
-                          const SizedBox(height: 18),
-                          // only the step's content scrolls; the buttons below stay in reach
-                          Flexible(
-                            child: SingleChildScrollView(
-                              child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 300),
-                                switchInCurve: Curves.easeOutCubic,
-                                layoutBuilder: (current, previous) => Stack(
-                                  alignment: Alignment.topCenter,
-                                  children: [...previous, ?current],
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _header(scheme),
+                    const SizedBox(height: 14),
+                    _progress(scheme),
+                    // only the step's content scrolls; the buttons below stay in reach
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, box) => SingleChildScrollView(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: box.maxHeight,
+                            ),
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 18,
                                 ),
-                                transitionBuilder: (child, anim) =>
-                                    FadeTransition(
-                                      opacity: anim,
-                                      child: SlideTransition(
-                                        position: Tween<Offset>(
-                                          begin: Offset(
-                                            _forward ? 0.08 : -0.08,
-                                            0,
-                                          ),
-                                          end: Offset.zero,
-                                        ).animate(anim),
-                                        child: child,
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 300),
+                                  switchInCurve: Curves.easeOutCubic,
+                                  layoutBuilder: (current, previous) => Stack(
+                                    alignment: Alignment.topCenter,
+                                    children: [...previous, ?current],
+                                  ),
+                                  transitionBuilder: (child, anim) =>
+                                      FadeTransition(
+                                        opacity: anim,
+                                        child: SlideTransition(
+                                          position: Tween<Offset>(
+                                            begin: Offset(
+                                              _forward ? 0.08 : -0.08,
+                                              0,
+                                            ),
+                                            end: Offset.zero,
+                                          ).animate(anim),
+                                          child: child,
+                                        ),
                                       ),
-                                    ),
-                                child: KeyedSubtree(
-                                  key: ValueKey('ob-step-$_step'),
-                                  child: _body(scheme),
+                                  child: KeyedSubtree(
+                                    key: ValueKey('ob-step-$_step'),
+                                    child: _body(scheme),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 14),
-                          _footer(scheme),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
+                    _footer(scheme),
+                  ],
                 ),
               ),
             ),
@@ -274,14 +269,14 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   Widget _header(ColorScheme scheme) => Row(
     children: [
-      Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: scheme.primary,
-          borderRadius: BorderRadius.circular(12),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Image.asset(
+          'assets/icon/shomoymoto-512.png',
+          width: 36,
+          height: 36,
+          cacheWidth: 144,
         ),
-        child: Icon(Icons.alarm_on_rounded, size: 20, color: scheme.onPrimary),
       ),
       const SizedBox(width: 10),
       Expanded(

@@ -22,6 +22,13 @@ while IFS='=' read -r key value; do
 done < release.env
 
 grep -q '^API_URL=https://' release.env || { echo "API_URL in release.env must be an https:// address"; exit 1; }
+# without these the app would ship the placeholder address: support mail and the privacy links would go nowhere
+for key in LEGAL_BASE_URL SUPPORT_EMAIL PLAY_STORE_URL; do
+  grep -q "^$key=..*" release.env || { echo "$key is missing in release.env"; exit 1; }
+done
+if grep -qE '^(API_URL|LEGAL_BASE_URL|SUPPORT_EMAIL)=.*(example\.com|yourdomain)' release.env; then
+  echo "release.env still has a placeholder address (example.com / yourdomain)"; exit 1
+fi
 # SENTRY_DSN (optional) travels with the other dart-defines above; without it crash reporting stays off.
 grep -q '^SENTRY_DSN=..*' release.env || echo "Note: SENTRY_DSN is empty in release.env — crash reporting is off in this build."
 

@@ -72,8 +72,14 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations(portraitOnly);
   if (!kIsWeb) await NotificationService.instance.init();
   // a new install starts in Bangla in Bangladesh and in English elsewhere; a language the user picked is kept
+  final timeZone = await _deviceTimeZone();
+  if (timeZone != null &&
+      timeZone != 'Asia/Dhaka' &&
+      timeZone != 'Asia/Dacca') {
+    AppState.defaultHijriAdjust = 0;
+  }
   defaultAppLang = langForRegion(
-    timeZone: await _deviceTimeZone(),
+    timeZone: timeZone,
     locales: WidgetsBinding.instance.platformDispatcher.locales,
   );
   await appState.loadSettings();

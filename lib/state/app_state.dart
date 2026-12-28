@@ -205,7 +205,9 @@ class AppState extends ChangeNotifier {
 
   /// Hijri date shown on the Today header = Umm al-Qura + this many days (Bangladesh usually sees the moon a day later).
   int hijriAdjust = defaultHijriAdjust;
-  static const defaultHijriAdjust = -1;
+
+  /// Bangladesh sights the moon a day after the Umm al-Qura calendar; main() sets 0 for phones elsewhere.
+  static int defaultHijriAdjust = -1;
 
   /// Minutes used by the first "Snooze" button on alarm notifications and highlighted in the in-app sheet.
   int snoozeMinutes = defaultSnoozeMinutes;

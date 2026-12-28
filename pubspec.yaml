@@ -90,6 +90,7 @@ flutter:
 
   # The Ibadat section's texts (kalimas, duas, surahs, dhikr, salah rules) — loaded by lib/models/ibadat.dart.
   assets:
+    - assets/icon/shomoymoto-512.png # the logo on the welcome tour
     - assets/ibadat/
 
   # To add assets to your application, add an assets section, like this:

@@ -407,8 +407,8 @@ class _SettingsViewState extends State<SettingsView>
       },
       selected: appState.hijriAdjust,
       footer: tr(
-        'Hijri dates are calculated (Umm al-Qura) and can differ by a day from the moon sighting in Bangladesh. Adjust to match your local calendar.',
-        'হিজরি তারিখ হিসাব করে বের করা (উম্মুল কুরা), তাই বাংলাদেশের চাঁদ দেখার সাথে এক দিন এদিক-ওদিক হতে পারে। স্থানীয় ক্যালেন্ডারের সাথে মিলিয়ে নিন।',
+        'Hijri dates are calculated (Umm al-Qura) and can differ by a day from your local moon sighting. Adjust to match your local calendar.',
+        'হিজরি তারিখ হিসাব করে বের করা (উম্মুল কুরা), তাই স্থানীয় চাঁদ দেখার সাথে এক দিন এদিক-ওদিক হতে পারে। স্থানীয় ক্যালেন্ডারের সাথে মিলিয়ে নিন।',
       ),
     );
     if (v != null) {
@@ -1081,15 +1081,10 @@ class _SettingsViewState extends State<SettingsView>
               key: const ValueKey('prayer-row'),
               icon: Icons.mosque_rounded,
               title: tr('Prayer & Ramadan', 'নামাজ ও রমজান'),
-              subtitle: appState.prayerTimesEnabled
-                  ? tr(
-                      'Also in the Ibadat tab · your district and times',
-                      '“ইবাদত” ট্যাবেও আছে · জেলা আর নিজের সময়',
-                    )
-                  : tr(
-                      'Prayer reminders off — turn on for “after Asr” reminders',
-                      'নামাজ ধরে রিমাইন্ডার বন্ধ — চালু করলে “আসরের পরে” রিমাইন্ডার',
-                    ),
+              subtitle: tr(
+                'District, prayer alarms, Sehri & Iftar',
+                'জেলা, ওয়াক্তের অ্যালার্ম, সেহরি-ইফতার',
+              ),
               color: AppColors.today(b),
               value: isBn
                   ? appState.ramadanDistrict.bn
@@ -1105,8 +1100,8 @@ class _SettingsViewState extends State<SettingsView>
                 'নামাজের সময় ধরে রিমাইন্ডার',
               ),
               subtitle: tr(
-                '“By prayer time” in the task form and on task cards',
-                'কাজের ফর্মে “নামাজ ধরে” আর কাজের কার্ডে নামাজের সময়',
+                'Set tasks like “after Asr”; the time follows the prayer',
+                '“আসরের পরে” এভাবে কাজ রাখুন, সময় নামাজের সাথে মিলবে',
               ),
               color: AppColors.today(b),
               showChevron: false,
@@ -1128,8 +1123,8 @@ class _SettingsViewState extends State<SettingsView>
               icon: Icons.calendar_month_rounded,
               title: tr('Hijri date', 'হিজরি তারিখ'),
               subtitle: tr(
-                'Today: ${toHijriDate(DateTime.now(), adjustDays: appState.hijriAdjust).latin} · match the moon sighting',
-                'আজ: ${toHijriDate(DateTime.now(), adjustDays: appState.hijriAdjust).bangla} · চাঁদ দেখার সাথে মিলিয়ে নিন',
+                'Today ${toHijriDate(DateTime.now(), adjustDays: appState.hijriAdjust).latin}. Change it if your moon sighting differs',
+                'আজ ${toHijriDate(DateTime.now(), adjustDays: appState.hijriAdjust).bangla}। চাঁদ দেখার সাথে না মিললে বদলান',
               ),
               color: AppColors.tomorrow(b),
               value: _hijriAdjustLabel(appState.hijriAdjust),
@@ -1218,25 +1213,16 @@ class _SettingsViewState extends State<SettingsView>
           onTap: () => showOnboarding(context),
         ),
         SettingsRow(
+          key: const ValueKey('support-row'),
           icon: Icons.mail_outline_rounded,
-          title: tr('Contact support', 'সাপোর্টে যোগাযোগ'),
+          title: tr('Support & feedback', 'সাপোর্ট ও মতামত'),
+          subtitle: tr(
+            'Email us about a problem or an idea',
+            'সমস্যা বা পরামর্শ ইমেইলে জানান',
+          ),
           color: AppColors.today(b),
           onTap: () =>
               _link(() => composeSupportMail(subject: 'Gochano Life support')),
-        ),
-        SettingsRow(
-          icon: Icons.rate_review_outlined,
-          title: tr('Send feedback', 'মতামত পাঠান'),
-          color: AppColors.tomorrow(b),
-          onTap: () => _link(
-            () => composeSupportMail(
-              subject: 'Gochano Life feedback',
-              note: tr(
-                'What would make Gochano Life better?',
-                'গোছানো লাইফ-কে আরও ভালো করতে কী করা যায়?',
-              ),
-            ),
-          ),
         ),
         SettingsRow(
           icon: Icons.star_outline_rounded,

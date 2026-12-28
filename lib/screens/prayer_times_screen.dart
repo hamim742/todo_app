@@ -464,18 +464,6 @@ class _PrayerTimesViewState extends State<PrayerTimesView> {
           child: SettingsGroup(
             caption: tr('Settings', 'সেটিংস'),
             children: [
-              if (widget.inTab)
-                SettingsRow(
-                  key: const ValueKey('ramadan-row'),
-                  icon: Icons.dark_mode_rounded,
-                  title: tr('Ramadan', 'রমজান'),
-                  subtitle: tr(
-                    'Sehri & Iftar, timetable, alarms, Ramadan goals',
-                    'সেহরি-ইফতার, সময়সূচি, অ্যালার্ম, রমজানের লক্ষ্য',
-                  ),
-                  color: AppColors.warn(b),
-                  onTap: () => openRamadan(context),
-                ),
               SettingsRow(
                 key: const ValueKey('prayer-district'),
                 icon: Icons.place_rounded,
@@ -517,8 +505,8 @@ class _PrayerTimesViewState extends State<PrayerTimesView> {
                   'নামাজের সময় ধরে রিমাইন্ডার',
                 ),
                 subtitle: tr(
-                  '“By prayer time” in the task form and on task cards',
-                  'কাজের ফর্মে “নামাজ ধরে” আর কাজের কার্ডে নামাজের সময়',
+                  'Set tasks like “after Asr”; the time follows the prayer',
+                  '“আসরের পরে” এভাবে কাজ রাখুন, সময় নামাজের সাথে মিলবে',
                 ),
                 color: AppColors.tomorrow(b),
                 showChevron: false,
@@ -529,6 +517,17 @@ class _PrayerTimesViewState extends State<PrayerTimesView> {
                 onTap: () => appState.setPrayerTimesEnabled(
                   !appState.prayerTimesEnabled,
                 ),
+              ),
+              SettingsRow(
+                key: const ValueKey('ramadan-row'),
+                icon: Icons.dark_mode_rounded,
+                title: tr('Ramadan', 'রমজান'),
+                subtitle: tr(
+                  'Sehri & Iftar, timetable, alarms, Ramadan goals',
+                  'সেহরি-ইফতার, সময়সূচি, অ্যালার্ম, রমজানের লক্ষ্য',
+                ),
+                color: AppColors.warn(b),
+                onTap: () => openRamadan(context),
               ),
             ],
           ),
