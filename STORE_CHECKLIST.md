@@ -29,7 +29,7 @@ store rules before submitting (they change).
 - [ ] `release.env` filled in (copy `release.env.example`), incl. `SENTRY_DSN` if you want crash reports (§ 1.4b).
 - [ ] **Closed testing first** (new personal developer accounts): at least **12 testers opted in for 14 days in a row** before Play lets you apply for production. Invite ~15–20 people so drop-outs don't reset the count; ask them to use alarms, voice, Ibadat, হিসাব and ধার-দেনা for real.
 - [ ] Reviewer access (App content → App access): "All features work without an account (guest mode)" + a working e-mail/password test account on the production server for the sign-in and sync paths.
-- [ ] Account deletion URL: `https://shomoymoto.app/delete-account` (§ 1.7) — check it opens without login on the live site.
+- [ ] Account deletion URL: `https://<your domain>/delete-account` (§ 1.7) — check it opens without login on the live site.
 - [ ] Declarations in App content: full-screen intent (§ 1.6), Data safety (§ 2), Financial features (STORE_LISTING.md), content rating, target audience, ads = none.
 - [ ] Ibadat sign-off by a qualified alim, then set `reviewed_by` / `reviewed_on` in `tool/ibadat_gen.py` and regenerate both JSON copies (§ 1.9).
 
@@ -109,7 +109,7 @@ This is not implemented — your decision.
 If Play does not grant it, the app keeps working: alarms ring as heads-up notifications, and Settings → Full-screen alarm shows "Needs permission" and opens the system page where the user can allow it.
 
 ### 1.7 Account deletion URL
-Play's Data-safety form asks for a **web page** where users can request deletion: **`https://shomoymoto.app/delete-account`** (public, no login; Bangla `/delete-account/bn`). It explains the in-app steps (Settings → Data & privacy → Delete account), the website steps and the e-mail fallback.
+Play's Data-safety form asks for a **web page** where users can request deletion: **`https://<your domain>/delete-account`** (public, no login; Bangla `/delete-account/bn`). It explains the in-app steps (Settings → Data & privacy → Delete account), the website steps and the e-mail fallback.
 
 ### 1.8 iOS notes
 - Only **local** notifications are used (no APNs/push, no server keys). iOS keeps at most 64 pending local notifications; the app schedules the 60 soonest.
@@ -131,6 +131,7 @@ Collected by the developer's own backend (MongoDB Atlas). **No ads, no advertisi
 | **Profile photo URL** | Shown in Settings | Optional — only with Google sign-in | Yes | Yes | Yes |
 | **User content: tasks & goals** (titles, notes, dates, priority, reminders, prayer anchors) | Core functionality, sync | Yes | Yes | Yes | Yes |
 | **Financial info → Other financial info**: expenses (amount, category, note, date) and ledger entries (amounts lent/borrowed/settled, notes, dates **and the names of other people the user types in**) | App functionality (the user's own totals and lists) | Optional — only if the user uses হিসাব / ধার-দেনা | Yes | Yes | Yes — in app & website; also removed with the account |
+| **User content: notes** (title, text, checklist items, colour, pinned, created/edited times) | Core functionality, sync | Optional — only if the user writes notes | Yes | Yes | Yes — in app & website; also removed with the account and included in Export |
 | **App-generated random device ID** (guest sign-in credential) | Keep a guest's data on their device | Yes | Yes | Yes | Yes |
 | **App interactions** — anonymous usage counts (e.g. "task created") with a random install id | Analytics (improve the app) | **Optional — off until the user opts in** (Settings) | No | Yes | Yes (opt out deletes the id; events kept ≤ 24 months) |
 | **Crash logs** (+ Diagnostics: device model, OS, app version) — **only if the build has a `SENTRY_DSN`** | App functionality / fixing crashes | Yes when enabled (automatic) | No (at most an opaque id; no e-mail, name or task text) | Yes | Kept per Sentry's retention |
@@ -141,7 +142,7 @@ Collected by the developer's own backend (MongoDB Atlas). **No ads, no advertisi
 - **Audio / voice** — "Speak a task" uses the phone's **system speech-recognition service** (Android `SpeechRecognizer`, usually Google). The app never records, stores or uploads audio; it only receives the recognised text, and that text leaves the phone only if the user saves it as a task. (The app does not force on-device recognition, so the system service — not Gochano Life — may process the audio on its own servers, under the user's agreement with that service. This is not collection by the app for Data safety purposes.)
 - Contacts, photos, files, calendar, SMS, health, web history. District, prayer settings, Ramadan settings, tasbih counts, favourites and widget data stay on the device.
 
-- **Play Console → Data safety:** collected = Personal info (Name, Email address; profile photo URL under Other info), **Financial info (Other financial info)**, App activity (Other user-generated content; App interactions — optional), Device or other IDs, and — only if Sentry is on — App info and performance (Crash logs, Diagnostics). Location = **No**. Audio = **No**. Shared = **No**. Processed ephemerally = No. Encrypted in transit = **Yes**. Users can request deletion = **Yes** (in-app and at `https://shomoymoto.app/delete-account`). Purposes: App functionality and Account management for everything; Analytics for App interactions.
+- **Play Console → Data safety:** collected = Personal info (Name, Email address; profile photo URL under Other info), **Financial info (Other financial info)**, App activity (Other user-generated content — tasks, goals, notes; App interactions — optional), Device or other IDs, and — only if Sentry is on — App info and performance (Crash logs, Diagnostics). Location = **No**. Audio = **No**. Shared = **No**. Processed ephemerally = No. Encrypted in transit = **Yes**. Users can request deletion = **Yes** (in-app and at `https://<your domain>/delete-account`). Purposes: App functionality and Account management for everything; Analytics for App interactions.
 - **App Store Connect → App Privacy:** Contact Info (Email, Name), User Content (Other user content), Financial Info (Other financial info), Identifiers (User ID) — linked, App Functionality; Usage Data (Product Interaction) — not linked, Analytics, optional; Diagnostics (Crash data) — not linked, App Functionality, only with Sentry. **Not used to track** → "Data not used to track you".
 - **Content rating:** no violence, sexual content, gambling, user-to-user communication or location sharing. Expected: Google *Everyone* / Apple *4+*.
 

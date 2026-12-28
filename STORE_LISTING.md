@@ -9,10 +9,10 @@ the end of each section.
 
 ## বাংলা (ডিফল্ট)
 
-**App name (৩০):** গোছানো লাইফ – কাজ ও রিমাইন্ডার
+**App name (৩০):** গোছানো লাইফ: কাজ ও নামাজ   *(চূড়ান্ত, ২৮ ডিসেম্বর ২০২৬; ২৪ অক্ষর)*
 
 **Short description (৮০):**
-বলে কাজ যোগ, ঠিক সময়ে অ্যালার্ম। খরচের হিসাব, ধার-দেনা, নামাজের সময় ও দোয়া।
+কাজের রিমাইন্ডার, অ্যালার্ম, নামাজের সময়, খরচ ও ধার-দেনার হিসাব — এক অ্যাপে
 
 **Full description:**
 
@@ -55,6 +55,9 @@ the end of each section.
 🤝 ধার-দেনা
 কাকে কত টাকা ধার দিলেন, কার কাছে কত দেনা — নাম, টাকা আর তারিখসহ লিখে রাখুন; ফেরত পেলে বা শোধ করলে মিলিয়ে নিন। (শুধু নিজের হিসাব রাখার খাতা — অ্যাপ কোনো ঋণ দেয় না, টাকা লেনদেনও করে না।)
 
+📝 নোট
+বাজারের লিস্ট, ওয়াই-ফাই নাম, জরুরি নম্বর — লিখে রাখুন। চেকলিস্ট, পিন, রং, খোঁজা, আর নোট থেকে এক চাপে কাজ। প্রতিটা নোটে কখন লেখা আর শেষ কখন বদলানো, সব দেখা যায়।
+
 🎯 লক্ষ্য আর অগ্রগতি
 লক্ষ্য ঠিক করুন, কাজগুলো তার মধ্যে রাখুন, দেখুন কতদূর এগোলেন। টানা কত দিন কাজ শেষ করলেন, সাপ্তাহিক চার্ট।
 
@@ -79,14 +82,14 @@ the end of each section.
 
 ## English (translation)
 
-**App name (30):** Gochano Life: Tasks, Reminders
+**App name (30):** Gochano Life: To-do & Namaz   *(final, 28 Dec 2026; 27 characters)*
 
-> "Gochano Life: Tasks & Reminders" is **31** characters — one over Play's limit, so Play Console will not accept it.
-> The comma version above is exactly 30. Other options that fit: "Gochano Life – Tasks & Alarms" (29),
-> "Gochano Life: Tasks & Alarms" (28).
+> One brand everywhere: গোছানো লাইফ / Gochano Life (spell it exactly so). "Namaz" rather than "Salah" because
+> Bangladesh and South Asia search with that word. Put Guchano, Gocano and Gochhano in the full description so those
+> spellings also find the app.
 
 **Short description (80):**
-Speak a task, get an alarm on time. Expenses, lending, prayer times & duas.
+To-do, alarms, namaz times, expenses & lending ledger — in Bangla & English
 
 **Full description:**
 
@@ -129,6 +132,9 @@ Note what you spend — bazar, rent, bills, transport — and see where the mone
 🤝 Lending ledger (ধার-দেনা)
 Keep track of who owes you and whom you owe — name, amount and date — and settle entries when money comes back or is paid. (A personal record only: the app does not lend money or make payments.)
 
+📝 Notes
+Shopping lists, Wi‑Fi names, important numbers — jot them down. Checklists, pins, colours, search, and turn any note into a task in one tap. Every note shows when it was written and last edited.
+
 🎯 Goals and progress
 Group tasks under goals and watch your progress. Streaks and a weekly chart.
 
@@ -155,8 +161,8 @@ The first version of Gochano Life: voice tasks, real alarms, prayer-time reminde
 
 | Asset | Size | Content |
 |---|---|---|
-| App icon | 512 × 512 PNG | `assets/icon/shomoymoto-512.png` |
-| Feature graphic | 1024 × 500 | Navy background, "গোছানো লাইফ" large, line: "গোছানো জীবন প্রতিদিন", a phone showing the Today screen on the right |
+| App icon | 512 × 512 PNG | `assets/icon/shomoymoto-512.png` (the day ring with a check; also `/Volumes/MySSD/Dream1/Brand/play-store-icon-512.png`) |
+| Feature graphic | 1024 × 500 | Ready: `/Volumes/MySSD/Dream1/Brand/feature-graphic-1024x500.png` (new logo, "গোছানো লাইফ", feature chips) |
 | Phone screenshots | 1080 × 1920 (or 1080 × 2400), 6–8 | In Bangla, light theme, with a short caption on top (below) |
 
 Screenshot captions (Bangla), in this order (Play shows at most 8):
@@ -176,11 +182,11 @@ Tip: use realistic Bangla task names (ওষুধ খাওয়া, বিদ
 ## Other Play Console answers
 
 - **Category:** Productivity. **Tags:** To-do list, Reminders, Planner, Calendar.
-- **Contact:** support email (same as `SUPPORT_EMAIL`), website `https://shomoymoto.app`, privacy policy `https://shomoymoto.app/privacy`.
+- **Contact:** support email (same as `SUPPORT_EMAIL`), website `https://<your domain>`, privacy policy `https://<your domain>/privacy`.
 - **Ads:** No ads.
 - **Target audience:** 13+ (not designed for children, so the Families policy does not apply).
 - **Content rating questionnaire:** no violence, sexual content, gambling, drugs, user-to-user chat or location sharing → expected "Everyone" / "3+".
-- **Account deletion URL** (required because accounts can be created): `https://shomoymoto.app/delete-account` (public page, no login; Bangla: `/delete-account/bn`). It explains the in-app path (Settings → Data & privacy → Delete account), the website path and the e-mail fallback.
+- **Account deletion URL** (required because accounts can be created): `https://<your domain>/delete-account` (public page, no login; Bangla: `/delete-account/bn`). It explains the in-app path (Settings → Data & privacy → Delete account), the website path and the e-mail fallback.
 - **App access for reviewers:** "All features work without an account (guest mode). Optional: email account test@… / password …" — create a test account on the production server before submitting.
 - **Permissions declarations:** full-screen intent — paste-ready text in STORE_CHECKLIST.md § 1.6. Exact alarms need no declaration: the app uses only `SCHEDULE_EXACT_ALARM` (the user allows it), not `USE_EXACT_ALARM`.
 - **Financial features declaration** (App content → Financial features): the app offers **no** banking, loans, payments, money transfer, investment, insurance or crypto. হিসাব (expenses) and ধার-দেনা (lending ledger) are personal record-keeping only — the user types amounts in by hand; no bank or payment account is connected and no money moves. Answer that the app provides none of the listed financial features; if the form offers a "budgeting / expense tracking" style option, choose that one instead. Text for any free-text box: *"Gochano Life includes a personal expense diary and a personal lending ledger where users manually note money they spent, lent or borrowed. The app does not offer loans, credit, payments, transfers, banking, investment or crypto services and does not connect to any financial account."*
