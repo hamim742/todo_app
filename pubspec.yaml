@@ -123,8 +123,10 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
-# App icon (regenerate with: dart run flutter_launcher_icons). Sources are in assets/icon/ (drawn by a PIL script:
-# navy→blue gradient, white bell, aqua check badge; shomoymoto-512/1024.png are the store/brand exports).
+# App icon (regenerate with: dart run flutter_launcher_icons). Sources are in assets/icon/: the day ring (four
+# quarters, the top-right one amber = "now") with a check, white on a navy→blue tile; shomoymoto-512/1024.png are the
+# store/brand exports. After regenerating,
+# put the <monochrome> line back in android/.../mipmap-anydpi-v26/ic_launcher.xml (the tool drops it).
 flutter_launcher_icons:
   android: true
   ios: true

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- the name under the launcher icon: Bangla phones get values-bn -->
+    <string name="app_name">Gochano Life</string>
     <string name="widget_today_label">Today’s tasks</string>
     <string name="widget_today_description">Your tasks for today, with a button to add one</string>
     <string name="widget_prayer_label">Prayer &amp; Ramadan</string>
