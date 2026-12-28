@@ -190,7 +190,8 @@ class AppState extends ChangeNotifier {
   SessionUser? user;
   bool get isGuest => user == null || user!.isGuest;
 
-  final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
+  /// Light unless the user picks dark or "system" in Settings.
+  final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.light);
   int defaultRemind = 0;
 
   /// New tasks ring again this many minutes after their time if still pending (0 = off).
@@ -681,7 +682,7 @@ class AppState extends ChangeNotifier {
 
   static ThemeMode parseThemeMode(String? s) => ThemeMode.values.firstWhere(
     (m) => m.name == s,
-    orElse: () => ThemeMode.system,
+    orElse: () => ThemeMode.light, // never chosen: light
   );
 
   Future<void> setThemeMode(ThemeMode m) async {
@@ -1059,7 +1060,7 @@ class AppState extends ChangeNotifier {
     loading = false;
     firstLoadDone = false;
     error = null;
-    themeMode.value = ThemeMode.system;
+    themeMode.value = ThemeMode.light;
     defaultRemind = 0;
     defaultRemindAfter = 0;
     _voiceLanguage = null;

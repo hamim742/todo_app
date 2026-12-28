@@ -303,6 +303,9 @@ void main() {
       appState.stopTicker();
       tester.view.reset();
     });
+    // dark is a choice in Settings; a new install is light whatever the phone uses
+    appState.themeMode.value = ThemeMode.dark;
+    addTearDown(() => appState.themeMode.value = ThemeMode.light);
     SharedPreferences.setMockInitialValues({'notifAsked': true});
     await http.runWithClient(() async {
       await tester.pumpWidget(const TodoApp());

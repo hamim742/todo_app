@@ -64,7 +64,10 @@ void main() {
     test('theme mode and default reminder survive a restart', () async {
       final a = AppState();
       await a.loadSettings();
-      expect(a.themeMode.value, ThemeMode.system);
+      expect(
+        a.themeMode.value,
+        ThemeMode.light,
+      ); // the default for a new install
       expect(a.defaultRemind, 0);
       await a.setThemeMode(ThemeMode.dark);
       await a.setDefaultRemind(30);
@@ -75,11 +78,15 @@ void main() {
       expect(b.defaultRemind, 30);
     });
 
-    test('unknown theme value falls back to system', () {
-      expect(AppState.parseThemeMode('nonsense'), ThemeMode.system);
-      expect(AppState.parseThemeMode(null), ThemeMode.system);
-      expect(AppState.parseThemeMode('light'), ThemeMode.light);
-    });
+    test(
+      'no saved or an unknown theme value means light; a saved choice is kept',
+      () {
+        expect(AppState.parseThemeMode('nonsense'), ThemeMode.light);
+        expect(AppState.parseThemeMode(null), ThemeMode.light);
+        expect(AppState.parseThemeMode('system'), ThemeMode.system);
+        expect(AppState.parseThemeMode('dark'), ThemeMode.dark);
+      },
+    );
   });
 
   group('accounts', () {
