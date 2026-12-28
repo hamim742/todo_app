@@ -69,7 +69,7 @@ void main() {
         await boot(tester);
         await tester.tap(find.byKey(const ValueKey('alarm-nudge-open')));
         await pumpFor(tester, 1000);
-        expect(find.text('Alarm reliability'), findsOneWidget);
+        expect(find.text('Alarms & notifications'), findsOneWidget);
         await tester.pageBack();
         await pumpFor(tester, 800);
         expect(nudge, findsNothing);

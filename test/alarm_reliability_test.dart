@@ -236,7 +236,7 @@ void main() {
     testWidgets('Bangla: Bangla title, steps and buttons', (tester) async {
       appLang.value = AppLang.bn;
       await open(tester);
-      expect(find.text('অ্যালার্ম ঠিকমতো বাজবে তো?'), findsOneWidget);
+      expect(find.text('অ্যালার্ম ও নোটিফিকেশন'), findsOneWidget);
       expect(find.text('অ্যালার্ম টেস্ট করুন'), findsWidgets);
       await scrollTo(tester, find.byKey(const ValueKey('steps-title')));
       expect(

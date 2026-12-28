@@ -29,7 +29,7 @@ import 'badges_screen.dart';
 import 'onboarding.dart';
 import 'prayer_times_screen.dart';
 import 'verify_email_dialog.dart';
-import 'task_form.dart' show remindAfterOptions, remindOptions;
+import 'task_form.dart';
 import '../l10n/lang.dart';
 
 class SettingsView extends StatefulWidget {
@@ -213,17 +213,6 @@ class _SettingsViewState extends State<SettingsView>
     );
   }
 
-  Future<void> _openNotifications() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (_) => const NotificationsSheet(),
-    );
-    if (mounted) _loadPerm();
-  }
-
   Future<void> _openAlarmReliability() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const AlarmReliabilityScreen()),
@@ -231,48 +220,19 @@ class _SettingsViewState extends State<SettingsView>
     if (mounted) _loadPerm();
   }
 
-  Future<void> _pickRemind() async {
-    final v = await showOptionSheet<int>(
-      context,
-      title: tr('Default reminder', 'ডিফল্ট রিমাইন্ডার'),
-      options: remindOptions,
-      selected: remindOptions.containsKey(appState.defaultRemind)
-          ? appState.defaultRemind
-          : 0,
-      footer: tr(
-        'Used as the starting value whenever you add a new task.',
-        'নতুন কাজ যোগ করলে শুরুতে এটাই বসানো থাকবে।',
-      ),
-    );
-    if (v != null) {
-      HapticFeedback.selectionClick();
-      appState.setDefaultRemind(v);
-    }
-  }
-
-  Future<void> _pickRemindAfter() async {
-    final v = await showOptionSheet<int>(
-      context,
-      title: tr('Remind again after', 'পরে আবার মনে করানো'),
-      options: remindAfterOptions,
-      selected: remindAfterOptions.containsKey(appState.defaultRemindAfter)
-          ? appState.defaultRemindAfter
-          : 0,
-      footer: tr(
-        'New tasks ring once more this long after their time, if not done yet.',
-        'নতুন কাজের সময় পেরিয়ে গেলে, কাজটা বাকি থাকলে এতক্ষণ পরে আরেকবার মনে করাবে।',
-      ),
-    );
-    if (v != null) {
-      HapticFeedback.selectionClick();
-      appState.setDefaultRemindAfter(v);
-    }
-  }
+  /// Both halves of the default reminder (before and after the task's time) in one sheet.
+  Future<void> _pickRemind() => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (_) => const DefaultReminderSheet(),
+  );
 
   Future<void> _pickSnooze() async {
     final v = await showOptionSheet<int>(
       context,
-      title: tr('Snooze length', 'স্নুজের সময়'),
+      title: tr('Snooze: ring again in', 'স্নুজ করলে আবার বাজবে'),
       options: {
         for (final m in snoozeLengthOptions)
           m: tr('$m minutes', '${n(m)} মিনিট'),
@@ -281,8 +241,8 @@ class _SettingsViewState extends State<SettingsView>
           ? appState.snoozeMinutes
           : defaultSnoozeMinutes,
       footer: tr(
-        'The first “Snooze” button on an alarm. A “Snooze 1 hour” button is always there too.',
-        'অ্যালার্মের প্রথম “স্নুজ” বোতাম। “১ ঘণ্টা স্নুজ” বোতামটাও সবসময় থাকবে।',
+        'An alarm keeps ringing until you respond. “Snooze” stops it and rings again after this long. A “Snooze 1 hour” button is always there too.',
+        'আপনি সাড়া না দেওয়া পর্যন্ত অ্যালার্ম বাজতে থাকে। “স্নুজ” চাপলে থামবে, আর এতক্ষণ পরে আবার বাজবে। “১ ঘণ্টা স্নুজ” বোতামটাও সবসময় থাকবে।',
       ),
     );
     if (v != null) {
@@ -954,16 +914,17 @@ class _SettingsViewState extends State<SettingsView>
     final text = unknown
         ? tr('Managed by the system', 'ফোন নিজেই ঠিক রাখে')
         : (bad
-              ? tr('Needs permission', 'অনুমতি দরকার')
-              : tr(
-                  'All set — alarms will ring',
-                  'সব ঠিক আছে — অ্যালার্ম বাজবে',
-                ));
+              ? tr(
+                  'Needs permission — tap to fix',
+                  'অনুমতি দরকার — চেপে ঠিক করুন',
+                )
+              : tr('All set — test it', 'সব ঠিক আছে — টেস্ট করে দেখুন'));
     return SettingsRow(
       icon: Icons.notifications_active_outlined,
-      title: tr('Notifications & alarms', 'নোটিফিকেশন ও অ্যালার্ম'),
+      key: const ValueKey('alarm-reliability-row'),
+      title: tr('Alarms & notifications', 'অ্যালার্ম ও নোটিফিকেশন'),
       color: AppColors.tomorrow(Theme.of(context).brightness),
-      onTap: _openNotifications,
+      onTap: _openAlarmReliability,
       subtitleWidget: Row(
         children: [
           StatusDot(color: color),
@@ -1070,40 +1031,23 @@ class _SettingsViewState extends State<SettingsView>
           children: [
             _notificationsRow(),
             SettingsRow(
-              key: const ValueKey('alarm-reliability-row'),
-              icon: Icons.verified_user_outlined,
-              title: tr('Alarm reliability', 'অ্যালার্ম ঠিকমতো বাজবে তো?'),
-              subtitle: tr(
-                'Steps for your phone and “Test my alarm”',
-                'আপনার ফোনের ধাপ আর “অ্যালার্ম টেস্ট করুন”',
-              ),
-              color: AppColors.today(b),
-              onTap: _openAlarmReliability,
-            ),
-            SettingsRow(
+              key: const ValueKey('default-remind-row'),
               icon: Icons.alarm_rounded,
               title: tr('Default reminder', 'ডিফল্ট রিমাইন্ডার'),
+              subtitle: defaultReminderSummary(
+                appState.defaultRemind,
+                appState.defaultRemindAfter,
+              ),
               color: AppColors.today(b),
-              value: remindOptions[appState.defaultRemind] ?? remindOptions[0],
               onTap: _pickRemind,
             ),
             SettingsRow(
-              key: const ValueKey('default-remind-after-row'),
-              icon: Icons.notifications_paused_outlined,
-              title: tr('Remind again after', 'পরে আবার মনে করানো'),
-              color: AppColors.today(b),
-              value:
-                  remindAfterOptions[appState.defaultRemindAfter] ??
-                  remindAfterOptions[0],
-              onTap: _pickRemindAfter,
-            ),
-            SettingsRow(
               icon: Icons.snooze_rounded,
-              title: tr('Snooze length', 'স্নুজের সময়'),
+              title: tr('Snooze', 'স্নুজ'),
               color: AppColors.tomorrow(b),
               value: tr(
-                '${appState.snoozeMinutes} min',
-                '${n(appState.snoozeMinutes)} মিনিট',
+                'again in ${appState.snoozeMinutes} min',
+                '${n(appState.snoozeMinutes)} মিনিট পরে',
               ),
               onTap: _pickSnooze,
             ),
@@ -1118,7 +1062,10 @@ class _SettingsViewState extends State<SettingsView>
                       'Needs permission — tap, then allow',
                       'অনুমতি দরকার — চেপে অনুমতি দিন',
                     )
-                  : null,
+                  : tr(
+                      'Fills the screen, even when locked',
+                      'ফোন লক থাকলেও পুরো পর্দা জুড়ে',
+                    ),
               color: AppColors.warn(b),
               value: _fullScreenLabel(appState.fullScreenMode),
               // picking (even the same choice again) asks for the permission when it is missing
@@ -1398,141 +1345,133 @@ class _SettingsViewState extends State<SettingsView>
 
 // ---------------------------------------------------------------------- sheets & dialogs (own their controllers)
 
-/// Notification / exact-alarm permission status with the existing tr("Allow", 'অনুমতি দিন') action.
-class NotificationsSheet extends StatefulWidget {
-  const NotificationsSheet({super.key});
-
-  @override
-  State<NotificationsSheet> createState() => _NotificationsSheetState();
+/// The default reminder as one line: "At the task time" or "10 min before · 5 min after".
+String defaultReminderSummary(int before, int after) {
+  if (before == 0 && after == 0) return tr('At the task time', 'কাজের সময়েই');
+  return [
+    if (before > 0) remindOptions[before] ?? '',
+    tr('at the time', 'সময়মতো'),
+    if (after > 0) remindAfterOptions[after] ?? '',
+  ].join(' · ');
 }
 
-class _NotificationsSheetState extends State<NotificationsSheet>
-    with WidgetsBindingObserver {
-  ({bool? notifications, bool? exactAlarms}) _perm = (
-    notifications: null,
-    exactAlarms: null,
-  );
-  bool _permBusy = false;
+/// Settings → Default reminder: an optional reminder before the task and one after it (if still not done).
+/// Each tap is saved at once; the line at the bottom shows what a 7 PM task would do.
+class DefaultReminderSheet extends StatelessWidget {
+  const DefaultReminderSheet({super.key});
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _load();
-  }
+  static String _chip(int m) => switch (m) {
+    0 => tr('Off', 'বন্ধ'),
+    60 => tr('1 hour', '১ ঘণ্টা'),
+    1440 => tr('1 day', '১ দিন'),
+    _ => tr('$m min', '${n(m)} মিনিট'),
+  };
 
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _load();
-  }
-
-  Future<void> _load() async {
-    final p = await NotificationService.instance.permissionStatus();
-    if (mounted) setState(() => _perm = p);
-  }
-
-  Future<void> _request() async {
-    setState(() => _permBusy = true);
-    await NotificationService.instance.requestPermissions();
-    await _load();
-    if (mounted) setState(() => _permBusy = false);
-  }
-
-  Widget _row(String label, bool? granted) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = granted == null
-        ? tr('Managed by the system', 'ফোন নিজেই ঠিক রাখে')
-        : (granted
-              ? tr('Allowed', 'অনুমতি আছে')
-              : tr('Not allowed', 'অনুমতি নেই'));
-    final color = granted == null
-        ? scheme.outline
-        : (granted
-              ? AppColors.done(Theme.of(context).brightness)
-              : scheme.error);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
+  Widget _group(
+    BuildContext context,
+    String key,
+    String label,
+    Iterable<int> options,
+    int selected,
+    ValueChanged<int> onPick,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 14, bottom: 8),
+        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
         children: [
-          Icon(
-            granted == false
-                ? Icons.error_outline_rounded
-                : Icons.check_circle_outline_rounded,
-            size: 20,
-            color: color,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-          Flexible(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: TextStyle(color: color, fontWeight: FontWeight.w700),
+          for (final m in options)
+            ChoiceChip(
+              key: ValueKey('$key-$m'),
+              label: Text(_chip(m)),
+              selected: selected == m,
+              onSelected: (_) {
+                HapticFeedback.selectionClick();
+                onPick(m);
+              },
             ),
-          ),
         ],
       ),
-    );
-  }
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final needsPerm =
-        _perm.notifications == false || _perm.exactAlarms == false;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              tr('Notifications & alarms', 'নোটিফিকেশন ও অ্যালার্ম'),
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              tr(
-                'Gochano Life needs these to ring on time, even when the app is closed.',
-                'অ্যাপ বন্ধ থাকলেও ঠিক সময়ে বাজতে গোছানো লাইফ-এর এগুলো দরকার।',
-              ),
-              style: TextStyle(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 16),
-            _row(tr('Notifications', 'নোটিফিকেশন'), _perm.notifications),
-            _row(tr('Exact alarms', 'ঠিক সময়ে অ্যালার্ম'), _perm.exactAlarms),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+        child: ListenableBuilder(
+          listenable: appState,
+          builder: (context, _) {
+            final before = appState.defaultRemind;
+            final after = appState.defaultRemindAfter;
+            final now = DateTime.now();
+            final example = DateTime(now.year, now.month, now.day, 19);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (needsPerm)
-                  FilledButton.tonalIcon(
-                    onPressed: _permBusy ? null : _request,
-                    icon: _permBusy
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2.2),
-                          )
-                        : const Icon(Icons.shield_outlined, size: 18),
-                    label: Text(tr('Allow', 'অনুমতি দিন')),
+                Text(
+                  tr('Default reminder', 'ডিফল্ট রিমাইন্ডার'),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  tr(
+                    'The alarm always rings at the task time. Add one before, after, or both. You can change it for any task.',
+                    'কাজের সময়ে অ্যালার্ম সবসময়ই বাজবে। চাইলে আগে, পরে বা দুটোই যোগ করুন। প্রতিটা কাজে আলাদা করে বদলানো যায়।',
                   ),
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+                _group(
+                  context,
+                  'before',
+                  tr('Before the task', 'কাজের আগে'),
+                  remindOptions.keys,
+                  before,
+                  appState.setDefaultRemind,
+                ),
+                _group(
+                  context,
+                  'after',
+                  tr(
+                    'After the task (only if not done)',
+                    'কাজের পরে (শেষ না হলে)',
+                  ),
+                  remindAfterOptions.keys,
+                  after,
+                  appState.setDefaultRemindAfter,
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  tr(
+                    'For a 7 PM task: ${remindPreview(example, before, after)}',
+                    'সন্ধ্যা ৭টার কাজ হলে: ${remindPreview(example, before, after)}',
+                  ),
+                  key: const ValueKey('default-remind-preview'),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: const ValueKey('default-remind-ok'),
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(tr('OK', 'ঠিক আছে')),
+                  ),
+                ),
               ],
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

@@ -170,7 +170,7 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          tr('Alarm reliability', 'অ্যালার্ম ঠিকমতো বাজবে তো?'),
+          tr('Alarms & notifications', 'অ্যালার্ম ও নোটিফিকেশন'),
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
       ),

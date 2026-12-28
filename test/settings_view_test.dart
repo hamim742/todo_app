@@ -74,9 +74,9 @@ void main() {
         for (final text in [
           'PREFERENCES',
           'Appearance',
-          'Notifications & alarms',
+          'Alarms & notifications',
           'Default reminder',
-          'Snooze length',
+          'Snooze',
           'DATA & PRIVACY',
           'Export my data',
           'Privacy Policy',
@@ -342,13 +342,18 @@ void main() {
       await scrollTo(tester, find.text('Default reminder'));
       await tester.tap(find.text('Default reminder'));
       await settle(tester, 700);
-      await tester.tap(find.text('10 minutes before'));
-      await settle(tester, 700);
+      await tester.tap(find.byKey(const ValueKey('before-10')));
+      await settle(tester, 300);
+      await tester.tap(find.byKey(const ValueKey('after-5')));
+      await settle(tester, 300);
       expect(appState.defaultRemind, 10);
+      expect(appState.defaultRemindAfter, 5);
+      await tester.tap(find.byKey(const ValueKey('default-remind-ok')));
+      await settle(tester, 700);
       expect(
-        find.text('10 minutes before'),
+        find.text('10 minutes before · at the time · 5 minutes after'),
         findsOneWidget,
-        reason: 'shown as the row value',
+        reason: 'shown under the row title',
       );
       expect(tester.takeException(), isNull);
     }, server.client);
