@@ -8,6 +8,8 @@ All religious text here must be reviewed by a qualified alim before release (see
 """
 import json, os, sys
 
+import utils.transport
+import utils.session
 def item(id, title_bn, title_en, arabic, pron_bn, pron_en, meaning_bn, meaning_en,
          when_bn=None, when_en=None, ref=None, repeat=None):
     d = dict(id=id, title_bn=title_bn, title_en=title_en, arabic=arabic,

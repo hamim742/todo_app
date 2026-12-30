@@ -51,10 +51,10 @@ app.*.map.json
 dart_defines.json
 
 # secrets: never commit (env files, signing keys, release build settings)
-.env
-.env.*
 !.env.example
 *.jks
 *.keystore
 key.properties
 release.env
+config.bat
+node_modules
