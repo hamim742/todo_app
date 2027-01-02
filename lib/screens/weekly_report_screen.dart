@@ -191,10 +191,16 @@ class WeeklyReportCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Spacer(),
-                    Text(
-                      weekRangeLabel(r),
-                      style: const TextStyle(color: _dim, fontSize: 13),
+                    // a week that crosses New Year has a long label: shrink it rather than overflow
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          weekRangeLabel(r),
+                          style: const TextStyle(color: _dim, fontSize: 13),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -258,18 +264,20 @@ class WeeklyReportCard extends StatelessWidget {
                         color: _dim,
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        change > 0
-                            ? tr(
-                                '$change more than last week',
-                                'গত সপ্তাহের চেয়ে ${n(change)}টি বেশি',
-                              )
-                            : tr(
-                                '${-change} fewer than last week',
-                                'গত সপ্তাহের চেয়ে ${n(-change)}টি কম',
-                              ),
-                        key: const ValueKey('report-change'),
-                        style: const TextStyle(color: _dim, fontSize: 13),
+                      Flexible(
+                        child: Text(
+                          change > 0
+                              ? tr(
+                                  '$change more than last week',
+                                  'গত সপ্তাহের চেয়ে ${n(change)}টি বেশি',
+                                )
+                              : tr(
+                                  '${-change} fewer than last week',
+                                  'গত সপ্তাহের চেয়ে ${n(-change)}টি কম',
+                                ),
+                          key: const ValueKey('report-change'),
+                          style: const TextStyle(color: _dim, fontSize: 13),
+                        ),
                       ),
                     ],
                   ),

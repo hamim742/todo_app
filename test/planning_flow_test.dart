@@ -675,7 +675,7 @@ void main() {
   test('the Android planning channel is its own, not the alarm channel', () {
     final android = planningDetails().android!;
     expect(android.channelId, 'planning');
-    expect(android.channelId, isNot('task_alarm'));
+    expect(android.channelId, isNot(startsWith('task_alarm')));
     expect(
       android.importance.value,
       lessThan(alarmDetails(10).android!.importance.value),
@@ -685,7 +685,7 @@ void main() {
       isNull,
       reason: 'no insistent flag: it is a nudge, not an alarm',
     );
-    expect(alarmDetails(10).android!.channelId, 'task_alarm');
+    expect(alarmDetails(10).android!.channelId, startsWith('task_alarm'));
   });
 
   test('every planning notification carries the plan payload', () {

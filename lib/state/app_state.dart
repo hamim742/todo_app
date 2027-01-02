@@ -303,6 +303,28 @@ class AppState extends ChangeNotifier {
     );
   }
 
+  /// The tone every alarm rings with; [uri] null = the phone's default alarm tone.
+  Future<void> setAlarmTone(String? uri, String? name) =>
+      _setAlarmSound((uri: uri, name: name, vibrate: alarmSound.vibrate));
+
+  Future<void> setAlarmVibrate(bool on) =>
+      _setAlarmSound((uri: alarmSound.uri, name: alarmSound.name, vibrate: on));
+
+  Future<void> _setAlarmSound(AlarmSoundSettings next) async {
+    alarmSound = next;
+    notifyListeners();
+    final p = _p ??= await SharedPreferences.getInstance();
+    next.uri == null
+        ? await p.remove(kAlarmSoundKey)
+        : await p.setString(kAlarmSoundKey, next.uri!);
+    next.name == null
+        ? await p.remove(kAlarmSoundNameKey)
+        : await p.setString(kAlarmSoundNameKey, next.name!);
+    await p.setBool(kAlarmVibrateKey, next.vibrate);
+    _scheduleSync(); // every waiting alarm moves to the new channel
+    await NotificationService.instance.dropStaleAlarmChannels();
+  }
+
   /// The task behind an alarm (its id may have been swapped for the server's meanwhile).
   Task? taskById(String id) {
     final real = _aliases[id] ?? id;
@@ -663,6 +685,7 @@ class AppState extends ChangeNotifier {
     final vl = _p!.getString('voiceLanguage');
     _voiceLanguage = (vl == 'bn' || vl == 'en') ? vl : null;
     fullScreenMode = parseFullScreenMode(_p!.getString(kFullScreenKey));
+    alarmSound = readAlarmSound(_p!);
     weeklyReportEnabled = _p!.getBool(kWeeklyReportKey) ?? true;
     final sn = _p!.getInt(kSnoozeMinutesKey);
     snoozeMinutes = snoozeLengthOptions.contains(sn)
@@ -1068,6 +1091,7 @@ class AppState extends ChangeNotifier {
     _voiceLanguage = null;
     appLang.value = defaultAppLang;
     hijriAdjust = defaultHijriAdjust;
+    alarmSound = (uri: null, name: null, vibrate: true);
     snoozeMinutes = defaultSnoozeMinutes;
     _planning = null;
     _planningDirty = false;

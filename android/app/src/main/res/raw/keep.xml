@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the alarm tones are only named from Dart, so the release build's resource shrinker must be told to keep them -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/tone_*" />

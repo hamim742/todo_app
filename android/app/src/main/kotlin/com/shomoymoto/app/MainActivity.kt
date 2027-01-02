@@ -28,6 +28,17 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     /** What a home-screen widget tap asked for ("today", "new_task", "prayer"); Flutter takes it once. */
     private var widgetAction: String? = null
+    private val alarmSounds by lazy { AlarmSounds(this) }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (alarmSounds.onActivityResult(requestCode, resultCode, data)) return
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onPause() {
+        alarmSounds.stop() // a preview never keeps ringing after leaving the app
+        super.onPause()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,6 +82,8 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.shomoymoto.app/sounds")
+            .setMethodCallHandler { call, result -> alarmSounds.handle(call, result) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.shomoymoto.app/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

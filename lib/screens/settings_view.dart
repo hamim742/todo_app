@@ -24,6 +24,8 @@ import '../services/analytics.dart';
 import '../widgets/legal_links.dart';
 import '../widgets/settings_widgets.dart';
 import 'alarm_reliability_screen.dart';
+import 'alarm_tone_screen.dart';
+import '../services/alarm_sounds.dart';
 import 'auth_sheet.dart';
 import 'badges_screen.dart';
 import 'onboarding.dart';
@@ -1050,6 +1052,45 @@ class _SettingsViewState extends State<SettingsView>
                 '${n(appState.snoozeMinutes)} মিনিট পরে',
               ),
               onTap: _pickSnooze,
+            ),
+            if (AlarmSounds.instance.supported)
+              SettingsRow(
+                key: const ValueKey('alarm-tone-row'),
+                icon: Icons.music_note_rounded,
+                title: tr('Alarm tone', 'অ্যালার্ম টোন'),
+                subtitle: alarmToneLabel(),
+                color: AppColors.today(b),
+                onTap: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AlarmToneScreen(),
+                    ),
+                  );
+                  if (mounted) setState(() {});
+                },
+              ),
+            SettingsRow(
+              key: const ValueKey('vibrate-row'),
+              icon: Icons.vibration_rounded,
+              title: tr('Vibration', 'ভাইব্রেশন'),
+              subtitle: tr(
+                'The phone shakes with every alarm',
+                'সব অ্যালার্মের সাথে ফোন কাঁপবে',
+              ),
+              color: AppColors.tomorrow(b),
+              showChevron: false,
+              trailing: Switch(
+                key: const ValueKey('vibrate-switch'),
+                value: alarmSound.vibrate,
+                onChanged: (v) {
+                  HapticFeedback.selectionClick();
+                  appState.setAlarmVibrate(v);
+                },
+              ),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                appState.setAlarmVibrate(!alarmSound.vibrate);
+              },
             ),
             SettingsRow(
               key: const ValueKey('fullscreen-row'),

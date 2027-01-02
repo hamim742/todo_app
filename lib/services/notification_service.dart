@@ -22,6 +22,36 @@ import 'weekly_nudge.dart';
 import '../l10n/lang.dart';
 
 const _channelId = 'task_alarm';
+
+/// The phone's own "default alarm tone" setting: it follows whatever the user picked for the clock app.
+const kSystemAlarmSound = 'content://settings/system/alarm_alert';
+const kAlarmSoundKey = 'alarmSound';
+const kAlarmSoundNameKey = 'alarmSoundName';
+const kAlarmVibrateKey = 'alarmVibrate';
+
+/// How every alarm sounds on this phone (Settings → Alarm tone / Vibration).
+typedef AlarmSoundSettings = ({String? uri, String? name, bool vibrate});
+
+/// Set from the saved preferences at start, on every change, and in the background isolate.
+AlarmSoundSettings alarmSound = (uri: null, name: null, vibrate: true);
+
+AlarmSoundSettings readAlarmSound(SharedPreferences p) => (
+  uri: p.getString(kAlarmSoundKey),
+  name: p.getString(kAlarmSoundNameKey),
+  vibrate: p.getBool(kAlarmVibrateKey) ?? true,
+);
+
+/// Android fixes a channel's sound and vibration when it is created, so each combination has its own channel.
+String alarmChannelId([AlarmSoundSettings? s]) {
+  final v = s ?? alarmSound;
+  var hash = 0x811c9dc5;
+  for (final c in (v.uri ?? '').codeUnits) {
+    hash = ((hash ^ c) * 0x01000193) & 0xffffffff;
+  }
+  final tone = v.uri == null ? 'default' : hash.toRadixString(16);
+  return '${_channelId}_${tone}_${v.vibrate ? 'vib' : 'still'}';
+}
+
 const _planningChannelId = 'planning';
 const _ramadanChannelId = 'ramadan';
 const _weeklyChannelId = 'weekly_report';
@@ -349,14 +379,14 @@ NotificationDetails weeklyReportDetails() => NotificationDetails(
 /// Iftar reminders: heads-up with sound, but not insistent like the alarm channel.
 NotificationDetails ramadanDetails() => NotificationDetails(
   android: AndroidNotificationDetails(
-    _ramadanChannelId,
+    alarmSound.vibrate ? _ramadanChannelId : '${_ramadanChannelId}_still',
     tr('Ramadan', 'রমজান'),
     channelDescription: tr('Iftar reminders', 'ইফতারের রিমাইন্ডার'),
     importance: Importance.high,
     priority: Priority.high,
     category: AndroidNotificationCategory.reminder,
     playSound: true,
-    enableVibration: true,
+    enableVibration: alarmSound.vibrate,
   ),
   iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
 );
@@ -366,14 +396,15 @@ AndroidNotificationDetails _androidAlarmDetails(
   bool withActions, [
   bool fullScreen = false,
 ]) => AndroidNotificationDetails(
-  _channelId,
+  alarmChannelId(),
   tr('Task alarms', 'কাজের অ্যালার্ম'),
   channelDescription: tr('Rings when a task is due', 'কাজের সময় হলে বাজে'),
   importance: Importance.max,
   priority: Priority.max,
   category: AndroidNotificationCategory.alarm,
   audioAttributesUsage: AudioAttributesUsage.alarm,
-  enableVibration: true,
+  enableVibration: alarmSound.vibrate,
+  sound: UriAndroidNotificationSound(alarmSound.uri ?? kSystemAlarmSound),
   playSound: true,
   // FLAG_INSISTENT: keep sounding until the user reacts, like an alarm clock
   additionalFlags: Int32List.fromList(<int>[4]),
@@ -451,6 +482,7 @@ Future<String?> handleSnoozeResponse(
     } catch (_) {}
     p = FlutterLocalNotificationsPlugin();
     await p.initialize(settings: _initSettings());
+    alarmSound = readAlarmSound(prefs);
   }
 
   final until = DateTime.now().add(Duration(minutes: req.minutes));
@@ -883,6 +915,23 @@ class NotificationService {
     } catch (e) {
       debugPrint('cleanup failed: $e');
     }
+  }
+
+  /// Removes the alarm channels of earlier tone / vibration choices, so the system's settings list stays tidy.
+  Future<void> dropStaleAlarmChannels() async {
+    if (!_ready || kIsWeb || !Platform.isAndroid) return;
+    try {
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      final current = alarmChannelId();
+      for (final c in await android?.getNotificationChannels() ?? const []) {
+        if (c.id.startsWith(_channelId) && c.id != current) {
+          await android?.deleteNotificationChannel(channelId: c.id);
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> cancelAll() async {
